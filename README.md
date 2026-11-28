@@ -2,7 +2,6 @@
 
 [![CodeQL Security Scan](https://github.com/raghavsatyadev/PhoneBackup/actions/workflows/codeql.yml/badge.svg)](https://github.com/raghavsatyadev/PhoneBackup/actions/workflows/codeql.yml)
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
-[![Go Report Card](https://goreportcard.com/badge/github.com/raghavsatyadev/PhoneBackup)](https://goreportcard.com/report/github.com/raghavsatyadev/PhoneBackup)
 
 A robust, cross-platform Android backup tool powered by ADB, with a Windows PC app as its interface. Features zero-flash background execution on Windows, real-time speed charts, resume capabilities, file integrity verification, and failed file tracking with one-click retry.
 
