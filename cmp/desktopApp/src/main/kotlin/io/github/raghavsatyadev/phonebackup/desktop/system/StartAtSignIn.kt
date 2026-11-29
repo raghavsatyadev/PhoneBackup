@@ -4,20 +4,21 @@ import com.sun.jna.Platform
 import com.sun.jna.platform.win32.Advapi32Util
 import com.sun.jna.platform.win32.WinReg
 
-/** Starts the installed app, hidden in the tray, when the user signs in to Windows. */
+/**
+ * Start at sign-in was removed (it can't work in the MSIX package). Older builds wrote an HKCU Run
+ * value; this deletes it so those installs stop launching at sign-in.
+ */
 object StartAtSignIn {
-  const val HIDDEN_ARG = "--minimized"
   private const val RUN_KEY = "Software\\Microsoft\\Windows\\CurrentVersion\\Run"
   private const val VALUE = "PhoneBackup"
 
-  /** Points the sign-in entry at this exe. Skipped when running from Gradle (java.exe). */
-  fun register() {
+  fun removeOldEntry() {
     if (!Platform.isWindows()) return
-    val exe = ProcessHandle.current().info().command().orElse(null) ?: return
-    if (exe.substringAfterLast('\\').lowercase().startsWith("java")) return
     runCatching {
-        Advapi32Util.registrySetStringValue(WinReg.HKEY_CURRENT_USER, RUN_KEY, VALUE, "\"$exe\" $HIDDEN_ARG")
+        if (Advapi32Util.registryValueExists(WinReg.HKEY_CURRENT_USER, RUN_KEY, VALUE)) {
+          Advapi32Util.registryDeleteValue(WinReg.HKEY_CURRENT_USER, RUN_KEY, VALUE)
+        }
       }
-      .onFailure { System.err.println("Could not register start at sign-in: $it") }
+      .onFailure { System.err.println("Could not remove the old start at sign-in entry: $it") }
   }
 }

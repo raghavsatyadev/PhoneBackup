@@ -44,14 +44,14 @@ import org.koin.core.context.startKoin
 /**
  * PhoneBackup for Windows: runs the PhoneBackup server in the background and shows its photos.
  * Closing the window keeps it in the tray (the server keeps taking photos); Quit in the tray menu
- * stops both. Starts hidden at sign-in.
+ * stops both.
  */
-fun main(args: Array<String>) {
-  val visible = MutableStateFlow(StartAtSignIn.HIDDEN_ARG !in args)
+fun main() {
+  val visible = MutableStateFlow(true)
   if (!SingleInstance.claim { visible.value = true }) exitProcess(0)
   val server = ServerProcess()
   if (!server.start()) System.err.println("The PhoneBackup server did not start; see ${server.logFile}")
-  StartAtSignIn.register()
+  StartAtSignIn.removeOldEntry()
 
   val host = runCatching { java.net.InetAddress.getLocalHost().hostName }.getOrNull() ?: System.getProperty("user.name").orEmpty()
   val settings = SettingsStore(DesktopKeyValueStore())
