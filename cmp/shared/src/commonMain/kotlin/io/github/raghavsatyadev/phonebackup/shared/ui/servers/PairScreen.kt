@@ -59,12 +59,21 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 fun PairRoute(viewModel: PairViewModel, name: String, onBack: () -> Unit, onDone: () -> Unit) {
   val state by viewModel.state.collectAsStateWithLifecycle()
-  PairScreen(state, name, onBack, onRetry = viewModel::start, onDone = onDone)
+  PairContent(state, name, onBack, onRetry = viewModel::start, onDone = onDone)
 }
 
+/** Stateless pairing flow screen: shows the 6-digit code, loading state, or final outcome. */
 @Composable
-fun PairScreen(state: PairState, name: String, onBack: () -> Unit, onRetry: () -> Unit, onDone: () -> Unit) {
+fun PairContent(
+  state: PairState,
+  name: String,
+  onBack: () -> Unit,
+  onRetry: () -> Unit,
+  onDone: () -> Unit,
+  modifier: Modifier = Modifier,
+) {
   Scaffold(
+    modifier = modifier,
     topBar = {
       TopAppBar(
         title = { Text(stringResource(Res.string.pair_title, name)) },

@@ -47,6 +47,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -84,37 +85,30 @@ fun ShareRoute(viewModel: ShareViewModel, onPickPhotos: () -> Unit, onOpenSettin
       snackbar.showSnackbar(getString(it.text, it.arg))
     }
   }
-  ShareScreen(state, viewModel::onEvent, onPickPhotos, onOpenSettings, snackbar)
-  val target = state.dateTarget
-  if (target != null) {
-    val initial =
-      when (target) {
-        is DateTarget.One -> state.photos.firstOrNull { it.id == target.id }?.takenAt
-        DateTarget.All -> state.photos.firstOrNull { !it.isFinished }?.takenAt
-      }
-    if (initial != null) {
-      DateTimeDialog(
-        initial = initial,
-        onDismiss = { viewModel.onEvent(ShareEvent.DismissDateEdit) },
-        onConfirm = { viewModel.onEvent(ShareEvent.DateChosen(it)) },
-      )
-    }
-  }
+  ShareContent(
+    state = state,
+    onEvent = viewModel::onEvent,
+    onPickPhotos = onPickPhotos,
+    onOpenSettings = onOpenSettings,
+    snackbar = snackbar,
+  )
 }
 
+/** Stateless Share screen: setup banner, album/tag form, photo grid, upload bar, and date picker. */
 @Composable
-fun ShareScreen(
+fun ShareContent(
   state: ShareUiState,
   onEvent: (ShareEvent) -> Unit,
   onPickPhotos: () -> Unit,
   onOpenSettings: () -> Unit,
-  snackbar: SnackbarHostState,
+  modifier: Modifier = Modifier,
+  snackbar: SnackbarHostState = remember { SnackbarHostState() },
 ) {
   // The top bar slides away while scrolling so the photos get the screen.
   val scroll = TopAppBarDefaults.enterAlwaysScrollBehavior()
   val bars = rememberHideOnScroll()
   Scaffold(
-    modifier = Modifier.imePadding().nestedScroll(bars.connection).nestedScroll(scroll.nestedScrollConnection),
+    modifier = modifier.imePadding().nestedScroll(bars.connection).nestedScroll(scroll.nestedScrollConnection),
     topBar = {
       TopAppBar(
         scrollBehavior = scroll,
@@ -166,6 +160,21 @@ fun ShareScreen(
       }
     }
   }
+  val target = state.dateTarget
+  if (target != null) {
+    val initial =
+      when (target) {
+        is DateTarget.One -> state.photos.firstOrNull { it.id == target.id }?.takenAt
+        DateTarget.All -> state.photos.firstOrNull { !it.isFinished }?.takenAt
+      }
+    if (initial != null) {
+      DateTimeDialog(
+        initial = initial,
+        onDismiss = { onEvent(ShareEvent.DismissDateEdit) },
+        onConfirm = { onEvent(ShareEvent.DateChosen(it)) },
+      )
+    }
+  }
 }
 
 @Composable
@@ -196,7 +205,8 @@ private fun SetupCard(onOpenSettings: () -> Unit) {
 
 @Composable
 private fun EmptyState(onPickPhotos: () -> Unit) {
-  val appear = remember { MutableTransitionState(false).apply { targetState = true } }
+  val inspect = LocalInspectionMode.current
+  val appear = remember { MutableTransitionState(inspect).apply { targetState = true } }
   AnimatedVisibility(
     visibleState = appear,
     enter =

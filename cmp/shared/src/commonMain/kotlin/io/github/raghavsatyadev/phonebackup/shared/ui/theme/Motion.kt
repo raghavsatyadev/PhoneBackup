@@ -26,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
@@ -69,10 +70,13 @@ fun DriftingShape(modifier: Modifier = Modifier, size: Dp = 160.dp, content: @Co
 /** A loading indicator that shows only after [delayMillis], so a quick wait does not flash. */
 @Composable
 fun DelayedLoadingIndicator(modifier: Modifier = Modifier, delayMillis: Long = 400) {
-  var visible by remember { mutableStateOf(false) }
-  LaunchedEffect(Unit) {
-    delay(delayMillis)
-    visible = true
+  val inspect = LocalInspectionMode.current
+  var visible by remember { mutableStateOf(inspect) }
+  LaunchedEffect(inspect) {
+    if (!inspect) {
+      delay(delayMillis)
+      visible = true
+    }
   }
   if (visible) LoadingIndicator(modifier) else Box(modifier)
 }

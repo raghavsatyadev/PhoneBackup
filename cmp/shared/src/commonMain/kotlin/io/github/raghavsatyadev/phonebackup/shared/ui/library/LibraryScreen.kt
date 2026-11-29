@@ -4,9 +4,13 @@ package io.github.raghavsatyadev.phonebackup.shared.ui.library
 
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.Transition
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.updateTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -15,7 +19,6 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import io.github.raghavsatyadev.phonebackup.shared.nav.NavTransitions
-import io.github.raghavsatyadev.phonebackup.shared.nav.PredictiveBack
 import io.github.raghavsatyadev.phonebackup.shared.nav.rememberPredictiveBack
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -108,12 +111,19 @@ fun LibraryRoute(viewModel: LibraryViewModel, onOpenSettings: () -> Unit) {
   val albumBack = rememberPredictiveBack(target = state.bucket, back = null, backState, enabled = viewer == null)
   Box(Modifier.fillMaxSize()) {
     // The grid stays under the viewer, so closing a photo shows it where it was.
-    LibraryScreen(
-      state,
-      onEvent,
-      onOpenSettings,
-      albumBack,
-      if (viewer != null) Modifier.clearAndSetSemantics {} else Modifier,
+    LibraryScaffold(
+      state = state,
+      onEvent = onEvent,
+      onOpenSettings = onOpenSettings,
+      albumTransition = albumBack.transition,
+      albumTransitionSpec = {
+        when {
+          targetState != null -> NavTransitions.forward()
+          albumBack.byGesture -> NavTransitions.predictiveEnter() togetherWith NavTransitions.predictiveExit(albumBack.swipeEdge)
+          else -> NavTransitions.backward()
+        }
+      },
+      modifier = if (viewer != null) Modifier.clearAndSetSemantics {} else Modifier,
     )
     viewerBack.transition.AnimatedContent(
       // No size animation: the viewer shrinks itself, the box around it must not clip it.
@@ -132,12 +142,32 @@ fun LibraryRoute(viewModel: LibraryViewModel, onOpenSettings: () -> Unit) {
   }
 }
 
+/** Stateless Library screen body: view tabs, filter chip, album buckets, and photo grid. */
 @Composable
-fun LibraryScreen(
+fun LibraryContent(
   state: LibraryUiState,
   onEvent: (LibraryEvent) -> Unit,
   onOpenSettings: () -> Unit,
-  albumBack: PredictiveBack<String?>,
+  modifier: Modifier = Modifier,
+) {
+  val bucketTransition = updateTransition(state.bucket, label = "bucket")
+  LibraryScaffold(
+    state = state,
+    onEvent = onEvent,
+    onOpenSettings = onOpenSettings,
+    albumTransition = bucketTransition,
+    albumTransitionSpec = { if (targetState != null) NavTransitions.forward() else NavTransitions.backward() },
+    modifier = modifier,
+  )
+}
+
+@Composable
+private fun LibraryScaffold(
+  state: LibraryUiState,
+  onEvent: (LibraryEvent) -> Unit,
+  onOpenSettings: () -> Unit,
+  albumTransition: Transition<String?>,
+  albumTransitionSpec: AnimatedContentTransitionScope<String?>.() -> ContentTransform,
   modifier: Modifier = Modifier,
 ) {
   val uncategorized = stringResource(Res.string.no_category)
@@ -167,7 +197,7 @@ fun LibraryScreen(
           }
         },
       )
-    }
+    },
   ) { padding ->
     Column(Modifier.fillMaxSize().padding(padding)) {
       if (state.bucket == null) ViewTabs(state.view) { onEvent(LibraryEvent.SelectView(it)) }
@@ -181,14 +211,8 @@ fun LibraryScreen(
         if (state.loading) LoadingIndicator(Modifier.padding(start = 12.dp).size(32.dp))
       }
       // Opening an album slides it in; Back (or a back swipe) slides it out.
-      albumBack.transition.AnimatedContent(
-        transitionSpec = {
-          when {
-            targetState != null -> NavTransitions.forward()
-            albumBack.byGesture -> NavTransitions.predictiveEnter() togetherWith NavTransitions.predictiveExit(albumBack.swipeEdge)
-            else -> NavTransitions.backward()
-          }
-        },
+      albumTransition.AnimatedContent(
+        transitionSpec = albumTransitionSpec,
         modifier = Modifier.fillMaxSize().clipToBounds(),
       ) { bucket ->
         val shown = state.copy(bucket = bucket)

@@ -56,7 +56,7 @@ import io.github.raghavsatyadev.phonebackup.shared.resources.servers_saved
 import io.github.raghavsatyadev.phonebackup.shared.resources.servers_searching
 import io.github.raghavsatyadev.phonebackup.shared.resources.servers_title
 import io.github.raghavsatyadev.phonebackup.shared.sample.SampleMode
-import io.github.raghavsatyadev.phonebackup.shared.sample.SampleModeEntry
+import io.github.raghavsatyadev.phonebackup.shared.sample.SampleModeEntryContent
 import io.github.raghavsatyadev.phonebackup.shared.ui.theme.DelayedLoadingIndicator
 import org.koin.compose.koinInject
 import org.jetbrains.compose.resources.painterResource
@@ -72,21 +72,33 @@ fun ServersRoute(
 ) {
   val state by viewModel.state.collectAsStateWithLifecycle()
   val sample = koinInject<SampleMode>()
-  ServersScreen(state, viewModel::onEvent, onBack, onAdd, onEdit, onPair, sample.takeIf { it.available && !it.active })
+  ServersContent(
+    state = state,
+    onEvent = viewModel::onEvent,
+    onBack = onBack,
+    onAdd = onAdd,
+    onEdit = onEdit,
+    onPair = onPair,
+    showSampleEntry = sample.available && !sample.active,
+    onStartSample = sample::start,
+  )
 }
 
+/** Stateless PC list screen showing discovered and saved servers plus an optional sample-mode entry. */
 @Composable
-fun ServersScreen(
+fun ServersContent(
   state: ServersUiState,
   onEvent: (ServersEvent) -> Unit,
   onBack: () -> Unit,
   onAdd: () -> Unit,
   onEdit: (localId: String) -> Unit,
   onPair: (address: String, name: String) -> Unit,
-  /** Offers sample mode at the bottom when set (Android, while not in sample mode). */
-  sample: SampleMode? = null,
+  modifier: Modifier = Modifier,
+  showSampleEntry: Boolean = false,
+  onStartSample: () -> Unit = {},
 ) {
   Scaffold(
+    modifier = modifier,
     topBar = {
       TopAppBar(
         title = { Text(stringResource(Res.string.servers_title)) },
@@ -130,7 +142,7 @@ fun ServersScreen(
           onPair = { onPair(row.address, row.label) },
         )
       }
-      if (sample != null) item { SampleModeEntry(sample) }
+      if (showSampleEntry) item { SampleModeEntryContent(onStartSample) }
       item { AboutSection() }
     }
   }

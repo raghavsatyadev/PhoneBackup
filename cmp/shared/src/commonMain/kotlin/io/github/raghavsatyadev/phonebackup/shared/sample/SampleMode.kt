@@ -64,6 +64,12 @@ object NoSampleMode : SampleMode {
 /** The way into sample mode, at the bottom of the PC list. */
 @Composable
 fun SampleModeEntry(mode: SampleMode, modifier: Modifier = Modifier) {
+  SampleModeEntryContent(onStart = mode::start, modifier = modifier)
+}
+
+/** Stateless sample-mode entry section for the PC list. */
+@Composable
+fun SampleModeEntryContent(onStart: () -> Unit, modifier: Modifier = Modifier) {
   Column(modifier.fillMaxWidth().padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
     Text(
       stringResource(Res.string.sample_entry_title),
@@ -76,7 +82,7 @@ fun SampleModeEntry(mode: SampleMode, modifier: Modifier = Modifier) {
       style = MaterialTheme.typography.bodyMedium,
       color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
-    FilledTonalButton(onClick = mode::start, shapes = ButtonDefaults.shapes(), modifier = Modifier.fillMaxWidth()) {
+    FilledTonalButton(onClick = onStart, shapes = ButtonDefaults.shapes(), modifier = Modifier.fillMaxWidth()) {
       Text(stringResource(Res.string.sample_entry_button))
     }
   }
@@ -85,6 +91,12 @@ fun SampleModeEntry(mode: SampleMode, modifier: Modifier = Modifier) {
 /** Always on top in sample mode, so nobody takes the sample photos for real ones. */
 @Composable
 fun SampleModeBanner(mode: SampleMode, modifier: Modifier = Modifier) {
+  SampleModeBannerContent(onExit = mode::exit, modifier = modifier)
+}
+
+/** Stateless sample-mode banner shown above the app shell. */
+@Composable
+fun SampleModeBannerContent(onExit: () -> Unit, modifier: Modifier = Modifier) {
   Surface(color = MaterialTheme.colorScheme.tertiaryContainer, modifier = modifier.fillMaxWidth()) {
     Row(
       Modifier.windowInsetsPadding(WindowInsets.statusBars).padding(start = 16.dp, end = 4.dp),
@@ -100,7 +112,7 @@ fun SampleModeBanner(mode: SampleMode, modifier: Modifier = Modifier) {
         modifier = Modifier.weight(1f),
       )
       TextButton(
-        onClick = mode::exit,
+        onClick = onExit,
         shapes = ButtonDefaults.shapes(),
         colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onTertiaryContainer),
       ) {

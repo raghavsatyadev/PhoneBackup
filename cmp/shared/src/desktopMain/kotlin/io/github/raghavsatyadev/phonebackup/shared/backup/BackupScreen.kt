@@ -61,8 +61,15 @@ fun BackupRoute(viewModel: BackupViewModel, nav: BackupNav) {
       snackbar.showSnackbar(text)
     }
   }
-  val actions = rememberConfirmingActions(rememberTransferActions(viewModel::onEvent))
-  BackupScreen(state, viewModel.canBrowse, viewModel.canImport, snackbar, actions, nav, viewModel::onEvent)
+  BackupContent(
+    state = state,
+    canBrowse = viewModel.canBrowse,
+    canImport = viewModel.canImport,
+    onEvent = viewModel::onEvent,
+    onBrowsePhone = nav.onBrowsePhone,
+    onOpenTransfer = nav.onOpenTransfer,
+    snackbar = snackbar,
+  )
 }
 
 /** The card buttons, sent to [BackupViewModel] (the detail screen uses the same ones). */
@@ -77,17 +84,21 @@ fun rememberTransferActions(onEvent: (BackupEvent) -> Unit): TransferActions =
     )
   }
 
+/** Stateless Backup screen: setup cards, transfers list, and Wi-Fi / mismatch / cancel dialogs. */
 @Composable
-fun BackupScreen(
+fun BackupContent(
   state: BackupUiState,
   canBrowse: Boolean,
   canImport: Boolean,
-  snackbar: SnackbarHostState,
-  actions: TransferActions,
-  nav: BackupNav,
   onEvent: (BackupEvent) -> Unit,
+  onBrowsePhone: (String) -> Unit,
+  onOpenTransfer: (String) -> Unit,
+  modifier: Modifier = Modifier,
+  snackbar: SnackbarHostState = remember { SnackbarHostState() },
 ) {
+  val actions = rememberConfirmingActions(rememberTransferActions(onEvent))
   Scaffold(
+    modifier = modifier,
     topBar = {
       TopAppBar(
         title = { Text(stringResource(Res.string.backup_title)) },
@@ -109,16 +120,16 @@ fun BackupScreen(
         // Wide window: the form on the left, the backups on the right, each scrolling alone.
         Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
           LazyColumn(Modifier.weight(1f), contentPadding = LIST_PADDING, verticalArrangement = SPACING) {
-            setup(state, canBrowse, nav, onEvent)
+            setup(state, canBrowse, onBrowsePhone, onEvent)
           }
           LazyColumn(Modifier.weight(1f), contentPadding = LIST_PADDING, verticalArrangement = SPACING) {
-            transfers(state.transfers, actions, nav)
+            transfers(state.transfers, actions, onOpenTransfer)
           }
         }
       } else {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = LIST_PADDING, verticalArrangement = SPACING) {
-          setup(state, canBrowse, nav, onEvent)
-          transfers(state.transfers, actions, nav)
+          setup(state, canBrowse, onBrowsePhone, onEvent)
+          transfers(state.transfers, actions, onOpenTransfer)
         }
       }
     }
@@ -133,12 +144,12 @@ private val SPACING = Arrangement.spacedBy(12.dp)
 private fun LazyListScope.setup(
   state: BackupUiState,
   canBrowse: Boolean,
-  nav: BackupNav,
+  onBrowsePhone: (String) -> Unit,
   onEvent: (BackupEvent) -> Unit,
 ) {
   if (!state.connected) item(key = "offline", contentType = "banner") { OfflineBanner() }
   item(key = "device", contentType = "card") { DeviceCard(state, onEvent) }
-  item(key = "sources", contentType = "card") { SourcesCard(state, onEvent, nav.onBrowsePhone) }
+  item(key = "sources", contentType = "card") { SourcesCard(state, onEvent, onBrowsePhone) }
   item(key = "filter", contentType = "card") { FilterCard(state, onEvent) }
   item(key = "destination", contentType = "card") { DestinationCard(state, canBrowse, onEvent) }
   item(key = "start", contentType = "start") {
@@ -157,7 +168,7 @@ private fun LazyListScope.setup(
   }
 }
 
-private fun LazyListScope.transfers(list: List<Transfer>, actions: TransferActions, nav: BackupNav) {
+private fun LazyListScope.transfers(list: List<Transfer>, actions: TransferActions, onOpenTransfer: (String) -> Unit) {
   item(key = "transfers-title", contentType = "title") {
     Text(stringResource(Res.string.backup_transfers_title), style = MaterialTheme.typography.titleMedium)
   }
@@ -165,7 +176,7 @@ private fun LazyListScope.transfers(list: List<Transfer>, actions: TransferActio
     item(key = "transfers-empty", contentType = "hint") { Hint(stringResource(Res.string.backup_transfers_empty)) }
   }
   items(list, key = { it.id }, contentType = { "transfer" }) { transfer ->
-    TransferCard(transfer, actions, onOpen = { nav.onOpenTransfer(transfer.id) }, modifier = Modifier.animateItem())
+    TransferCard(transfer, actions, onOpen = { onOpenTransfer(transfer.id) }, modifier = Modifier.animateItem())
   }
 }
 

@@ -60,6 +60,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImagePainter
@@ -107,6 +108,32 @@ private const val ZoomStep = 1.5f
  */
 @Composable
 fun PhotoViewer(state: LibraryUiState, viewer: ViewerState, onEvent: (LibraryEvent) -> Unit) {
+  var bars by rememberSaveable { mutableStateOf(true) }
+  var info by rememberSaveable { mutableStateOf(isDesktop) }
+  PhotoViewerContent(
+    state = state,
+    viewer = viewer,
+    bars = bars,
+    info = info,
+    onToggleBars = { bars = !bars },
+    onToggleInfo = { info = !info },
+    onEvent = onEvent,
+  )
+}
+
+/** Stateless full-screen photo viewer content with explicit [bars] and [info] flags. */
+@Composable
+fun PhotoViewerContent(
+  state: LibraryUiState,
+  viewer: ViewerState,
+  bars: Boolean,
+  info: Boolean,
+  onToggleBars: () -> Unit,
+  onToggleInfo: () -> Unit,
+  onEvent: (LibraryEvent) -> Unit,
+  modifier: Modifier = Modifier,
+  showDesktopControls: Boolean = isDesktop,
+) {
   val byId = state.photos.associateBy { it.id }
   val photos = viewer.ids.mapNotNull { byId[it] }
   // A new ViewerState (opening similar shots) starts a new pager at its own index.
@@ -115,8 +142,6 @@ fun PhotoViewer(state: LibraryUiState, viewer: ViewerState, onEvent: (LibraryEve
   }
   val scope = rememberCoroutineScope()
   val zooms = remember { mutableStateMapOf<String, ZoomableState>() }
-  var bars by rememberSaveable { mutableStateOf(true) }
-  var info by rememberSaveable { mutableStateOf(isDesktop) }
   val current = photos.getOrNull(pager.currentPage)
   val controls =
     ViewerControls(
@@ -126,19 +151,21 @@ fun PhotoViewer(state: LibraryUiState, viewer: ViewerState, onEvent: (LibraryEve
         val z = current?.let { zooms[it.id] }
         if (z != null) scope.launch { if (factor == 0f) z.resetZoom() else z.zoomBy(factor) }
       },
-      toggleInfo = { info = !info },
+      toggleInfo = onToggleInfo,
     )
+  val inspect = LocalInspectionMode.current
   val focus = remember { FocusRequester() }
-  LaunchedEffect(Unit) { focus.requestFocus() }
+  LaunchedEffect(inspect) { if (!inspect) focus.requestFocus() }
   BoxWithConstraints(
-    Modifier.fillMaxSize()
+    modifier
+      .fillMaxSize()
       .background(Color.Black)
       .focusRequester(focus)
       .focusable()
       .onPreviewKeyEvent { e -> e.type == KeyEventType.KeyDown && controls.onKey(e.key) }
   ) {
     val stage: @Composable (Modifier) -> Unit = { m ->
-      Stage(state.config, photos, pager, zooms, current, bars, controls, onTap = { bars = !bars }, modifier = m)
+      Stage(state.config, photos, pager, zooms, current, bars, showDesktopControls, controls, onTap = onToggleBars, modifier = m)
     }
     val detailsShown = info && bars && current != null
     if (maxWidth > 840.dp) {
@@ -199,6 +226,7 @@ private fun Stage(
   zooms: SnapshotStateMap<String, ZoomableState>,
   current: GalleryPhoto?,
   bars: Boolean,
+  showDesktopControls: Boolean,
   controls: ViewerControls,
   onTap: () -> Unit,
   modifier: Modifier,
@@ -208,9 +236,9 @@ private fun Stage(
       ZoomablePhoto(config, photos[page], zooms, onTap = onTap, onDismiss = controls.back)
     }
     AnimatedVisibility(bars, Modifier.align(Alignment.TopCenter), enter = fadeIn(), exit = fadeOut()) {
-      ViewerTopBar(current, pager, photos.size, controls)
+      ViewerTopBar(current, pager, photos.size, showDesktopControls, controls)
     }
-    if (isDesktop && bars) {
+    if (showDesktopControls && bars) {
       if (pager.currentPage > 0) {
         SideArrow(Modifier.align(Alignment.CenterStart), Res.drawable.ic_chevron_left, Res.string.action_previous) { controls.go(-1) }
       }
@@ -222,12 +250,18 @@ private fun Stage(
 }
 
 @Composable
-private fun ViewerTopBar(current: GalleryPhoto?, pager: PagerState, count: Int, controls: ViewerControls) {
+private fun ViewerTopBar(
+  current: GalleryPhoto?,
+  pager: PagerState,
+  count: Int,
+  showDesktopControls: Boolean,
+  controls: ViewerControls,
+) {
   TopAppBar(
     title = { Text(current?.fileName.orEmpty(), maxLines = 1, overflow = TextOverflow.Ellipsis) },
     navigationIcon = { BarButton(Res.drawable.ic_arrow_back, Res.string.action_back, onClick = controls.back) },
     actions = {
-      if (isDesktop) {
+      if (showDesktopControls) {
         BarButton(Res.drawable.ic_zoom_out, Res.string.action_zoom_out) { controls.zoom(1f / ZoomStep) }
         BarButton(Res.drawable.ic_fit_screen, Res.string.action_zoom_reset) { controls.zoom(0f) }
         BarButton(Res.drawable.ic_zoom_in, Res.string.action_zoom_in) { controls.zoom(ZoomStep) }

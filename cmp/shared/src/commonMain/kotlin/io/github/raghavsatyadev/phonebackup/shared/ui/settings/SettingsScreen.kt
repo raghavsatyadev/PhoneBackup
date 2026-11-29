@@ -83,7 +83,7 @@ fun SettingsRoute(
   extra: @Composable () -> Unit = {},
 ) {
   val state by viewModel.state.collectAsStateWithLifecycle()
-  SettingsScreen(
+  SettingsContent(
     state = state,
     isNew = isNew,
     onEvent = viewModel::onEvent,
@@ -96,18 +96,20 @@ fun SettingsRoute(
   )
 }
 
+/** Stateless PC add/edit form with connection test result and optional [extra] desktop section. */
 @Composable
-fun SettingsScreen(
+fun SettingsContent(
   state: SettingsUiState,
   isNew: Boolean,
   onEvent: (SettingsEvent) -> Unit,
   onBack: () -> Unit,
   onPair: () -> Unit,
+  modifier: Modifier = Modifier,
   /** More settings under the form (the desktop app's photo folder). */
   extra: @Composable () -> Unit = {},
 ) {
   Scaffold(
-    modifier = Modifier.imePadding(),
+    modifier = modifier.imePadding(),
     topBar = {
       TopAppBar(
         title = { Text(stringResource(if (isNew) Res.string.action_add_by_address else Res.string.settings_title)) },

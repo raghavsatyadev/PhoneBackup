@@ -38,14 +38,14 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 fun FolderRoute(viewModel: FolderViewModel) {
   val state by viewModel.state.collectAsStateWithLifecycle()
-  FolderCard(state, viewModel::onEvent)
+  FolderCardContent(state, viewModel::onEvent)
 }
 
 /** Where the PC saves photos. Editable only when the PC says this app runs on it. */
 @Composable
-fun FolderCard(state: FolderUiState, onEvent: (FolderEvent) -> Unit) {
+fun FolderCardContent(state: FolderUiState, onEvent: (FolderEvent) -> Unit, modifier: Modifier = Modifier) {
   val current = state.current ?: return
-  ElevatedCard(shape = MaterialTheme.shapes.large, modifier = Modifier.fillMaxWidth()) {
+  ElevatedCard(shape = MaterialTheme.shapes.large, modifier = modifier.fillMaxWidth()) {
     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
       Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Icon(painterResource(Res.drawable.ic_folder), null)

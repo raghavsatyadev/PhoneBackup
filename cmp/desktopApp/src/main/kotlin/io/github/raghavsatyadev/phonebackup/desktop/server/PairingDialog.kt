@@ -18,8 +18,23 @@ import androidx.compose.ui.unit.dp
 fun PairingDialog(requests: PairingRequests) {
   val pending by requests.pending.collectAsState()
   val request = pending.firstOrNull() ?: return
+  PairingDialogContent(
+    request = request,
+    onAllow = { requests.decide(request.id, allow = true) },
+    onDeny = { requests.decide(request.id, allow = false) },
+  )
+}
+
+/** Stateless pairing approval dialog showing the requesting phone's name, IP, and 6-digit code. */
+@Composable
+fun PairingDialogContent(
+  request: PairRequest,
+  onAllow: () -> Unit,
+  onDeny: () -> Unit,
+  onDismiss: () -> Unit = {},
+) {
   AlertDialog(
-    onDismissRequest = {},
+    onDismissRequest = onDismiss,
     title = { Text("Allow this phone to connect?") },
     text = {
       Column {
@@ -29,7 +44,7 @@ fun PairingDialog(requests: PairingRequests) {
         Text(request.code, style = MaterialTheme.typography.displaySmall)
       }
     },
-    confirmButton = { TextButton(onClick = { requests.decide(request.id, allow = true) }) { Text("Allow") } },
-    dismissButton = { TextButton(onClick = { requests.decide(request.id, allow = false) }) { Text("Deny") } },
+    confirmButton = { TextButton(onClick = onAllow) { Text("Allow") } },
+    dismissButton = { TextButton(onClick = onDeny) { Text("Deny") } },
   )
 }

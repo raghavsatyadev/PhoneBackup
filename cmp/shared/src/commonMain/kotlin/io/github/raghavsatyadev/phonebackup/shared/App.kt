@@ -5,7 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.statusBars
 import io.github.raghavsatyadev.phonebackup.shared.sample.SampleMode
-import io.github.raghavsatyadev.phonebackup.shared.sample.SampleModeBanner
+import io.github.raghavsatyadev.phonebackup.shared.sample.SampleModeBannerContent
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -69,6 +69,7 @@ fun App(onPickPhotos: () -> Unit) {
     // Created here, not per entry, so switching tabs keeps the form and the loaded library.
     val share = koinViewModel<ShareViewModel>()
     val queue = koinInject<ShareQueue>()
+    val sample = koinInject<SampleMode>()
     val library = libraryViewModel()
     val backStack = rememberStartStack(ShareKey)
     WatchNetwork()
@@ -76,46 +77,72 @@ fun App(onPickPhotos: () -> Unit) {
     LaunchedEffect(queue) { queue.deliveries.drop(1).collect { backStack.selectTab(ShareKey) } }
     val top = backStack.lastOrNull()
     val onTab = top == ShareKey || top == LibraryKey
-    val bars = rememberHideOnScroll()
-    // A bottom bar on phones, a rail on tablets and unfolded foldables.
-    val type = NavigationSuiteScaffoldDefaults.navigationSuiteType(currentWindowAdaptiveInfo())
-    val isBar =
-      type == NavigationSuiteType.ShortNavigationBarCompact ||
-        type == NavigationSuiteType.ShortNavigationBarMedium ||
-        type == NavigationSuiteType.NavigationBar
-    val suite = rememberNavigationSuiteScaffoldState()
-    // Only the bottom bar scrolls away; the rail stays while a tab is open.
-    val showSuite = onTab && (bars.visible || !isBar)
-    LaunchedEffect(showSuite) { if (showSuite) suite.show() else suite.hide() }
-    SampleBannerOver {
+    AppContent(
+      selectedTab = top,
+      onTab = onTab,
+      sampleBannerVisible = sample.active,
+      onSelectTab = { backStack.selectTab(it, ShareKey) },
+      onExitSample = sample::exit,
+    ) {
+      AppNavDisplay(AppNav(backStack, library, share, onPickPhotos))
+    }
+  }
+}
+
+/** Stateless Android app navigation shell around [content]. */
+@Composable
+fun AppContent(
+  selectedTab: NavKey?,
+  onTab: Boolean,
+  sampleBannerVisible: Boolean,
+  onSelectTab: (NavKey) -> Unit,
+  onExitSample: () -> Unit,
+  modifier: Modifier = Modifier,
+  content: @Composable () -> Unit,
+) {
+  val bars = rememberHideOnScroll()
+  // A bottom bar on phones, a rail on tablets and unfolded foldables.
+  val type = NavigationSuiteScaffoldDefaults.navigationSuiteType(currentWindowAdaptiveInfo())
+  val isBar =
+    type == NavigationSuiteType.ShortNavigationBarCompact ||
+      type == NavigationSuiteType.ShortNavigationBarMedium ||
+      type == NavigationSuiteType.NavigationBar
+  val suite = rememberNavigationSuiteScaffoldState()
+  // Only the bottom bar scrolls away; the rail stays while a tab is open.
+  val showSuite = onTab && (bars.visible || !isBar)
+  LaunchedEffect(showSuite) { if (showSuite) suite.show() else suite.hide() }
+  SampleBannerOver(visible = sampleBannerVisible, onExit = onExitSample, modifier = modifier) {
     NavigationSuiteScaffold(
       navigationItems = {
-        Tab(backStack, ShareKey, Res.drawable.ic_cloud_upload, Res.string.tab_share)
-        Tab(backStack, LibraryKey, Res.drawable.ic_photo_library, Res.string.tab_library)
+        Tab(selected = selectedTab == ShareKey, onClick = { onSelectTab(ShareKey) }, Res.drawable.ic_cloud_upload, Res.string.tab_share)
+        Tab(selected = selectedTab == LibraryKey, onClick = { onSelectTab(LibraryKey) }, Res.drawable.ic_photo_library, Res.string.tab_library)
       },
       navigationSuiteType = type,
       state = suite,
     ) {
       Scaffold { padding ->
         Box(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).nestedScroll(bars.connection)) {
-          AppNavDisplay(AppNav(backStack, library, share, onPickPhotos))
+          content()
         }
       }
-    }
     }
   }
 }
 
 /** In sample mode, the banner above [content]; the screens below no longer pad for the status bar. */
 @Composable
-private fun SampleBannerOver(content: @Composable () -> Unit) {
-  val sample = koinInject<SampleMode>()
-  if (!sample.active) {
-    content()
+private fun SampleBannerOver(
+  visible: Boolean,
+  onExit: () -> Unit,
+  modifier: Modifier = Modifier,
+  content: @Composable () -> Unit,
+) {
+  if (!visible) {
+    Box(modifier.fillMaxSize()) { content() }
     return
   }
-  Column(Modifier.fillMaxSize()) {
-    SampleModeBanner(sample)
+  Column(modifier.fillMaxSize()) {
+    SampleModeBannerContent(onExit)
     Box(Modifier.weight(1f).consumeWindowInsets(WindowInsets.statusBars)) { content() }
   }
 }
@@ -133,15 +160,29 @@ fun ViewerApp() {
     WatchNetwork()
     // The rail stays on every screen; Backup's own screens keep the Backup item lit.
     val inBackup = BackupKey in backStack
-    NavigationSuiteScaffold(
-      navigationItems = {
-        Tab(backStack, LibraryKey, Res.drawable.ic_photo_library, Res.string.tab_library, LibraryKey, selected = !inBackup)
-        Tab(backStack, BackupKey, Res.drawable.ic_smartphone, Res.string.tab_backup, LibraryKey, selected = inBackup)
-      },
-      navigationSuiteType = NavigationSuiteType.NavigationRail,
-    ) {
+    ViewerAppContent(inBackup = inBackup, onSelectTab = { backStack.selectTab(it, LibraryKey) }) {
       AppNavDisplay(AppNav(backStack, library, share = null, onPickPhotos = {}))
     }
+  }
+}
+
+/** Stateless desktop navigation-rail shell around [content]. */
+@Composable
+fun ViewerAppContent(
+  inBackup: Boolean,
+  onSelectTab: (NavKey) -> Unit,
+  modifier: Modifier = Modifier,
+  content: @Composable () -> Unit,
+) {
+  NavigationSuiteScaffold(
+    modifier = modifier,
+    navigationItems = {
+      Tab(selected = !inBackup, onClick = { onSelectTab(LibraryKey) }, Res.drawable.ic_photo_library, Res.string.tab_library)
+      Tab(selected = inBackup, onClick = { onSelectTab(BackupKey) }, Res.drawable.ic_smartphone, Res.string.tab_backup)
+    },
+    navigationSuiteType = NavigationSuiteType.NavigationRail,
+  ) {
+    content()
   }
 }
 
@@ -171,16 +212,14 @@ private fun libraryViewModel(): LibraryViewModel {
 
 @Composable
 private fun Tab(
-  backStack: NavBackStack<NavKey>,
-  key: NavKey,
+  selected: Boolean,
+  onClick: () -> Unit,
   icon: DrawableResource,
   label: StringResource,
-  home: NavKey = ShareKey,
-  selected: Boolean = backStack.lastOrNull() == key,
 ) {
   NavigationSuiteItem(
     selected = selected,
-    onClick = { backStack.selectTab(key, home) },
+    onClick = onClick,
     icon = { Icon(painterResource(icon), null) },
     label = { Text(stringResource(label)) },
   )

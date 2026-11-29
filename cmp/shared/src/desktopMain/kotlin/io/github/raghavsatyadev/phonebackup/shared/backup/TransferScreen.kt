@@ -48,12 +48,19 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 fun TransferRoute(viewModel: TransferViewModel, actions: TransferActions, onBack: () -> Unit) {
   val state by viewModel.state.collectAsStateWithLifecycle()
-  TransferScreen(state, actions, onBack)
+  TransferContent(state, actions, onBack)
 }
 
+/** Stateless backup detail screen: summary, speed chart, failed files, and activity log. */
 @Composable
-fun TransferScreen(state: TransferUiState, actions: TransferActions, onBack: () -> Unit) {
+fun TransferContent(
+  state: TransferUiState,
+  actions: TransferActions,
+  onBack: () -> Unit,
+  modifier: Modifier = Modifier,
+) {
   Scaffold(
+    modifier = modifier,
     topBar = {
       TopAppBar(
         title = { Text(stringResource(Res.string.backup_transfer_title)) },

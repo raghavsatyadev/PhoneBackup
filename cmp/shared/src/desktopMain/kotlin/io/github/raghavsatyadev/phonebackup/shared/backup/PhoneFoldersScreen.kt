@@ -43,17 +43,20 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 fun PhoneFoldersRoute(viewModel: PhoneFoldersViewModel, onBack: () -> Unit, onAdd: (List<String>) -> Unit) {
   val state by viewModel.state.collectAsStateWithLifecycle()
-  PhoneFoldersScreen(state, viewModel::onEvent, onBack, onAdd)
+  PhoneFoldersContent(state, viewModel::onEvent, onBack, onAdd)
 }
 
+/** Stateless phone folder browser: folder list, multi-select checkboxes, and Add button. */
 @Composable
-fun PhoneFoldersScreen(
+fun PhoneFoldersContent(
   state: PhoneFoldersUiState,
   onEvent: (PhoneFoldersEvent) -> Unit,
   onBack: () -> Unit,
   onAdd: (List<String>) -> Unit,
+  modifier: Modifier = Modifier,
 ) {
   Scaffold(
+    modifier = modifier,
     topBar = {
       TopAppBar(
         title = {
