@@ -15,6 +15,7 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.unit.IntOffset
 import androidx.navigation3.scene.Scene
 import androidx.navigation3.ui.NavDisplay
@@ -56,9 +57,20 @@ object NavTransitions {
 
   /** The screen being left during a predictive back: shrinks towards the swiped [edge], fading at the end. */
   fun predictiveExit(edge: Int): ExitTransition {
-    val toRight = edge != NavigationEvent.EDGE_RIGHT
-    return scaleOut(seekFloat, targetScale = 0.9f) +
-      slideOutHorizontally(seekOffset) { if (toRight) it / PEEK else -it / PEEK } +
+    val slideDir =
+      when (edge) {
+        NavigationEvent.EDGE_LEFT -> 1
+        NavigationEvent.EDGE_RIGHT -> -1
+        else -> 0
+      }
+    val pivotX =
+      when (edge) {
+        NavigationEvent.EDGE_LEFT -> 0.75f
+        NavigationEvent.EDGE_RIGHT -> 0.25f
+        else -> 0.5f
+      }
+    return scaleOut(seekFloat, targetScale = 0.88f, transformOrigin = TransformOrigin(pivotX, 0.5f)) +
+      slideOutHorizontally(seekOffset) { slideDir * (it / PEEK) } +
       fadeOut(tween(SEEK_MS / 3, delayMillis = SEEK_MS * 2 / 3, easing = LinearEasing))
   }
 
@@ -67,15 +79,24 @@ object NavTransitions {
     (fadeIn(tween(210, delayMillis = 90)) + scaleIn(tween(210, delayMillis = 90), initialScale = 0.94f)) togetherWith
       fadeOut(tween(90))
 
-  /** Back gesture on a tab: the tab shrinks and fades while the first tab comes back. */
-  fun predictiveFade(): ContentTransform =
-    fadeIn(seekFloat) togetherWith (scaleOut(seekFloat, targetScale = 0.9f) + fadeOut(seekFloat))
+  /** Back gesture on a tab: the tab shrinks and fades in the final third while the first tab comes back. */
+  fun predictiveFade(edge: Int = NavigationEvent.EDGE_NONE): ContentTransform {
+    val pivotX =
+      when (edge) {
+        NavigationEvent.EDGE_LEFT -> 0.75f
+        NavigationEvent.EDGE_RIGHT -> 0.25f
+        else -> 0.5f
+      }
+    return fadeIn(seekFloat, initialAlpha = 0.85f) togetherWith
+      (scaleOut(seekFloat, targetScale = 0.88f, transformOrigin = TransformOrigin(pivotX, 0.5f)) +
+        fadeOut(tween(SEEK_MS / 3, delayMillis = SEEK_MS * 2 / 3, easing = LinearEasing)))
+  }
 
   /** Metadata for a tab's entry, so moving to or from it fades through instead of sliding. */
   val TabMetadata: Map<String, Any> by lazy {
     NavDisplay.transitionSpec { fadeThrough() } +
       NavDisplay.popTransitionSpec { fadeThrough() } +
-      NavDisplay.predictivePopTransitionSpec { predictiveFade() }
+      NavDisplay.predictivePopTransitionSpec { edge -> predictiveFade(edge) }
   }
 
   // No bounce: whole screens overshooting looks like a glitch.
