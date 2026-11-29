@@ -44,8 +44,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.tooling.preview.AndroidUiModes
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.raghavsatyadev.phonebackup.shared.ui.PreviewTheme
 import io.github.raghavsatyadev.phonebackup.shared.resources.Res
 import io.github.raghavsatyadev.phonebackup.shared.resources.action_add_by_address
 import io.github.raghavsatyadev.phonebackup.shared.resources.action_back
@@ -199,6 +202,105 @@ fun SettingsContent(
       TestResultView(state.test)
       extra()
     }
+  }
+}
+
+private fun previewSettingsState(test: TestResult? = null, saved: Boolean = true) =
+  SettingsUiState(
+    name = "Living Room PC",
+    address = "192.168.1.20",
+    token = "pb_live_49a2f8b1c",
+    saved = saved,
+    test = test,
+  )
+
+@Preview(name = "Add PC - Light", showBackground = true, widthDp = 412, heightDp = 891)
+@Composable
+private fun SettingsNewLightPreview() {
+  PreviewTheme(dark = false) {
+    SettingsContent(state = SettingsUiState(saved = false), isNew = true, onEvent = {}, onBack = {}, onPair = {})
+  }
+}
+
+@Preview(
+  name = "Add PC - Dark",
+  showBackground = true,
+  widthDp = 412,
+  heightDp = 891,
+  uiMode = AndroidUiModes.UI_MODE_NIGHT_YES or AndroidUiModes.UI_MODE_TYPE_NORMAL,
+)
+@Composable
+private fun SettingsNewDarkPreview() {
+  PreviewTheme(dark = true) {
+    SettingsContent(state = SettingsUiState(saved = false), isNew = true, onEvent = {}, onBack = {}, onPair = {})
+  }
+}
+
+@Preview(name = "Test OK", showBackground = true, widthDp = 412, heightDp = 891)
+@Composable
+private fun SettingsTestOkPreview() {
+  PreviewTheme(dark = false) {
+    SettingsContent(
+      state = previewSettingsState(test = TestResult.Ok("Raghav-PC", "D:\\PhoneBackup\\Photos")),
+      isNew = false,
+      onEvent = {},
+      onBack = {},
+      onPair = {},
+    )
+  }
+}
+
+@Preview(name = "Test Failed", showBackground = true, widthDp = 412, heightDp = 891)
+@Composable
+private fun SettingsTestFailedPreview() {
+  PreviewTheme(dark = false) {
+    SettingsContent(
+      state = previewSettingsState(test = TestResult.Failed("HTTP 401: invalid upload token"), saved = false),
+      isNew = false,
+      onEvent = {},
+      onBack = {},
+      onPair = {},
+    )
+  }
+}
+
+@Preview(name = "Test Running", showBackground = true, widthDp = 412, heightDp = 891)
+@Composable
+private fun SettingsTestRunningPreview() {
+  PreviewTheme(dark = false) {
+    SettingsContent(
+      state = previewSettingsState(test = TestResult.Running),
+      isNew = false,
+      onEvent = {},
+      onBack = {},
+      onPair = {},
+    )
+  }
+}
+
+@Preview(name = "Desktop Edit + Folder Card", showBackground = true, widthDp = 720, heightDp = 960)
+@Composable
+private fun SettingsDesktopWithFolderPreview() {
+  PreviewTheme(dark = false) {
+    SettingsContent(
+      state = previewSettingsState(test = TestResult.Ok("Raghav-PC", "D:\\PhoneBackup\\Photos")),
+      isNew = false,
+      onEvent = {},
+      onBack = {},
+      onPair = {},
+      extra = {
+        FolderCardContent(
+          state =
+            FolderUiState(
+              current = "D:\\PhoneBackup\\Photos",
+              canChange = true,
+              draft = "E:\\Archive\\PhonePhotos",
+              message = FolderMessage.Changed("D:\\PhoneBackup\\Photos"),
+            ),
+          onEvent = {},
+        )
+      },
+    )
   }
 }
 

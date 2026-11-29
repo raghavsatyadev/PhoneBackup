@@ -35,13 +35,18 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.tooling.preview.AndroidUiModes
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
+import io.github.raghavsatyadev.phonebackup.shared.backup.data.AdbDevice
 import io.github.raghavsatyadev.phonebackup.shared.backup.data.Transfer
 import io.github.raghavsatyadev.phonebackup.shared.resources.*
+import io.github.raghavsatyadev.phonebackup.shared.ui.PreviewTheme
+import kotlinx.collections.immutable.persistentListOf
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -136,6 +141,133 @@ fun BackupContent(
   }
   if (state.wifiOpen) WifiDialog(state, onEvent)
   state.mismatch?.let { MismatchDialog(it, onEvent) }
+}
+
+private fun previewBackupState(
+  connected: Boolean = true,
+  wifiOpen: Boolean = false,
+  mismatch: DeviceMismatch? = null,
+): BackupUiState =
+  if (!connected) {
+    BackupUiState(connected = false, devicesLoaded = true)
+  } else {
+    BackupUiState(
+      connected = true,
+      devices =
+        persistentListOf(
+          AdbDevice("R5CX109ABCD", state = "device", model = "Galaxy S25 Ultra", transport = "usb"),
+          AdbDevice("192.168.1.42:5555", state = "device", model = "Pixel 9 Pro", transport = "wifi"),
+        ),
+      devicesLoaded = true,
+      selectedSerial = "R5CX109ABCD",
+      sources = persistentListOf(QuickSource.Dcim.path, QuickSource.Pictures.path),
+      filter = FilterPreset.Photos.patterns,
+      destination = "D:\\PhoneBackup\\GalaxyS25",
+      destinationNote = Res.string.backup_folder_ready,
+      detected = previewCompletedTransfer().copy(status = Transfer.STATUS_PAUSED, doneFiles = 190, totalFiles = 312),
+      transfers = persistentListOf(previewRunningTransfer(), previewCompletedTransfer()),
+      wifiOpen = wifiOpen,
+      wifiAddress = if (wifiOpen) "192.168.1.42:5555" else "",
+      wifiError = if (wifiOpen) "Connection refused (10061)" else null,
+      mismatch = mismatch,
+    )
+  }
+
+@Preview(name = "Backup Wide - Light", showBackground = true, widthDp = 1200, heightDp = 820)
+@Composable
+private fun BackupWideLightPreview() {
+  PreviewTheme(dark = false) {
+    BackupContent(
+      state = previewBackupState(),
+      canBrowse = true,
+      canImport = true,
+      onEvent = {},
+      onBrowsePhone = {},
+      onOpenTransfer = {},
+    )
+  }
+}
+
+@Preview(
+  name = "Backup Wide - Dark",
+  showBackground = true,
+  widthDp = 1200,
+  heightDp = 820,
+  uiMode = AndroidUiModes.UI_MODE_NIGHT_YES or AndroidUiModes.UI_MODE_TYPE_NORMAL,
+)
+@Composable
+private fun BackupWideDarkPreview() {
+  PreviewTheme(dark = true) {
+    BackupContent(
+      state = previewBackupState(),
+      canBrowse = true,
+      canImport = true,
+      onEvent = {},
+      onBrowsePhone = {},
+      onOpenTransfer = {},
+    )
+  }
+}
+
+@Preview(name = "Backup Compact", showBackground = true, widthDp = 760, heightDp = 900)
+@Composable
+private fun BackupCompactPreview() {
+  PreviewTheme(dark = false) {
+    BackupContent(
+      state = previewBackupState(),
+      canBrowse = true,
+      canImport = true,
+      onEvent = {},
+      onBrowsePhone = {},
+      onOpenTransfer = {},
+    )
+  }
+}
+
+@Preview(name = "Backup Offline Empty", showBackground = true, widthDp = 1100, heightDp = 760)
+@Composable
+private fun BackupOfflineEmptyPreview() {
+  PreviewTheme(dark = false) {
+    BackupContent(
+      state = previewBackupState(connected = false),
+      canBrowse = true,
+      canImport = true,
+      onEvent = {},
+      onBrowsePhone = {},
+      onOpenTransfer = {},
+    )
+  }
+}
+
+@Preview(name = "Wi-Fi Connect Dialog", showBackground = true, widthDp = 640, heightDp = 560)
+@Composable
+private fun BackupWifiDialogPreview() {
+  PreviewTheme(dark = false) {
+    BackupContent(
+      state = previewBackupState(wifiOpen = true),
+      canBrowse = true,
+      canImport = true,
+      onEvent = {},
+      onBrowsePhone = {},
+      onOpenTransfer = {},
+    )
+  }
+}
+
+@Preview(name = "Device Mismatch Dialog", showBackground = true, widthDp = 640, heightDp = 560)
+@Composable
+private fun BackupMismatchDialogPreview() {
+  val mismatch = DeviceMismatch(previewCompletedTransfer(), "Pixel 9 Pro", "R5CX109ABCD", "Galaxy S25 Ultra")
+  PreviewTheme(dark = false) {
+    BackupContent(
+      state = previewBackupState(mismatch = mismatch),
+      canBrowse = true,
+      canImport = true,
+      onEvent = {},
+      onBrowsePhone = {},
+      onOpenTransfer = {},
+    )
+  }
 }
 
 private val LIST_PADDING = PaddingValues(16.dp)

@@ -14,6 +14,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.tooling.preview.Preview
+import io.github.raghavsatyadev.phonebackup.shared.ui.PreviewTheme
 import io.github.raghavsatyadev.phonebackup.shared.resources.Res
 import io.github.raghavsatyadev.phonebackup.shared.resources.action_cancel
 import io.github.raghavsatyadev.phonebackup.shared.resources.action_next
@@ -72,6 +74,14 @@ fun DateTimeDialog(initial: LocalDateTime, onDismiss: () -> Unit, onConfirm: (Lo
       },
       dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.action_cancel)) } },
     )
+  }
+}
+
+@Preview(name = "Date Picker Dialog", showBackground = true, widthDp = 420, heightDp = 620)
+@Composable
+private fun ShareDateTimeDialogPreview() {
+  PreviewTheme(dark = false) {
+    DateTimeDialog(initial = LocalDateTime(2026, 11, 8, 19, 42), onDismiss = {}, onConfirm = {})
   }
 }
 

@@ -49,8 +49,13 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.AndroidUiModes
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.raghavsatyadev.phonebackup.shared.data.TransferPhase
+import io.github.raghavsatyadev.phonebackup.shared.ui.PreviewTheme
+import io.github.raghavsatyadev.phonebackup.shared.ui.previewShareQueueState
 import io.github.raghavsatyadev.phonebackup.shared.model.UploadStatus
 import io.github.raghavsatyadev.phonebackup.shared.model.isFinished
 import io.github.raghavsatyadev.phonebackup.shared.resources.Res
@@ -174,6 +179,72 @@ fun ShareContent(
         onConfirm = { onEvent(ShareEvent.DateChosen(it)) },
       )
     }
+  }
+}
+
+@Preview(name = "Empty Setup Needed - Light", showBackground = true, widthDp = 412, heightDp = 891)
+@Composable
+private fun ShareEmptySetupLightPreview() {
+  PreviewTheme(dark = false) { ShareContent(state = ShareUiState(), onEvent = {}, onPickPhotos = {}, onOpenSettings = {}) }
+}
+
+@Preview(
+  name = "Empty Setup Needed - Dark",
+  showBackground = true,
+  widthDp = 412,
+  heightDp = 891,
+  uiMode = AndroidUiModes.UI_MODE_NIGHT_YES or AndroidUiModes.UI_MODE_TYPE_NORMAL,
+)
+@Composable
+private fun ShareEmptySetupDarkPreview() {
+  PreviewTheme(dark = true) { ShareContent(state = ShareUiState(), onEvent = {}, onPickPhotos = {}, onOpenSettings = {}) }
+}
+
+@Preview(name = "Copying Shared Photos", showBackground = true, widthDp = 412, heightDp = 891)
+@Composable
+private fun ShareCopyingPreview() {
+  PreviewTheme(dark = false) {
+    ShareContent(
+      state = ShareUiState(serverConfigured = true, copying = TransferProgress(TransferPhase.Copying, done = 3, total = 8)),
+      onEvent = {},
+      onPickPhotos = {},
+      onOpenSettings = {},
+    )
+  }
+}
+
+@Preview(name = "Uploading Queue - Light", showBackground = true, widthDp = 412, heightDp = 891)
+@Composable
+private fun ShareUploadingLightPreview() {
+  PreviewTheme(dark = false) {
+    ShareContent(state = previewShareQueueState(isUploading = true), onEvent = {}, onPickPhotos = {}, onOpenSettings = {})
+  }
+}
+
+@Preview(
+  name = "Uploading Queue - Dark",
+  showBackground = true,
+  widthDp = 412,
+  heightDp = 891,
+  uiMode = AndroidUiModes.UI_MODE_NIGHT_YES or AndroidUiModes.UI_MODE_TYPE_NORMAL,
+)
+@Composable
+private fun ShareUploadingDarkPreview() {
+  PreviewTheme(dark = true) {
+    ShareContent(state = previewShareQueueState(isUploading = true), onEvent = {}, onPickPhotos = {}, onOpenSettings = {})
+  }
+}
+
+@Preview(name = "All Done", showBackground = true, widthDp = 412, heightDp = 891)
+@Composable
+private fun ShareAllDonePreview() {
+  PreviewTheme(dark = false) {
+    ShareContent(
+      state = previewShareQueueState(isUploading = false, allDone = true),
+      onEvent = {},
+      onPickPhotos = {},
+      onOpenSettings = {},
+    )
   }
 }
 

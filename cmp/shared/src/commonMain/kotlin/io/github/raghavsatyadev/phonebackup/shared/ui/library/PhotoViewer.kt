@@ -62,7 +62,11 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.AndroidUiModes
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import io.github.raghavsatyadev.phonebackup.shared.ui.PreviewTheme
+import io.github.raghavsatyadev.phonebackup.shared.ui.previewViewerPair
 import coil3.compose.AsyncImagePainter
 import coil3.compose.rememberAsyncImagePainter
 import io.github.raghavsatyadev.phonebackup.shared.data.GalleryClient
@@ -185,6 +189,72 @@ fun PhotoViewerContent(
         }
       }
     }
+  }
+}
+
+@Preview(name = "Viewer Phone - Light", showBackground = true, widthDp = 412, heightDp = 891)
+@Composable
+private fun PhotoViewerPhoneLightPreview() {
+  val (state, viewer) = previewViewerPair()
+  PreviewTheme(dark = false) {
+    PhotoViewerContent(
+      state = state,
+      viewer = viewer,
+      bars = true,
+      info = true,
+      onToggleBars = {},
+      onToggleInfo = {},
+      onEvent = {},
+      showDesktopControls = false,
+    )
+  }
+}
+
+@Preview(
+  name = "Viewer Phone - Dark",
+  showBackground = true,
+  widthDp = 412,
+  heightDp = 891,
+  uiMode = AndroidUiModes.UI_MODE_NIGHT_YES or AndroidUiModes.UI_MODE_TYPE_NORMAL,
+)
+@Composable
+private fun PhotoViewerPhoneDarkPreview() {
+  val (state, viewer) = previewViewerPair()
+  PreviewTheme(dark = true) {
+    PhotoViewerContent(
+      state = state,
+      viewer = viewer,
+      bars = true,
+      info = true,
+      onToggleBars = {},
+      onToggleInfo = {},
+      onEvent = {},
+      showDesktopControls = false,
+    )
+  }
+}
+
+@Preview(
+  name = "Viewer Desktop - Dark",
+  showBackground = true,
+  widthDp = 1100,
+  heightDp = 720,
+  uiMode = AndroidUiModes.UI_MODE_NIGHT_YES or AndroidUiModes.UI_MODE_TYPE_NORMAL,
+)
+@Composable
+private fun PhotoViewerDesktopPreview() {
+  val (state, viewer) = previewViewerPair()
+  PreviewTheme(dark = true) {
+    PhotoViewerContent(
+      state = state,
+      viewer = viewer,
+      bars = true,
+      info = true,
+      onToggleBars = {},
+      onToggleInfo = {},
+      onEvent = {},
+      showDesktopControls = true,
+    )
   }
 }
 

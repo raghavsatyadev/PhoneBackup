@@ -20,8 +20,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.raghavsatyadev.phonebackup.shared.ui.PreviewTheme
 import io.github.raghavsatyadev.phonebackup.shared.resources.Res
 import io.github.raghavsatyadev.phonebackup.shared.resources.action_browse
 import io.github.raghavsatyadev.phonebackup.shared.resources.action_change_folder
@@ -88,5 +90,16 @@ fun FolderCardContent(state: FolderUiState, onEvent: (FolderEvent) -> Unit, modi
         null -> {}
       }
     }
+  }
+}
+
+@Preview(name = "Folder Card - Remote", showBackground = true, widthDp = 480)
+@Composable
+private fun FolderCardRemotePreview() {
+  PreviewTheme(dark = true) {
+    FolderCardContent(
+      state = FolderUiState(current = "D:\\PhoneBackup\\Photos", canChange = false),
+      onEvent = {},
+    )
   }
 }

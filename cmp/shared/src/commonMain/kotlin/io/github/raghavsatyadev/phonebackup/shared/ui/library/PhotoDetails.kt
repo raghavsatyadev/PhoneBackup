@@ -21,8 +21,11 @@ import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import io.github.raghavsatyadev.phonebackup.shared.data.GalleryPhoto
+import io.github.raghavsatyadev.phonebackup.shared.ui.PreviewTheme
+import io.github.raghavsatyadev.phonebackup.shared.ui.previewViewerPair
 import io.github.raghavsatyadev.phonebackup.shared.resources.Res
 import io.github.raghavsatyadev.phonebackup.shared.resources.ai_tags
 import io.github.raghavsatyadev.phonebackup.shared.resources.best_shot
@@ -89,6 +92,14 @@ internal fun PhotoDetails(
       }
     }
   }
+}
+
+@Preview(name = "Photo Details - Light", showBackground = true, widthDp = 380)
+@Composable
+private fun PhotoDetailsLightPreview() {
+  val (state, viewer) = previewViewerPair()
+  val photo = state.photos[viewer.index]
+  PreviewTheme(dark = false) { PhotoDetails(state = state, photo = photo, viewer = viewer, onEvent = {}, modifier = Modifier) }
 }
 
 @Composable

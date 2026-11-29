@@ -61,12 +61,16 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.AndroidUiModes
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import io.github.raghavsatyadev.phonebackup.shared.data.GalleryClient
 import io.github.raghavsatyadev.phonebackup.shared.data.GalleryPhoto
 import io.github.raghavsatyadev.phonebackup.shared.data.ServerConfig
+import io.github.raghavsatyadev.phonebackup.shared.ui.PreviewTheme
+import io.github.raghavsatyadev.phonebackup.shared.ui.previewLibraryState
 import io.github.raghavsatyadev.phonebackup.shared.resources.Res
 import io.github.raghavsatyadev.phonebackup.shared.resources.action_back
 import io.github.raghavsatyadev.phonebackup.shared.resources.action_refresh
@@ -159,6 +163,70 @@ fun LibraryContent(
     albumTransitionSpec = { if (targetState != null) NavTransitions.forward() else NavTransitions.backward() },
     modifier = modifier,
   )
+}
+
+@Preview(name = "All Photos - Light", showBackground = true, widthDp = 412, heightDp = 891)
+@Composable
+private fun LibraryAllLightPreview() {
+  PreviewTheme(dark = false) { LibraryContent(state = previewLibraryState(), onEvent = {}, onOpenSettings = {}) }
+}
+
+@Preview(
+  name = "All Photos - Dark",
+  showBackground = true,
+  widthDp = 412,
+  heightDp = 891,
+  uiMode = AndroidUiModes.UI_MODE_NIGHT_YES or AndroidUiModes.UI_MODE_TYPE_NORMAL,
+)
+@Composable
+private fun LibraryAllDarkPreview() {
+  PreviewTheme(dark = true) { LibraryContent(state = previewLibraryState(), onEvent = {}, onOpenSettings = {}) }
+}
+
+@Preview(name = "Albums Grid", showBackground = true, widthDp = 412, heightDp = 891)
+@Composable
+private fun LibraryAlbumsPreview() {
+  PreviewTheme(dark = false) {
+    LibraryContent(state = previewLibraryState(view = LibraryView.Albums), onEvent = {}, onOpenSettings = {})
+  }
+}
+
+@Preview(name = "Inside Album", showBackground = true, widthDp = 412, heightDp = 891)
+@Composable
+private fun LibraryInsideAlbumPreview() {
+  PreviewTheme(dark = false) {
+    LibraryContent(
+      state = previewLibraryState(view = LibraryView.Albums, bucket = "Diwali 2026", hideSimilar = false),
+      onEvent = {},
+      onOpenSettings = {},
+    )
+  }
+}
+
+@Preview(name = "Loading", showBackground = true, widthDp = 412, heightDp = 891)
+@Composable
+private fun LibraryLoadingPreview() {
+  PreviewTheme(dark = false) {
+    LibraryContent(state = previewLibraryState(loading = true, empty = true), onEvent = {}, onOpenSettings = {})
+  }
+}
+
+@Preview(name = "Empty", showBackground = true, widthDp = 412, heightDp = 891)
+@Composable
+private fun LibraryEmptyPreview() {
+  PreviewTheme(dark = false) { LibraryContent(state = previewLibraryState(empty = true), onEvent = {}, onOpenSettings = {}) }
+}
+
+@Preview(name = "Error", showBackground = true, widthDp = 412, heightDp = 891)
+@Composable
+private fun LibraryErrorPreview() {
+  PreviewTheme(dark = false) {
+    LibraryContent(
+      state = previewLibraryState(empty = true, error = "Could not reach 192.168.1.20:9877"),
+      onEvent = {},
+      onOpenSettings = {},
+    )
+  }
 }
 
 @Composable
