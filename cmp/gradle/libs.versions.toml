@@ -9,8 +9,8 @@ minSdk = "26"
 compileSdk = "37"
 buildTools = "36.1.0"
 
-versionCode = "1"
-versionName = "0.1.0"
+versionCode = "2"
+versionName = "1.1.1"
 
 # Plugins (same as SCUS, already cached on this machine)
 agp = "9.6.0-alpha07"

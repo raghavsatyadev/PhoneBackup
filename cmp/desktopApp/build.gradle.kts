@@ -57,7 +57,7 @@ compose.desktop {
     nativeDistributions {
       targetFormats(TargetFormat.Msi, TargetFormat.Dmg, TargetFormat.Deb)
       packageName = "PhoneBackup"
-      packageVersion = "1.0.0"
+      packageVersion = "1.1.1"
       appResourcesRootDir.set(serverResources)
       windows {
         iconFile.set(project.file("icon.ico"))
