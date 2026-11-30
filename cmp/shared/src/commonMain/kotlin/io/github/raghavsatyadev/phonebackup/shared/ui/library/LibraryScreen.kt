@@ -121,11 +121,7 @@ fun LibraryRoute(viewModel: LibraryViewModel, onOpenSettings: () -> Unit) {
       onOpenSettings = onOpenSettings,
       albumTransition = albumBack.transition,
       albumTransitionSpec = {
-        when {
-          targetState != null -> NavTransitions.forward()
-          albumBack.byGesture -> NavTransitions.predictiveEnter() togetherWith NavTransitions.predictiveExit()
-          else -> NavTransitions.backward()
-        }
+        if (targetState != null) NavTransitions.forward() else NavTransitions.backward()
       },
       modifier = if (viewer != null) Modifier.clearAndSetSemantics {} else Modifier,
     )
@@ -135,10 +131,6 @@ fun LibraryRoute(viewModel: LibraryViewModel, onOpenSettings: () -> Unit) {
         when {
           targetState != null ->
             (fadeIn(tween(220)) + scaleIn(tween(260), initialScale = 0.92f)) togetherWith ExitTransition.None
-          viewerBack.byGesture ->
-            EnterTransition.None togetherWith
-              (fadeOut(tween(260, easing = androidx.compose.animation.core.LinearEasing)) +
-                scaleOut(tween(260, easing = androidx.compose.animation.core.LinearEasing), targetScale = 0.92f))
           else -> EnterTransition.None togetherWith (fadeOut(tween(180)) + scaleOut(tween(180), targetScale = 0.94f))
         } using null
       },
