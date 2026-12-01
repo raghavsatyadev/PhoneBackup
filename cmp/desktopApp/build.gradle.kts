@@ -44,6 +44,8 @@ tasks.matching { it.name == "prepareAppResources" }.configureEach { dependsOn(co
 // The packaging tasks do not track app resources, so a new server alone would not repackage.
 tasks.matching { it.name.startsWith("createDistributable") || it.name.startsWith("createReleaseDistributable") || it.name.startsWith("package") }.configureEach { inputs.files(copyServer) }
 
+val isDevVariant = providers.gradleProperty("appVariant").orNull.equals("dev", ignoreCase = true)
+
 compose.desktop {
   application {
     mainClass = "io.github.raghavsatyadev.phonebackup.desktop.MainKt"
@@ -56,15 +58,25 @@ compose.desktop {
     }
     nativeDistributions {
       targetFormats(TargetFormat.Msi, TargetFormat.Dmg, TargetFormat.Deb)
-      packageName = "PhoneBackup"
+      packageName = if (isDevVariant) "PhoneBackup [D]" else "PhoneBackup"
       packageVersion = "1.1.1"
       appResourcesRootDir.set(serverResources)
+      macOS {
+        bundleID =
+          if (isDevVariant) "${libs.versions.appId.get()}.debug"
+          else libs.versions.appId.get()
+      }
+      linux {
+        packageName = if (isDevVariant) "phonebackup-debug" else "phonebackup"
+      }
       windows {
         iconFile.set(project.file("icon.ico"))
-        menuGroup = "PhoneBackup"
+        menuGroup = if (isDevVariant) "PhoneBackup [D]" else "PhoneBackup"
         shortcut = true
         perUserInstall = true
-        upgradeUuid = "5b0f3f7e-8a51-4c8e-9a4e-2f6c0d7b1a93"
+        upgradeUuid =
+          if (isDevVariant) "a3c6e1b4-0d5f-4a9c-9e3b-4f8d7a0c5e03"
+          else "5b0f3f7e-8a51-4c8e-9a4e-2f6c0d7b1a93"
       }
     }
   }
