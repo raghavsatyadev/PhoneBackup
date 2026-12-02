@@ -38,10 +38,10 @@ jobs:
           set -euo pipefail
           ver="${GITHUB_REF_NAME#v}"; [ "$GITHUB_REF_TYPE" = tag ] || ver=0.0.0-test
           mkdir out
-          cp "$(ls artifacts/apk/*.apk | head -1)" "out/PhoneBackup-android-$ver.apk"
-          cp "$(ls artifacts/msi/*.msi | head -1)" "out/PhoneBackup-$ver.msi"
-          cp "$(ls artifacts/deb/*.deb | head -1)" "out/PhoneBackup-$ver-amd64.deb"
-          for f in artifacts/server/*; do b=$(basename "$f"); cp "$f" "out/${b/phonebackup-/phonebackup-$ver-}"; done
+          cp "$(find artifacts/apk -name "*.apk" | head -1)" "out/PhoneBackup-android-$ver.apk"
+          cp "$(find artifacts/msi -name "*.msi" | head -1)" "out/PhoneBackup-$ver.msi"
+          cp "$(find artifacts/deb -name "*.deb" | head -1)" "out/PhoneBackup-$ver-amd64.deb"
+          for f in $(find artifacts/server -type f); do b=$(basename "$f"); cp "$f" "out/${b/phonebackup-/phonebackup-$ver-}"; done
           (cd out && sha256sum * > SHA256SUMS.txt)
           ls -l out
 
