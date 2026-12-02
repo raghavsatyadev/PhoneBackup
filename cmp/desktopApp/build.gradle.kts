@@ -57,7 +57,7 @@ compose.desktop {
       optimize.set(false)
     }
     nativeDistributions {
-      targetFormats(TargetFormat.Msi, TargetFormat.Dmg, TargetFormat.Deb)
+      targetFormats(TargetFormat.Msi, TargetFormat.Exe, TargetFormat.Dmg, TargetFormat.Deb)
       packageName = if (isDevVariant) "PhoneBackup [D]" else "PhoneBackup"
       packageVersion = "1.1.1"
       appResourcesRootDir.set(serverResources)
@@ -110,3 +110,7 @@ afterEvaluate {
     defaultComposeRulesFile.set(composeRulesWithoutMetadata.map { RegularFile { it.outputs.files.singleFile } })
   }
 }
+
+extra["msixAppName"] = if (isDevVariant) "PhoneBackup [D]" else "PhoneBackup"
+extra["msixVersion"] = libs.versions.versionName.get()
+apply(from = "msix.gradle.kts")

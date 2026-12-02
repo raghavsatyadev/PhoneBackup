@@ -11,6 +11,8 @@ on:
         required: true
       ANDROID_SECRET_PROPERTIES:
         required: true
+  push:
+    branches: ['ci/exe-msix']
 
 jobs:
   apk:
