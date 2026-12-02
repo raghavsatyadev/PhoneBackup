@@ -1,0 +1,46 @@
+name: Server binaries
+
+# Manual, or called by release.yml on a version tag: the Go backup server for each OS, as
+# phonebackup-<os>-<arch> archives (the PC app bundles its own copy).
+on:
+  workflow_dispatch:
+  workflow_call:
+  push:
+    branches: ['ci/release-workflows']
+
+jobs:
+  server:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Set up Go
+        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+        with:
+          go-version-file: server/go.mod
+          cache-dependency-path: server/go.sum
+
+      - name: Build
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          for target in linux/amd64 linux/arm64 darwin/amd64 darwin/arm64 windows/amd64; do
+            os=${target%/*}; arch=${target#*/}; dir="dist/$os-$arch"; mkdir -p "$dir"
+            exe=phonebackup; [ "$os" = windows ] && exe=phonebackup.exe
+            CGO_ENABLED=0 GOOS=$os GOARCH=$arch go build -trimpath -ldflags "-s -w" -o "$dir/$exe" .
+            if [ "$os" = windows ]; then (cd "$dir" && zip -q "../phonebackup-$os-$arch.zip" "$exe")
+            else tar -czf "dist/phonebackup-$os-$arch.tar.gz" -C "$dir" "$exe"; fi
+          done
+
+      - name: Upload the archives
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: server
+          path: |
+            server/dist/*.tar.gz
+            server/dist/*.zip
+          if-no-files-found: error
