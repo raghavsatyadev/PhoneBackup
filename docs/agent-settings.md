@@ -1,8 +1,15 @@
 # Settings for AI agents
 
 Every PhoneBackup setting lives in one JSON file. The format is
-[settings.schema.json](settings.schema.json); [settings.example.json](settings.example.json) is a
-full example. PhoneBackup is offline and has no account, so this file is the whole configuration.
+[settings.schema.json](settings.schema.json); [settings.example.json](settings.example.json) is an
+example. PhoneBackup is offline and has no account, so this file is the whole configuration.
+
+The schema describes every setting: what it does, its allowed values and its default.
+[settings.defaults.json](settings.defaults.json) has the settings at their fresh-install values, a
+starting point to fill in. Its `servers` list is empty, which removes every saved PC; `uploadDir` is
+left out. Importing a file overwrites every setting it lists, so use the defaults file whole only on
+a fresh install; on an install already in use, start from `settings.current.json` or send only the
+settings to change. On a fresh install, open the app once first so its settings folder exists.
 
 The file holds the saved PCs (`servers`: name, address, pairing token, the PC's id, and which one
 gets photos) and, in the PC app only, `uploadDir`, the folder photos from phones are saved in.
