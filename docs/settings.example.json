@@ -1,0 +1,15 @@
+{
+  "$schema": "https://raw.githubusercontent.com/raghavsatyadev/PhoneBackup/master/docs/settings.schema.json",
+  "schemaVersion": 1,
+  "app": "phonebackup",
+  "servers": [
+    {
+      "name": "Desk PC",
+      "address": "192.168.1.20",
+      "token": "replace-with-the-pc-upload-token",
+      "serverId": "",
+      "active": true
+    }
+  ],
+  "uploadDir": "D:\\PhoneBackup"
+}

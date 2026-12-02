@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/raghavsatyadev/PhoneBackup/master/docs/settings.schema.json",
+  "title": "PhoneBackup settings",
+  "description": "Every PhoneBackup setting in one file; see docs/agent-settings.md. On import every field is optional and only the fields present change.",
+  "type": "object",
+  "properties": {
+    "$schema": { "type": "string" },
+    "schemaVersion": { "const": 1 },
+    "app": { "const": "phonebackup" },
+    "servers": {
+      "description": "Every saved PC. On import this replaces the whole list.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["address", "token"],
+        "properties": {
+          "name": { "type": "string", "description": "Name to show; the address when blank." },
+          "address": { "type": "string", "minLength": 1, "description": "IP or host, with :port when not 9877." },
+          "token": { "type": "string", "description": "The PC's pairing token (plain text)." },
+          "serverId": { "type": "string", "description": "The PC's own id; lets the app follow it to a new IP. May be blank." },
+          "active": { "type": "boolean", "description": "The PC photos go to. When none is true the current one stays, else the first." }
+        },
+        "additionalProperties": false
+      }
+    },
+    "uploadDir": {
+      "type": "string",
+      "description": "PC app only: full path of the folder photos from phones are saved in."
+    }
+  }
+}

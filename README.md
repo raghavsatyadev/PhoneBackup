@@ -61,6 +61,8 @@
 
 Need CLI commands, build steps, or local AI setup? Read the **[Full Setup, CLI &amp; AI Guide](docs/guide.md)**.
 
+AI agents can read or set every setting as one JSON file: see **[Settings for AI agents](docs/agent-settings.md)**.
+
 ---
 
 ## Security & Privacy

@@ -15,11 +15,13 @@ import org.koin.core.module.Module
 import io.github.raghavsatyadev.phonebackup.shared.data.ShareQueue
 import kotlinx.coroutines.CoroutineScope
 import org.koin.core.component.KoinComponent
+import org.koin.core.component.get
 import org.koin.core.component.inject
 import org.koin.core.context.startKoin
 import io.github.raghavsatyadev.phonebackup.shared.data.AndroidPhotoImporter
 import io.github.raghavsatyadev.phonebackup.shared.data.AndroidKeyValueStore
 import io.github.raghavsatyadev.phonebackup.shared.data.SettingsStore
+import io.github.raghavsatyadev.phonebackup.shared.data.SettingsTransfer
 import io.github.raghavsatyadev.phonebackup.transfer.TransferNotifications
 import io.github.raghavsatyadev.phonebackup.transfer.TransferService
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -44,6 +46,10 @@ class PhoneBackupApp : Application(), KoinComponent {
     importer = AndroidPhotoImporter(this, if (sample.active) AndroidSampleMode.INCOMING_FOLDER else "incoming")
     TransferNotifications.createChannels(this)
     registerActivityLifecycleCallbacks(VisibilityTracker())
+    if (!sample.active) {
+      val transfer = SettingsTransfer(get<SettingsStore>())
+      registerActivityLifecycleCallbacks(AgentSettingsDrop(this, scope, { transfer.exportJson() }, { transfer.importJson(it) }))
+    }
     // Restoring isn't a transfer: no progress, so no service.
     scope.launch { queue.add(importer.restore()) }
     // Any copy or upload (always started by the user while the app is open) gets the

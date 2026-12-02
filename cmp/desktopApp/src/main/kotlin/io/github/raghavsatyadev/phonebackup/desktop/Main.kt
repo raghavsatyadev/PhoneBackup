@@ -39,6 +39,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.swing.Swing
 import kotlinx.coroutines.withContext
+import org.koin.core.context.GlobalContext
 import org.koin.core.context.startKoin
 
 /**
@@ -65,6 +66,7 @@ fun main() {
 
   val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
   val pairing = PairingRequests(scope).also { it.start() }
+  AgentSettingsFolder(settings, GlobalContext.get().get()).start(scope)
   val quits = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
   val tray =
     TrayIcon.create(
