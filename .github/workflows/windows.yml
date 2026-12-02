@@ -4,8 +4,6 @@ name: Windows .msi
 on:
   workflow_dispatch:
   workflow_call:
-  push:
-    branches: ['ci/release-workflows']
 
 jobs:
   windows:

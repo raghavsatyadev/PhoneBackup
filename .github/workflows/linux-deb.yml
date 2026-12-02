@@ -4,8 +4,6 @@ name: Linux .deb
 on:
   workflow_dispatch:
   workflow_call:
-  push:
-    branches: ['ci/release-workflows']
 
 jobs:
   deb:

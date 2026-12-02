@@ -5,8 +5,6 @@ name: Server binaries
 on:
   workflow_dispatch:
   workflow_call:
-  push:
-    branches: ['ci/release-workflows']
 
 jobs:
   server:
