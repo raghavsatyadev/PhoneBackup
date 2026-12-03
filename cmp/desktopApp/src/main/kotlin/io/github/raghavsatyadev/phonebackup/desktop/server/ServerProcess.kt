@@ -21,7 +21,7 @@ class ServerProcess {
   /** Starts the server unless one already answers; true once it answers. */
   fun start(): Boolean {
     if (isUp()) return true
-    val exe = findServer() ?: return false.also { System.err.println("phonebackup.exe not found") }
+    val exe = findServer()?.let(::runnable) ?: return false.also { System.err.println("PhoneBackup server not found") }
     logFile.parentFile.mkdirs()
     val command = listOf(exe.path, "server", "-exit-with-parent") + extraArgs()
     process =
@@ -83,6 +83,21 @@ private fun findServer(): File? {
     dir = dir.parentFile
   }
   return null
+}
+
+/**
+ * The server as a file we may run. A Linux .deb installs app resources without the execute bit,
+ * under a root-owned folder, so a copy goes to the data folder and gets the bit there.
+ */
+private fun runnable(server: File): File {
+  if (server.canExecute()) return server
+  val copy = File(dataDir(), "server/${server.name}")
+  if (!copy.isFile || copy.length() != server.length() || copy.lastModified() < server.lastModified()) {
+    copy.parentFile.mkdirs()
+    server.copyTo(copy, overwrite = true)
+  }
+  copy.setExecutable(true)
+  return copy
 }
 
 /** Extra server flags (for example `-vision-model qwen3-vl:8b`), one file in the data folder. */
