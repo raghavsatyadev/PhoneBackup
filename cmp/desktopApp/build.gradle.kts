@@ -20,22 +20,31 @@ dependencies {
 }
 
 // The Go server (the backup engine) rides along in the app's resources (server/), so the app can
-// start it. `buildServer` runs `go build` first so the app never ships a stale server.
+// start it. `buildServer` runs `go build` for the host OS first so the app never ships a stale server.
+// Compose packs only the host OS's resource folder (windows/, linux/, macos/) into each installer.
 val serverDir = rootDir.resolve("../server")
+val hostOs = System.getProperty("os.name").lowercase()
+val serverOsFolder =
+  when {
+    hostOs.startsWith("windows") -> "windows"
+    hostOs.contains("mac") -> "macos"
+    else -> "linux"
+  }
+val serverBinary = if (serverOsFolder == "windows") "phonebackup.exe" else "phonebackup"
 val buildServer by
   tasks.registering(Exec::class) {
     workingDir(serverDir)
-    commandLine("go", "build", "-o", "phonebackup.exe", ".")
+    commandLine("go", "build", "-o", serverBinary, ".")
     inputs.files(fileTree(serverDir) { include("**/*.go", "go.mod", "go.sum") })
-    outputs.file(serverDir.resolve("phonebackup.exe"))
+    outputs.file(serverDir.resolve(serverBinary))
   }
 val serverResources = layout.buildDirectory.dir("appResources")
 val copyServer by
   tasks.registering(Sync::class) {
     dependsOn(buildServer)
-    from(rootDir.resolve("../server")) {
-      include("phonebackup.exe")
-      into("windows/server")
+    from(serverDir) {
+      include(serverBinary)
+      into("$serverOsFolder/server")
     }
     into(serverResources)
   }
