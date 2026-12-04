@@ -39,7 +39,7 @@ fun <T> rememberPredictiveBack(
   val seek = remember { SeekableTransitionState(target) }
   var byGesture by remember { mutableStateOf(false) }
   var edge by remember { mutableIntStateOf(NavigationEvent.EDGE_LEFT) }
-  val event = (backState.transitionState as? InProgress)?.latestEvent
+  val event = (backState.transitionState as? InProgress)?.latestEvent?.takeIf { it.swipeEdge != NavigationEvent.EDGE_NONE }
   val progress = if (enabled && target != back) event?.progress else null
   val tracking = progress != null
   if (event != null && tracking) {
