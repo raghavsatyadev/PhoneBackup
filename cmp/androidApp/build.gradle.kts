@@ -73,4 +73,5 @@ dependencies {
   implementation(libs.bundles.lifecycle.mp)
   implementation(libs.kotlinx.coroutines.android)
   debugImplementation(libs.compose.ui.tooling)
+  debugImplementation("androidx.compose.foundation:foundation:${libs.versions.compose.ui.get()}")
 }

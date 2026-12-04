@@ -2,6 +2,10 @@
 
 package io.github.raghavsatyadev.phonebackup.shared.backup
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -17,7 +21,6 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
@@ -32,16 +35,20 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import io.github.raghavsatyadev.phonebackup.shared.backup.data.Transfer
@@ -53,10 +60,16 @@ import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun SetupCard(title: StringResource, action: (@Composable () -> Unit)? = null, content: @Composable () -> Unit) {
-  ElevatedCard(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large) {
-    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+  Surface(
+    modifier = Modifier.fillMaxWidth(),
+    shape = MaterialTheme.shapes.large,
+    color = MaterialTheme.colorScheme.surfaceContainerLow,
+    tonalElevation = 0.dp,
+    shadowElevation = 0.dp,
+  ) {
+    Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
       Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(stringResource(title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+        Text(stringResource(title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
         action?.invoke()
       }
       content()
@@ -79,6 +92,20 @@ internal fun DeviceCard(state: BackupUiState, onEvent: (BackupEvent) -> Unit) {
       state.devices.isEmpty() -> Hint(stringResource(Res.string.backup_no_phone))
     }
     state.devices.forEach { device ->
+      val interactionSource = remember { MutableInteractionSource() }
+      val hovered by interactionSource.collectIsHoveredAsState()
+      val selected = device.serial == state.selectedSerial
+      val rowColor by
+        animateColorAsState(
+          targetValue =
+            when {
+              selected -> MaterialTheme.colorScheme.secondaryContainer
+              hovered -> MaterialTheme.colorScheme.surfaceContainerHigh
+              else -> MaterialTheme.colorScheme.surfaceContainer
+            },
+          animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
+          label = "deviceRowHover",
+        )
       ListItem(
         headlineContent = { Text(device.label) },
         supportingContent = {
@@ -86,7 +113,7 @@ internal fun DeviceCard(state: BackupUiState, onEvent: (BackupEvent) -> Unit) {
             stringResource(if (device.isWifi) Res.string.backup_phone_wifi else Res.string.backup_phone_usb, device.serial)
           )
         },
-        leadingContent = { RadioButton(selected = device.serial == state.selectedSerial, onClick = null) },
+        leadingContent = { RadioButton(selected = selected, onClick = null) },
         trailingContent =
           if (device.isWifi) {
             {
@@ -95,13 +122,24 @@ internal fun DeviceCard(state: BackupUiState, onEvent: (BackupEvent) -> Unit) {
               }
             }
           } else null,
-        colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-        modifier =
-          Modifier.selectable(
-            selected = device.serial == state.selectedSerial,
-            role = Role.RadioButton,
-            onClick = { onEvent(BackupEvent.SelectDevice(device.serial)) },
+        colors =
+          ListItemDefaults.colors(
+            containerColor = rowColor,
+            headlineColor = if (selected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurface,
+            supportingColor =
+              if (selected) MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.76f)
+              else MaterialTheme.colorScheme.onSurfaceVariant,
           ),
+        modifier =
+          Modifier.clip(MaterialTheme.shapes.medium)
+            .hoverable(interactionSource)
+            .selectable(
+              selected = selected,
+              interactionSource = interactionSource,
+              indication = null,
+              role = Role.RadioButton,
+              onClick = { onEvent(BackupEvent.SelectDevice(device.serial)) },
+            ),
       )
     }
     OutlinedButton(onClick = { onEvent(BackupEvent.OpenWifi) }, shapes = ButtonDefaults.shapes()) {

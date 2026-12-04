@@ -1,0 +1,171 @@
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
+
+package io.github.raghavsatyadev.phonebackup.shared.ui.library
+
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import coil3.compose.AsyncImage
+import io.github.raghavsatyadev.phonebackup.shared.data.GalleryClient
+import io.github.raghavsatyadev.phonebackup.shared.data.GalleryPhoto
+import io.github.raghavsatyadev.phonebackup.shared.data.ServerConfig
+import io.github.raghavsatyadev.phonebackup.shared.resources.Res
+import io.github.raghavsatyadev.phonebackup.shared.resources.bucket_count
+import io.github.raghavsatyadev.phonebackup.shared.resources.ic_burst
+import io.github.raghavsatyadev.phonebackup.shared.resources.ic_play
+import io.github.raghavsatyadev.phonebackup.shared.resources.video
+import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
+
+private val PhotoTileShape = RoundedCornerShape(12.dp)
+
+@Composable
+internal fun BucketGrid(config: ServerConfig, buckets: List<Bucket>, onOpen: (String) -> Unit) {
+  LazyVerticalGrid(
+    columns = GridCells.Adaptive(minSize = 168.dp),
+    contentPadding = PaddingValues(16.dp),
+    horizontalArrangement = Arrangement.spacedBy(12.dp),
+    verticalArrangement = Arrangement.spacedBy(12.dp),
+  ) {
+    items(buckets, key = { it.name }) { b ->
+      val interactionSource = remember { MutableInteractionSource() }
+      val hovered by interactionSource.collectIsHoveredAsState()
+      val containerColor by
+        animateColorAsState(
+          targetValue =
+            if (hovered) MaterialTheme.colorScheme.surfaceContainerHigh
+            else MaterialTheme.colorScheme.surfaceContainerLow,
+          animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
+          label = "bucketHover",
+        )
+      Surface(
+        onClick = { onOpen(b.name) },
+        interactionSource = interactionSource,
+        shape = MaterialTheme.shapes.large,
+        color = containerColor,
+        tonalElevation = 0.dp,
+        shadowElevation = 0.dp,
+        modifier = Modifier.hoverable(interactionSource),
+      ) {
+        Column {
+          Thumb(
+            config,
+            b.cover,
+            Modifier.fillMaxWidth().aspectRatio(1f).clip(MaterialTheme.shapes.large),
+          )
+          Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(b.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+              pluralStringResource(Res.plurals.bucket_count, b.count, b.count),
+              style = MaterialTheme.typography.bodySmall,
+              color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+          }
+        }
+      }
+    }
+  }
+}
+
+@Composable
+internal fun PhotoGrid(state: LibraryUiState, photos: List<GalleryPhoto>, onEvent: (LibraryEvent) -> Unit) {
+  LazyVerticalGrid(
+    columns = GridCells.Adaptive(minSize = 124.dp),
+    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+    horizontalArrangement = Arrangement.spacedBy(8.dp),
+    verticalArrangement = Arrangement.spacedBy(8.dp),
+  ) {
+    items(photos, key = { it.id }) { p ->
+      val interactionSource = remember { MutableInteractionSource() }
+      val hovered by interactionSource.collectIsHoveredAsState()
+      val hoverScrim by
+        animateColorAsState(
+          targetValue = if (hovered) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f) else Color.Transparent,
+          animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
+          label = "photoHover",
+        )
+      Box(
+        Modifier.aspectRatio(1f)
+          .clip(PhotoTileShape)
+          .background(MaterialTheme.colorScheme.surfaceContainerLow, PhotoTileShape)
+          .hoverable(interactionSource)
+          .clickable(interactionSource = interactionSource, indication = null) { onEvent(LibraryEvent.Open(p.id)) }
+      ) {
+        Thumb(state.config, p, Modifier.fillMaxSize())
+        Box(Modifier.fillMaxSize().background(hoverScrim))
+        Row(Modifier.align(Alignment.TopEnd).padding(6.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+          if (p.isVideo) {
+            PhotoBadge { Icon(painterResource(Res.drawable.ic_play), stringResource(Res.string.video), Modifier.size(14.dp)) }
+          }
+          if (state.hideSimilar && p.groupSize > 1) {
+            PhotoBadge {
+              Icon(painterResource(Res.drawable.ic_burst), null, Modifier.size(14.dp))
+              Text("${p.groupSize}", style = MaterialTheme.typography.labelSmall)
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+@Composable
+private fun PhotoBadge(content: @Composable () -> Unit) {
+  Surface(
+    shape = MaterialTheme.shapes.small,
+    color = MaterialTheme.colorScheme.inverseSurface.copy(alpha = 0.8f),
+    contentColor = MaterialTheme.colorScheme.inverseOnSurface,
+  ) {
+    Row(
+      Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+      content()
+    }
+  }
+}
+
+/** A server preview: small and cropped for grids, large and whole for the viewer. */
+@Composable
+fun Thumb(config: ServerConfig, photo: GalleryPhoto, modifier: Modifier = Modifier, large: Boolean = false) {
+  AsyncImage(
+    model = GalleryClient.thumbUrl(config, photo.id, large),
+    contentDescription = photo.caption.ifBlank { photo.fileName },
+    contentScale = if (large) ContentScale.Fit else ContentScale.Crop,
+    modifier = modifier,
+  )
+}

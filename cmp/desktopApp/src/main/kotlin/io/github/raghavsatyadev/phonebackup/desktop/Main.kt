@@ -18,8 +18,10 @@ import io.github.raghavsatyadev.phonebackup.desktop.server.PairingRequests
 import io.github.raghavsatyadev.phonebackup.desktop.server.ServerProcess
 import io.github.raghavsatyadev.phonebackup.desktop.system.SingleInstance
 import io.github.raghavsatyadev.phonebackup.desktop.system.StartAtSignIn
+import io.github.raghavsatyadev.phonebackup.desktop.system.TrayFlyoutAnchor
+import io.github.raghavsatyadev.phonebackup.desktop.system.TrayFlyoutWindow
 import io.github.raghavsatyadev.phonebackup.desktop.system.TrayIcon
-import io.github.raghavsatyadev.phonebackup.desktop.system.TrayMenuItem
+import io.github.raghavsatyadev.phonebackup.desktop.system.enableWindowsDarkAppMode
 import io.github.raghavsatyadev.phonebackup.shared.ViewerApp
 import io.github.raghavsatyadev.phonebackup.shared.appModule
 import io.github.raghavsatyadev.phonebackup.shared.backup.backupModule
@@ -48,7 +50,9 @@ import org.koin.core.context.startKoin
  * stops both.
  */
 fun main() {
+  enableWindowsDarkAppMode()
   val visible = MutableStateFlow(true)
+  val flyoutAnchor = MutableStateFlow<TrayFlyoutAnchor?>(null)
   if (!SingleInstance.claim { visible.value = true }) exitProcess(0)
   val server = ServerProcess()
   if (!server.start()) System.err.println("The PhoneBackup server did not start; see ${server.logFile}")
@@ -70,19 +74,19 @@ fun main() {
   val quits = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
   val tray =
     TrayIcon.create(
-      "PhoneBackup",
-      listOf(
-        TrayMenuItem("Open PhoneBackup") { visible.value = true },
-        TrayMenuItem("Quit") { quits.tryEmit(Unit) },
-      ),
-    ) {
-      visible.value = true
-    }
+      tooltip = "PhoneBackup",
+      onContextMenu = { xPx, yPx -> flyoutAnchor.value = TrayFlyoutAnchor(xPx, yPx) },
+      onOpen = {
+        flyoutAnchor.value = null
+        visible.value = true
+      },
+    )
   if (!tray.available) visible.value = true
   val icon = appIcon()
   try {
     application(exitProcessOnExit = false) {
       val shown by visible.collectAsState()
+      val activeFlyout by flyoutAnchor.collectAsState()
       var toldAboutTray by remember { mutableStateOf(false) }
       LaunchedEffect(Unit) { quits.collect { exitApplication() } }
       LaunchedEffect(Unit) {
@@ -97,6 +101,16 @@ fun main() {
           }
         }
       }
+
+      activeFlyout?.let { anchor ->
+        TrayFlyoutWindow(
+          anchor = anchor,
+          onDismiss = { flyoutAnchor.value = null },
+          onOpenWindow = { visible.value = true },
+          onQuit = { quits.tryEmit(Unit) },
+        )
+      }
+
       Window(
         onCloseRequest = {
           if (tray.available) {
@@ -112,9 +126,17 @@ fun main() {
         visible = shown,
         title = "PhoneBackup",
         icon = icon,
-        state = rememberWindowState(width = 1280.dp, height = 860.dp),
+        state = rememberWindowState(width = 1280.dp, height = 840.dp),
       ) {
-        LaunchedEffect(shown) { if (shown) window.toFront() }
+        LaunchedEffect(shown) {
+          if (shown) {
+            window.isMinimized = false
+            window.isAlwaysOnTop = true
+            window.toFront()
+            window.isAlwaysOnTop = false
+            window.requestFocus()
+          }
+        }
         ViewerApp()
         AppTheme { PairingDialog(pairing) }
       }

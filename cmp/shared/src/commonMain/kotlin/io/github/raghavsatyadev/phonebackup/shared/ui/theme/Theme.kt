@@ -10,12 +10,13 @@ import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.Shapes
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.unit.dp
 
 private val appShapes =
   Shapes(
-    extraSmall = RoundedCornerShape(4.dp),
-    small = RoundedCornerShape(8.dp),
+    extraSmall = RoundedCornerShape(6.dp),
+    small = RoundedCornerShape(10.dp),
     medium = RoundedCornerShape(16.dp),
     large = RoundedCornerShape(24.dp),
     extraLarge = RoundedCornerShape(32.dp),
@@ -27,10 +28,14 @@ private val appShapes =
 @Composable
 fun AppTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
   val colors = dynamicColorScheme(dark) ?: if (dark) BrandDarkScheme else BrandLightScheme
-  MaterialExpressiveTheme(
-    colorScheme = colors,
-    motionScheme = MotionScheme.expressive(),
-    shapes = appShapes,
-    content = content,
-  )
+  val semantics = if (dark) DarkBackupSemantics else LightBackupSemantics
+  CompositionLocalProvider(LocalBackupSemanticColors provides semantics) {
+    MaterialExpressiveTheme(
+      colorScheme = colors,
+      typography = appTypography(dark),
+      motionScheme = MotionScheme.expressive(),
+      shapes = appShapes,
+      content = content,
+    )
+  }
 }

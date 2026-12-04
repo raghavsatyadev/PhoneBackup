@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
@@ -30,11 +31,14 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.tooling.preview.AndroidUiModes
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -104,8 +108,10 @@ fun BackupContent(
   val actions = rememberConfirmingActions(rememberTransferActions(onEvent))
   Scaffold(
     modifier = modifier,
+    containerColor = MaterialTheme.colorScheme.background,
     topBar = {
       TopAppBar(
+        colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
         title = { Text(stringResource(Res.string.backup_title)) },
         actions = {
           if (canImport) {
@@ -120,10 +126,13 @@ fun BackupContent(
     },
     snackbarHost = { SnackbarHost(snackbar) },
   ) { padding ->
-    BoxWithConstraints(Modifier.fillMaxSize().padding(padding)) {
-      if (maxWidth >= 1000.dp) {
-        // Wide window: the form on the left, the backups on the right, each scrolling alone.
-        Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+    BoxWithConstraints(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
+      if (maxWidth >= 840.dp) {
+        // Wide window: the setup pane on the left, the active/recent backups on the right, each scrolling independently.
+        Row(
+          Modifier.widthIn(max = 1360.dp).fillMaxSize(),
+          horizontalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
           LazyColumn(Modifier.weight(1f), contentPadding = LIST_PADDING, verticalArrangement = SPACING) {
             setup(state, canBrowse, onBrowsePhone, onEvent)
           }
@@ -132,7 +141,11 @@ fun BackupContent(
           }
         }
       } else {
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = LIST_PADDING, verticalArrangement = SPACING) {
+        LazyColumn(
+          Modifier.widthIn(max = 720.dp).fillMaxSize(),
+          contentPadding = LIST_PADDING,
+          verticalArrangement = SPACING,
+        ) {
           setup(state, canBrowse, onBrowsePhone, onEvent)
           transfers(state.transfers, actions, onOpenTransfer)
         }
@@ -325,6 +338,6 @@ private fun OfflineBanner() {
         supportingColor = MaterialTheme.colorScheme.onErrorContainer,
         leadingIconColor = MaterialTheme.colorScheme.onErrorContainer,
       ),
-    modifier = Modifier.fillMaxWidth(),
+    modifier = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large),
   )
 }

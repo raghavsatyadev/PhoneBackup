@@ -2,7 +2,11 @@
 
 package io.github.raghavsatyadev.phonebackup.shared.backup
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -13,8 +17,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -22,12 +24,15 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -53,12 +58,30 @@ class TransferActions(
  */
 @Composable
 fun TransferCard(transfer: Transfer, actions: TransferActions, onOpen: (() -> Unit)?, modifier: Modifier = Modifier) {
-  val colors =
-    if (transfer.isActive) CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
-    else CardDefaults.cardColors()
-  Card(modifier = modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, colors = colors) {
-    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-      TransferSummary(transfer)
+  val interactionSource = remember { MutableInteractionSource() }
+  val hovered by interactionSource.collectIsHoveredAsState()
+  val scheme = MaterialTheme.colorScheme
+  val baseColor = if (transfer.isActive) scheme.secondaryContainer else scheme.surfaceContainerLow
+  val hoverColor = if (transfer.isActive) scheme.secondaryContainer.copy(alpha = 0.88f) else scheme.surfaceContainer
+  val containerColor by
+    animateColorAsState(
+      targetValue = if (hovered && onOpen != null) hoverColor else baseColor,
+      animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
+      label = "transferCardHover",
+    )
+  val secondaryInk =
+    if (transfer.isActive) scheme.onSecondaryContainer.copy(alpha = 0.78f) else scheme.onSurfaceVariant
+
+  Surface(
+    modifier = modifier.fillMaxWidth().hoverable(interactionSource),
+    shape = MaterialTheme.shapes.large,
+    color = containerColor,
+    contentColor = if (transfer.isActive) scheme.onSecondaryContainer else scheme.onSurface,
+    tonalElevation = 0.dp,
+    shadowElevation = 0.dp,
+  ) {
+    Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+      TransferSummary(transfer, secondaryInk = secondaryInk)
       TransferControls(transfer, actions, onOpen)
     }
   }
@@ -66,7 +89,10 @@ fun TransferCard(transfer: Transfer, actions: TransferActions, onOpen: (() -> Un
 
 /** Folder, status, progress bar and counts. */
 @Composable
-fun TransferSummary(transfer: Transfer) {
+fun TransferSummary(
+  transfer: Transfer,
+  secondaryInk: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+) {
   Row(verticalAlignment = Alignment.CenterVertically) {
     Column(Modifier.weight(1f)) {
       Text(
@@ -80,7 +106,7 @@ fun TransferSummary(transfer: Transfer) {
           .filter { it.isNotBlank() }
           .joinToString(" · "),
         style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        color = secondaryInk,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
       )
@@ -90,13 +116,13 @@ fun TransferSummary(transfer: Transfer) {
   }
   ProgressBar(transfer.progress)
   FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-    Stat(stringResource(Res.string.backup_files_count, transfer.handledFiles, transfer.totalFiles))
-    Stat(stringResource(Res.string.backup_bytes_count, formatBytes(transfer.doneBytes), formatBytes(transfer.totalBytes)))
+    Stat(stringResource(Res.string.backup_files_count, transfer.handledFiles, transfer.totalFiles), secondaryInk)
+    Stat(stringResource(Res.string.backup_bytes_count, formatBytes(transfer.doneBytes), formatBytes(transfer.totalBytes)), secondaryInk)
     if (transfer.status == Transfer.STATUS_RUNNING) {
-      Stat(formatSpeed(transfer.speedBps))
-      if (transfer.etaSeconds > 0) Stat(stringResource(Res.string.backup_eta, formatDuration(transfer.etaSeconds)))
+      Stat(formatSpeed(transfer.speedBps), secondaryInk)
+      if (transfer.etaSeconds > 0) Stat(stringResource(Res.string.backup_eta, formatDuration(transfer.etaSeconds)), secondaryInk)
     }
-    if (transfer.skippedFiles > 0) Stat(stringResource(Res.string.backup_skipped_count, transfer.skippedFiles))
+    if (transfer.skippedFiles > 0) Stat(stringResource(Res.string.backup_skipped_count, transfer.skippedFiles), secondaryInk)
     if (transfer.failedFiles > 0) {
       Text(
         stringResource(Res.string.backup_failed_count, transfer.failedFiles),
@@ -109,7 +135,7 @@ fun TransferSummary(transfer: Transfer) {
     Text(
       stringResource(Res.string.backup_current_file, fileName(transfer.currentFile)),
       style = MaterialTheme.typography.bodySmall,
-      color = MaterialTheme.colorScheme.onSurfaceVariant,
+      color = secondaryInk,
       maxLines = 1,
       overflow = TextOverflow.Ellipsis,
     )
@@ -131,8 +157,8 @@ private fun ProgressBar(progress: Float) {
 }
 
 @Composable
-private fun Stat(text: String) {
-  Text(text, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+private fun Stat(text: String, color: Color) {
+  Text(text, style = MaterialTheme.typography.labelLarge, color = color)
 }
 
 @Composable

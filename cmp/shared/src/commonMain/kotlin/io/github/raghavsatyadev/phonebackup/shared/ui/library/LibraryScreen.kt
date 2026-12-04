@@ -2,7 +2,6 @@
 
 package io.github.raghavsatyadev.phonebackup.shared.ui.library
 
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.ContentTransform
@@ -17,26 +16,23 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import io.github.raghavsatyadev.phonebackup.shared.nav.NavTransitions
-import io.github.raghavsatyadev.phonebackup.shared.nav.rememberPredictiveBack
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
+import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilterChip
@@ -45,58 +41,53 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
+import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.AndroidUiModes
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import coil3.compose.AsyncImage
-import io.github.raghavsatyadev.phonebackup.shared.data.GalleryClient
-import io.github.raghavsatyadev.phonebackup.shared.data.GalleryPhoto
-import io.github.raghavsatyadev.phonebackup.shared.data.ServerConfig
-import io.github.raghavsatyadev.phonebackup.shared.ui.PreviewTheme
-import io.github.raghavsatyadev.phonebackup.shared.ui.previewLibraryState
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
+import io.github.raghavsatyadev.phonebackup.shared.nav.NavTransitions
+import io.github.raghavsatyadev.phonebackup.shared.nav.rememberPredictiveBack
 import io.github.raghavsatyadev.phonebackup.shared.resources.Res
 import io.github.raghavsatyadev.phonebackup.shared.resources.action_back
 import io.github.raghavsatyadev.phonebackup.shared.resources.action_refresh
 import io.github.raghavsatyadev.phonebackup.shared.resources.action_retry
 import io.github.raghavsatyadev.phonebackup.shared.resources.action_settings
-import io.github.raghavsatyadev.phonebackup.shared.resources.bucket_count
 import io.github.raghavsatyadev.phonebackup.shared.resources.hide_similar
 import io.github.raghavsatyadev.phonebackup.shared.resources.ic_arrow_back
 import io.github.raghavsatyadev.phonebackup.shared.resources.ic_burst
-import io.github.raghavsatyadev.phonebackup.shared.resources.ic_play
 import io.github.raghavsatyadev.phonebackup.shared.resources.ic_refresh
 import io.github.raghavsatyadev.phonebackup.shared.resources.ic_settings
 import io.github.raghavsatyadev.phonebackup.shared.resources.library_empty
 import io.github.raghavsatyadev.phonebackup.shared.resources.library_error
 import io.github.raghavsatyadev.phonebackup.shared.resources.library_title
 import io.github.raghavsatyadev.phonebackup.shared.resources.no_category
-import io.github.raghavsatyadev.phonebackup.shared.resources.video
 import io.github.raghavsatyadev.phonebackup.shared.resources.view_albums
 import io.github.raghavsatyadev.phonebackup.shared.resources.view_all
 import io.github.raghavsatyadev.phonebackup.shared.resources.view_categories
 import io.github.raghavsatyadev.phonebackup.shared.resources.view_events
-import androidx.navigationevent.NavigationEventInfo
-import androidx.navigationevent.compose.NavigationBackHandler
-import androidx.navigationevent.compose.rememberNavigationEventState
+import io.github.raghavsatyadev.phonebackup.shared.ui.PreviewTheme
+import io.github.raghavsatyadev.phonebackup.shared.ui.previewLibraryState
 import org.jetbrains.compose.resources.painterResource
-import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -141,7 +132,7 @@ fun LibraryRoute(viewModel: LibraryViewModel, onOpenSettings: () -> Unit) {
   }
 }
 
-/** Stateless Library screen body: view tabs, filter chip, album buckets, and photo grid. */
+/** Stateless Library screen body: M3E connected view group, filter chip, album buckets, and rounded photo grid. */
 @Composable
 fun LibraryContent(
   state: LibraryUiState,
@@ -238,9 +229,11 @@ private fun LibraryScaffold(
   val scroll = TopAppBarDefaults.enterAlwaysScrollBehavior()
   Scaffold(
     modifier = modifier.nestedScroll(scroll.nestedScrollConnection),
+    containerColor = MaterialTheme.colorScheme.background,
     topBar = {
       TopAppBar(
         scrollBehavior = scroll,
+        colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
         title = {
           Text(state.bucket ?: stringResource(Res.string.library_title), maxLines = 1, overflow = TextOverflow.Ellipsis)
         },
@@ -263,23 +256,14 @@ private fun LibraryScaffold(
     },
   ) { padding ->
     Column(Modifier.fillMaxSize().padding(padding)) {
-      if (state.bucket == null) ViewTabs(state.view) { onEvent(LibraryEvent.SelectView(it)) }
-      Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        FilterChip(
-          selected = state.hideSimilar,
-          onClick = { onEvent(LibraryEvent.ToggleHideSimilar) },
-          label = { Text(stringResource(Res.string.hide_similar)) },
-          leadingIcon = { Icon(painterResource(Res.drawable.ic_burst), null, Modifier.size(18.dp)) },
-        )
-        if (state.loading) LoadingIndicator(Modifier.padding(start = 12.dp).size(32.dp))
-      }
+      LibraryFilterBar(state = state, onEvent = onEvent)
       // Opening an album slides it in; Back (or a back swipe) slides it out.
       albumTransition.AnimatedContent(
         transitionSpec = albumTransitionSpec,
         modifier = Modifier.fillMaxSize().clipToBounds(),
       ) { bucket ->
         val shown = state.copy(bucket = bucket)
-        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
+        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
           val error = shown.error
           when {
             error != null && shown.photos.isEmpty() ->
@@ -299,8 +283,32 @@ private fun LibraryScaffold(
   }
 }
 
+/** M3E connected pill group + similarity filter chip (zero underline TabRow or wireframe divider). */
 @Composable
-private fun ViewTabs(selected: LibraryView, onSelect: (LibraryView) -> Unit) {
+private fun LibraryFilterBar(state: LibraryUiState, onEvent: (LibraryEvent) -> Unit) {
+  BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) {
+    val wide = maxWidth >= 720.dp
+    if (wide && state.bucket == null) {
+      Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+        ConnectedViewButtons(selected = state.view, onSelect = { onEvent(LibraryEvent.SelectView(it)) })
+        Spacer(Modifier.width(16.dp))
+        SimilarChipAndBusy(state, onEvent)
+      }
+    } else {
+      Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        if (state.bucket == null) {
+          Row(Modifier.horizontalScroll(rememberScrollState())) {
+            ConnectedViewButtons(selected = state.view, onSelect = { onEvent(LibraryEvent.SelectView(it)) })
+          }
+        }
+        SimilarChipAndBusy(state, onEvent)
+      }
+    }
+  }
+}
+
+@Composable
+private fun ConnectedViewButtons(selected: LibraryView, onSelect: (LibraryView) -> Unit) {
   val labels =
     mapOf(
       LibraryView.All to Res.string.view_all,
@@ -308,97 +316,54 @@ private fun ViewTabs(selected: LibraryView, onSelect: (LibraryView) -> Unit) {
       LibraryView.Categories to Res.string.view_categories,
       LibraryView.Events to Res.string.view_events,
     )
-  // Scrollable so a long label such as "Categories" stays on one line on narrow phones.
-  PrimaryScrollableTabRow(selectedTabIndex = selected.ordinal, edgePadding = 0.dp) {
-    LibraryView.entries.forEach { v ->
-      Tab(selected = v == selected, onClick = { onSelect(v) }, text = { Text(stringResource(labels.getValue(v)), maxLines = 1, softWrap = false) })
+  val views = LibraryView.entries
+  Row(horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
+    views.forEachIndexed { index, v ->
+      ToggleButton(
+        checked = v == selected,
+        onCheckedChange = { onSelect(v) },
+        shapes =
+          when (index) {
+            0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+            views.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+            else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+          },
+        modifier = Modifier.semantics { role = Role.Tab },
+      ) {
+        Text(stringResource(labels.getValue(v)), maxLines = 1, softWrap = false)
+      }
     }
+  }
+}
+
+@Composable
+private fun SimilarChipAndBusy(state: LibraryUiState, onEvent: (LibraryEvent) -> Unit) {
+  Row(verticalAlignment = Alignment.CenterVertically) {
+    FilterChip(
+      selected = state.hideSimilar,
+      onClick = { onEvent(LibraryEvent.ToggleHideSimilar) },
+      label = { Text(stringResource(Res.string.hide_similar)) },
+      leadingIcon = { Icon(painterResource(Res.drawable.ic_burst), null, Modifier.size(18.dp)) },
+    )
+    if (state.loading) LoadingIndicator(Modifier.padding(start = 12.dp).size(28.dp))
   }
 }
 
 @Composable
 private fun Message(text: String, action: @Composable () -> Unit) {
-  Column(
-    Modifier.fillMaxWidth().padding(32.dp),
-    horizontalAlignment = Alignment.CenterHorizontally,
-    verticalArrangement = Arrangement.spacedBy(16.dp),
-  ) {
-    Text(text, textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyLarge)
-    action()
-  }
-}
-
-@Composable
-private fun BucketGrid(config: ServerConfig, buckets: List<Bucket>, onOpen: (String) -> Unit) {
-  LazyVerticalGrid(
-    columns = GridCells.Adaptive(minSize = 160.dp),
-    contentPadding = PaddingValues(16.dp),
-    horizontalArrangement = Arrangement.spacedBy(12.dp),
-    verticalArrangement = Arrangement.spacedBy(12.dp),
-  ) {
-    items(buckets, key = { it.name }) { b ->
-      Card(onClick = { onOpen(b.name) }, shape = MaterialTheme.shapes.large) {
-        Thumb(config, b.cover, Modifier.fillMaxWidth().aspectRatio(1f))
-        Column(Modifier.padding(12.dp)) {
-          Text(b.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-          Text(
-            pluralStringResource(Res.plurals.bucket_count, b.count, b.count),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-          )
-        }
-      }
-    }
-  }
-}
-
-@Composable
-private fun PhotoGrid(state: LibraryUiState, photos: List<GalleryPhoto>, onEvent: (LibraryEvent) -> Unit) {
-  LazyVerticalGrid(
-    columns = GridCells.Adaptive(minSize = 112.dp),
-    contentPadding = PaddingValues(4.dp),
-    horizontalArrangement = Arrangement.spacedBy(4.dp),
-    verticalArrangement = Arrangement.spacedBy(4.dp),
-  ) {
-    items(photos, key = { it.id }) { p ->
-      Box(Modifier.aspectRatio(1f).clickable { onEvent(LibraryEvent.Open(p.id)) }) {
-        Thumb(state.config, p, Modifier.fillMaxSize())
-        Row(Modifier.align(Alignment.TopEnd).padding(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-          if (p.isVideo) {
-            Badge { Icon(painterResource(Res.drawable.ic_play), stringResource(Res.string.video), Modifier.size(14.dp)) }
-          }
-          if (state.hideSimilar && p.groupSize > 1) {
-            Badge {
-              Icon(painterResource(Res.drawable.ic_burst), null, Modifier.size(14.dp))
-              Text("${p.groupSize}", style = MaterialTheme.typography.labelSmall)
-            }
-          }
-        }
-      }
-    }
-  }
-}
-
-@Composable
-private fun Badge(content: @Composable () -> Unit) {
-  Surface(shape = MaterialTheme.shapes.small, color = Color.Black.copy(alpha = 0.55f), contentColor = Color.White) {
-    Row(
-      Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-      verticalAlignment = Alignment.CenterVertically,
-      horizontalArrangement = Arrangement.spacedBy(2.dp),
+  Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+    Column(
+      Modifier.widthIn(max = 520.dp).padding(32.dp),
+      horizontalAlignment = Alignment.CenterHorizontally,
+      verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-      content()
+      Text(
+        text,
+        textAlign = TextAlign.Center,
+        style = MaterialTheme.typography.bodyLarge,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+      )
+      action()
     }
   }
-}
-
-/** A server preview: small and cropped for grids, large and whole for the viewer. */
-@Composable
-fun Thumb(config: ServerConfig, photo: GalleryPhoto, modifier: Modifier = Modifier, large: Boolean = false) {
-  AsyncImage(
-    model = GalleryClient.thumbUrl(config, photo.id, large),
-    contentDescription = photo.caption.ifBlank { photo.fileName },
-    contentScale = if (large) ContentScale.Fit else ContentScale.Crop,
-    modifier = modifier,
-  )
 }

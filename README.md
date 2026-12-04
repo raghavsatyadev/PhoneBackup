@@ -1,20 +1,22 @@
 <div align="center">
 
-# 📱 PhoneBackup
+<img src="cmp/desktopApp/src/main/resources/icon.svg" alt="PhoneBackup logo" width="96">
 
-**Fast, private Android-to-PC folder backups and Wi-Fi photo sharing — with resume support, live speed charts, and optional local AI photo organizing.**
+# PhoneBackup
+
+Copy Android folders to your PC over USB or local Wi-Fi with pause and resume, and share photos into albums without cloud accounts.
 
 [![CodeQL Security Scan](https://github.com/raghavsatyadev/PhoneBackup/actions/workflows/codeql.yml/badge.svg)](https://github.com/raghavsatyadev/PhoneBackup/actions/workflows/codeql.yml)
-[![Latest Release](https://img.shields.io/github/v/release/raghavsatyadev/PhoneBackup?style=flat-square&label=Release&color=2563eb)](https://github.com/raghavsatyadev/PhoneBackup/releases/latest)
-[![Platforms](https://img.shields.io/badge/Platforms-Windows%20%7C%20macOS%20%7C%20Linux%20%7C%20Android-0f766e?style=flat-square)](#get-started)
-[![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-f59e0b?style=flat-square)](LICENSE)
+[![Latest Release](https://img.shields.io/github/v/release/raghavsatyadev/PhoneBackup?style=flat-square&label=Release&color=3b4cca)](https://github.com/raghavsatyadev/PhoneBackup/releases/latest)
+[![Platforms](https://img.shields.io/badge/Platforms-Windows%20%7C%20macOS%20%7C%20Linux%20%7C%20Android-1b6b46?style=flat-square)](#how-to-install)
+[![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-d97706?style=flat-square)](LICENSE)
 
-[Download](https://github.com/raghavsatyadev/PhoneBackup/releases/latest) · [Full Setup &amp; AI Guide](docs/guide.md)
+[Download](https://github.com/raghavsatyadev/PhoneBackup/releases/latest) · [Setup and CLI Guide](docs/guide.md)
 
 </div>
 
 <p align="center">
-  <img src="docs/screenshots/desktop-backup.jpg" width="740" alt="PhoneBackup desktop app copying a phone folder with live speed, progress, and time remaining">
+  <img src="docs/screenshots/desktop-backup.jpg" width="94%" alt="PhoneBackup desktop app copying a phone folder with live speed, progress, and time remaining">
 </p>
 
 <p align="center">
@@ -31,45 +33,54 @@
 <table>
   <tr>
     <td width="50%">
-      <strong>💾 Reliable Folder Backups</strong><br>
-      Back up photos, music, and documents over USB or Wi-Fi with live transfer speeds, pause/resume, and one-click retry for failed files.
+      <strong>Resumable Folder Backups</strong><br>
+      Copy camera rolls, music, WhatsApp media, and documents over USB or wireless ADB. Transfers show live MB/s charts, skip files already on disk, and let you pause, resume, or retry failed files.
     </td>
     <td width="50%">
-      <strong>📸 Send Photos from Your Phone</strong><br>
-      Pair your phone and PC with a 6-digit code, then share photos directly into albums with tags and preserved capture dates.
+      <strong>Direct Wi-Fi Photo Sharing</strong><br>
+      Pair your Android phone and PC once with a 6-digit code, then share photos and videos from any gallery app straight into named albums with tags and original EXIF dates.
     </td>
   </tr>
   <tr>
     <td>
-      <strong>🧠 Optional Local AI Organizing</strong><br>
-      Pair with a local Ollama model to auto-caption photos, group similar burst shots, and sort events (trips, festivals, milestones) into folders without duplicating files.
+      <strong>Optional Local Ollama Tagging</strong><br>
+      Connect a local Ollama vision model on your PC to caption photos, collapse near-duplicate burst shots, and group trips or family events without sending images off your machine.
     </td>
     <td>
-      <strong>🔒 100% Local &amp; Private</strong><br>
-      Zero cloud accounts, zero tracking, zero outbound calls. Files move straight from your phone to your own PC and stay under your control.
+      <strong>Local Network Only</strong><br>
+      No accounts, analytics, or external servers. Everything stays between your phone and your own computer.
     </td>
   </tr>
 </table>
 
 ---
 
-## Get Started
+## How to Install
 
-1. Download the package for your computer from **[Releases](https://github.com/raghavsatyadev/PhoneBackup/releases/latest)** (Windows, macOS, or Linux).
-2. Make sure **ADB** is installed and **USB Debugging** is turned on in your phone's settings.
-3. Open **PhoneBackup** on your PC to back up folders — or install the Android app to pair over Wi-Fi and browse your photo library.
+1. Open **[Releases](https://github.com/raghavsatyadev/PhoneBackup/releases/latest)** and download the installer for your computer (`.msi` on Windows, `.dmg` on macOS, or `.deb` on Linux). For your phone, download the `arm64-v8a` `.apk` (used by almost all modern Android phones).
+2. For full folder backups over ADB, turn on **USB debugging** (or **Wireless debugging**) in your phone's Developer options: on Android, open **Settings > About phone**, tap **Build number** 7 times, then open **Settings > System > Developer options**.
+3. Launch **PhoneBackup** on your PC to copy folders, or open the Android app on the same Wi-Fi network and confirm the 6-digit code shown on your PC to send photos and browse your library.
 
-Need CLI commands, build steps, or local AI setup? Read the **[Full Setup, CLI &amp; AI Guide](docs/guide.md)**.
+<details>
+<summary>Build from source and developer notes</summary>
 
-AI agents can read or set every setting as one JSON file: see **[Settings for AI agents](docs/agent-settings.md)**.
+- Full CLI flags, Go server endpoints, and local Ollama setup: **[docs/guide.md](docs/guide.md)**
+- JSON configuration file for coding agents: **[docs/agent-settings.md](docs/agent-settings.md)**
+- Build the Compose Multiplatform desktop and Android apps from `cmp/`:
+  ```bash
+  cd cmp
+  ./gradlew :desktopApp:compileKotlin :shared:compileAndroidMain
+  ```
+
+</details>
 
 ---
 
-## Security & Privacy
+## Security and Privacy
 
-- **Automated security scanning:** Every commit is checked by [GitHub CodeQL](.github/workflows/codeql.yml).
-- **Minimal dependencies:** The backup engine is written in Go using the standard library plus a single WebSocket dependency.
-- **Direct local transfer:** Data moves straight over USB or your local Wi-Fi network with token-protected pairing — never through external servers.
+- **Static analysis:** Commits are checked with [GitHub CodeQL](.github/workflows/codeql.yml).
+- **Small server footprint:** The local backup and gallery server is written in Go using the standard library and one WebSocket package.
+- **Authenticated LAN pairing:** Wi-Fi uploads use token-authenticated pairing approved on the PC screen.
 
 ## Acknowledgements
 
