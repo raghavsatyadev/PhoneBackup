@@ -15,6 +15,8 @@ import androidx.navigation3.scene.SinglePaneSceneStrategy
 import androidx.navigation3.scene.rememberNavigationEventState
 import androidx.navigation3.scene.rememberSceneState
 import androidx.navigation3.ui.NavDisplay
+import androidx.navigationevent.NavigationEvent
+import androidx.navigationevent.NavigationEventTransitionState
 import io.github.raghavsatyadev.phonebackup.shared.AppNav
 import io.github.raghavsatyadev.phonebackup.shared.LocalAppNav
 import org.koin.compose.navigation3.koinEntryProvider
@@ -57,9 +59,14 @@ fun AppNavDisplay(nav: AppNav) {
     val backEventState = rememberNavigationEventState(sceneState)
     val idleNavEventState = rememberNavigationEventState(sceneState)
     NavigationBackHandler(sceneState, backEventState, onBackCompleted = onBack)
+    val isEdgeSwipe =
+      (backEventState.transitionState as? NavigationEventTransitionState.InProgress)
+        ?.latestEvent
+        ?.swipeEdge
+        ?.let { it != NavigationEvent.EDGE_NONE } == true
     NavDisplay(
       sceneState = sceneState,
-      navigationEventState = idleNavEventState,
+      navigationEventState = if (isEdgeSwipe) backEventState else idleNavEventState,
       transitionSpec = NavTransitions.push(),
       popTransitionSpec = NavTransitions.pop(),
       predictivePopTransitionSpec = NavTransitions.predictivePop(),
