@@ -15,6 +15,7 @@ versionName = "1.1.1"
 # Plugins (same as SCUS, already cached on this machine)
 agp = "9.6.0-alpha07"
 kotlin = "2.5.0-RC2"
+hotswan = "2.4.0"
 
 # Libraries
 activity = "1.14.0-alpha03"
@@ -88,6 +89,7 @@ kotlin-multiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref 
 kotlin-multiplatform-library = { id = "com.android.kotlin.multiplatform.library", version.ref = "agp" }
 compose-multiplatform = { id = "org.jetbrains.compose", version.ref = "compose-multiplatform" }
 compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+hotswan-compiler = { id = "com.github.skydoves.compose.hotswan.compiler", version.ref = "hotswan" }
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
 
 [bundles]
