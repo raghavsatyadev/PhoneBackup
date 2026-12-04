@@ -8,7 +8,12 @@ import androidx.compose.runtime.remember
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
+import androidx.navigation3.runtime.rememberDecoratedNavEntries
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
+import androidx.navigation3.scene.NavigationBackHandler
+import androidx.navigation3.scene.SinglePaneSceneStrategy
+import androidx.navigation3.scene.rememberNavigationEventState
+import androidx.navigation3.scene.rememberSceneState
 import androidx.navigation3.ui.NavDisplay
 import io.github.raghavsatyadev.phonebackup.shared.AppNav
 import io.github.raghavsatyadev.phonebackup.shared.LocalAppNav
@@ -35,15 +40,29 @@ fun AppNavDisplay(nav: AppNav) {
       }
     }
   CompositionLocalProvider(LocalAppNav provides nav) {
+    val onBack: () -> Unit = { if (backStack.size > 1) backStack.removeAt(backStack.lastIndex) }
+    val decoratedEntries =
+      rememberDecoratedNavEntries(
+        backStack = backStack,
+        entryDecorators =
+          listOf(rememberSaveableStateHolderNavEntryDecorator(), rememberViewModelStoreNavEntryDecorator()),
+        entryProvider = entries,
+      )
+    val sceneState =
+      rememberSceneState(
+        entries = decoratedEntries,
+        sceneStrategies = listOf(SinglePaneSceneStrategy()),
+        onBack = onBack,
+      )
+    val backEventState = rememberNavigationEventState(sceneState)
+    val idleNavEventState = rememberNavigationEventState(sceneState)
+    NavigationBackHandler(sceneState, backEventState, onBackCompleted = onBack)
     NavDisplay(
-      backStack = backStack,
-      onBack = { if (backStack.size > 1) backStack.removeAt(backStack.lastIndex) },
-      entryDecorators =
-        listOf(rememberSaveableStateHolderNavEntryDecorator(), rememberViewModelStoreNavEntryDecorator()),
+      sceneState = sceneState,
+      navigationEventState = idleNavEventState,
       transitionSpec = NavTransitions.push(),
       popTransitionSpec = NavTransitions.pop(),
       predictivePopTransitionSpec = NavTransitions.predictivePop(),
-      entryProvider = entries,
     )
   }
 }
