@@ -52,6 +52,16 @@ class SettingsStore(private val kv: KeyValueStore) {
   /** The PC photos go to. */
   val config: StateFlow<ServerConfig> = active.asStateFlow()
 
+  private val theme = MutableStateFlow(kv.get(KEY_THEME)?.let { saved -> ThemeMode.entries.find { it.name == saved } } ?: ThemeMode.SYSTEM)
+
+  /** Light, dark or follow the system; the whole app uses it. */
+  val themeMode: StateFlow<ThemeMode> = theme.asStateFlow()
+
+  fun setThemeMode(mode: ThemeMode) {
+    theme.value = mode
+    kv.put(mapOf(KEY_THEME to mode.name))
+  }
+
   fun update(change: (ServerList) -> ServerList) {
     val before = list.value
     val next = list.updateAndGet(change)
@@ -89,5 +99,6 @@ class SettingsStore(private val kv: KeyValueStore) {
     const val KEY_TOKEN = "token"
     const val KEY_ALBUM = "draft_album"
     const val KEY_TAGS = "draft_tags"
+    const val KEY_THEME = "theme_mode"
   }
 }

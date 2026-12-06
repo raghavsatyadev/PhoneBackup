@@ -7,6 +7,8 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import android.graphics.Color
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts.OpenMultipleDocuments
@@ -46,6 +48,11 @@ class MainActivity : ComponentActivity() {
     setContent {
       App(
         onPickPhotos = { picker.launch(arrayOf("image/*")) },
+        // Status and navigation bar icons follow the app's own light/dark choice.
+        onDarkChange = { dark ->
+          val bars = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark }
+          enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
+        },
       )
     }
   }

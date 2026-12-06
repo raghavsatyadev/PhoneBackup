@@ -53,6 +53,10 @@ import io.github.raghavsatyadev.phonebackup.shared.ui.previewShareQueueState
 import io.github.raghavsatyadev.phonebackup.shared.ui.share.ShareContent
 import io.github.raghavsatyadev.phonebackup.shared.ui.share.ShareViewModel
 import io.github.raghavsatyadev.phonebackup.shared.ui.theme.AppTheme
+import io.github.raghavsatyadev.phonebackup.shared.ui.theme.ThemeRevealHost
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.tooling.preview.AndroidUiModes
 import androidx.compose.ui.tooling.preview.Preview
 import io.github.raghavsatyadev.phonebackup.shared.data.NetworkServers
@@ -70,8 +74,8 @@ import org.jetbrains.compose.resources.stringResource
 
 /** The Android app: Share and Library tabs, plus the PC list. */
 @Composable
-fun App(onPickPhotos: () -> Unit) {
-  AppTheme {
+fun App(onPickPhotos: () -> Unit, onDarkChange: (Boolean) -> Unit = {}) {
+  SavedTheme(onDarkChange) {
     AppImageLoader()
     // Created here, not per entry, so switching tabs keeps the form and the loaded library.
     val share = koinViewModel<ShareViewModel>()
@@ -94,6 +98,18 @@ fun App(onPickPhotos: () -> Unit) {
       AppNavDisplay(AppNav(backStack, library, share, onPickPhotos))
     }
   }
+}
+
+/**
+ * The app theme with the saved light/dark choice. A change made from the theme rows grows in as a
+ * circle; [onDarkChange] lets the platform match its system bars.
+ */
+@Composable
+private fun SavedTheme(onDarkChange: (Boolean) -> Unit = {}, content: @Composable () -> Unit) {
+  val mode by koinInject<SettingsStore>().themeMode.collectAsStateWithLifecycle()
+  val dark = mode.isDark(isSystemInDarkTheme())
+  LaunchedEffect(dark) { onDarkChange(dark) }
+  ThemeRevealHost(themeKey = dark) { AppTheme(dark = dark, content = content) }
 }
 
 /** Stateless Android app navigation shell around [content]. */
@@ -198,7 +214,7 @@ private fun SampleBannerOver(
  */
 @Composable
 fun ViewerApp() {
-  AppTheme {
+  SavedTheme {
     AppImageLoader()
     val library = libraryViewModel()
     val backStack = rememberStartStack(LibraryKey)

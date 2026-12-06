@@ -64,6 +64,7 @@ import io.github.raghavsatyadev.phonebackup.shared.ui.PreviewTheme
 import io.github.raghavsatyadev.phonebackup.shared.ui.theme.DelayedLoadingIndicator
 import kotlinx.collections.immutable.persistentListOf
 import org.koin.compose.koinInject
+import io.github.raghavsatyadev.phonebackup.shared.data.ThemeMode
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -77,6 +78,7 @@ fun ServersRoute(
 ) {
   val state by viewModel.state.collectAsStateWithLifecycle()
   val sample = koinInject<SampleMode>()
+  val theme by viewModel.themeMode.collectAsStateWithLifecycle()
   ServersContent(
     state = state,
     onEvent = viewModel::onEvent,
@@ -86,6 +88,8 @@ fun ServersRoute(
     onPair = onPair,
     showSampleEntry = sample.available && !sample.active,
     onStartSample = sample::start,
+    themeMode = theme,
+    onThemeMode = viewModel::pickTheme,
   )
 }
 
@@ -101,6 +105,8 @@ fun ServersContent(
   modifier: Modifier = Modifier,
   showSampleEntry: Boolean = false,
   onStartSample: () -> Unit = {},
+  themeMode: ThemeMode = ThemeMode.SYSTEM,
+  onThemeMode: (ThemeMode) -> Unit = {},
 ) {
   Scaffold(
     modifier = modifier,
@@ -148,6 +154,7 @@ fun ServersContent(
         )
       }
       if (showSampleEntry) item { SampleModeEntryContent(onStartSample) }
+      item { ThemeSection(themeMode, onThemeMode) }
       item { AboutSection() }
     }
   }
