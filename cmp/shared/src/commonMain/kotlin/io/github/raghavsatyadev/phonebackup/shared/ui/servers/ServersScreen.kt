@@ -38,9 +38,9 @@ import androidx.compose.ui.tooling.preview.AndroidUiModes
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.navigation3.ui.LocalNavAnimatedContentScope
 import io.github.raghavsatyadev.phonebackup.shared.data.FoundServer
-import io.github.raghavsatyadev.phonebackup.shared.nav.LocalSharedTransitionScope
+import io.github.raghavsatyadev.phonebackup.shared.nav.serverContainerKey
+import io.github.raghavsatyadev.phonebackup.shared.nav.sharedContainer
 import io.github.raghavsatyadev.phonebackup.shared.resources.Res
 import io.github.raghavsatyadev.phonebackup.shared.resources.action_add_by_address
 import io.github.raghavsatyadev.phonebackup.shared.resources.action_back
@@ -321,23 +321,10 @@ private fun FoundCard(row: FoundRow, onPair: () -> Unit) {
 @Composable
 private fun SavedCard(row: SavedRow, onSelect: () -> Unit, onEdit: () -> Unit, onRemove: () -> Unit, onPair: () -> Unit) {
   val c = MaterialTheme.colorScheme
-  val sharedScope = LocalSharedTransitionScope.current
-  val sharedMod =
-    if (sharedScope != null) {
-      val animScope = LocalNavAnimatedContentScope.current
-      with(sharedScope) {
-        Modifier.sharedBounds(
-          sharedContentState = rememberSharedContentState(key = "server-card-${row.localId}"),
-          animatedVisibilityScope = animScope,
-        )
-      }
-    } else {
-      Modifier
-    }
   Card(
     shape = MaterialTheme.shapes.large,
     colors = CardDefaults.cardColors(containerColor = if (row.active) c.secondaryContainer else c.surfaceContainer),
-    modifier = Modifier.fillMaxWidth().then(sharedMod),
+    modifier = Modifier.fillMaxWidth().sharedContainer(serverContainerKey(row.localId)),
   ) {
     ListItem(
       modifier = Modifier.selectable(selected = row.active, enabled = row.paired, role = Role.RadioButton, onClick = onSelect),

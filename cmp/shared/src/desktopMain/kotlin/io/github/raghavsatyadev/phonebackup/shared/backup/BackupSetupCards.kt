@@ -53,6 +53,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import io.github.raghavsatyadev.phonebackup.shared.backup.data.Transfer
 import io.github.raghavsatyadev.phonebackup.shared.resources.*
+import io.github.raghavsatyadev.phonebackup.shared.ui.IconTooltip
 import io.github.raghavsatyadev.phonebackup.shared.ui.theme.DelayedLoadingIndicator
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
@@ -82,8 +83,10 @@ internal fun DeviceCard(state: BackupUiState, onEvent: (BackupEvent) -> Unit) {
   SetupCard(
     Res.string.backup_phone_title,
     action = {
-      IconButton(onClick = { onEvent(BackupEvent.RefreshDevices) }, shapes = IconButtonDefaults.shapes()) {
-        Icon(painterResource(Res.drawable.ic_refresh), stringResource(Res.string.backup_reload))
+      IconTooltip(stringResource(Res.string.backup_reload)) {
+        IconButton(onClick = { onEvent(BackupEvent.RefreshDevices) }, shapes = IconButtonDefaults.shapes()) {
+          Icon(painterResource(Res.drawable.ic_refresh), stringResource(Res.string.backup_reload))
+        }
       }
     },
   ) {

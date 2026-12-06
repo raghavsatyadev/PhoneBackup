@@ -57,6 +57,7 @@ import io.github.raghavsatyadev.phonebackup.shared.resources.status_done
 import io.github.raghavsatyadev.phonebackup.shared.resources.status_failed_short
 import io.github.raghavsatyadev.phonebackup.shared.resources.status_skipped
 import io.github.raghavsatyadev.phonebackup.shared.resources.status_uploading
+import io.github.raghavsatyadev.phonebackup.shared.ui.IconTooltip
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
@@ -92,12 +93,10 @@ fun PhotoTile(
       }
       StatusPill(photo.status, Modifier.align(Alignment.TopStart).padding(8.dp))
       if (editable) {
-        FilledTonalIconButton(
-          onClick = onRemove,
-          shapes = IconButtonDefaults.shapes(),
-          modifier = Modifier.align(Alignment.TopEnd).padding(4.dp),
-        ) {
-          Icon(painterResource(Res.drawable.ic_close), stringResource(Res.string.remove_photo))
+        IconTooltip(stringResource(Res.string.remove_photo), Modifier.align(Alignment.TopEnd).padding(4.dp)) {
+          FilledTonalIconButton(onClick = onRemove, shapes = IconButtonDefaults.shapes()) {
+            Icon(painterResource(Res.drawable.ic_close), stringResource(Res.string.remove_photo))
+          }
         }
       }
     }

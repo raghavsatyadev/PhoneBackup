@@ -38,6 +38,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.raghavsatyadev.phonebackup.shared.ui.IconTooltip
 import io.github.raghavsatyadev.phonebackup.shared.ui.PreviewTheme
 import io.github.raghavsatyadev.phonebackup.shared.resources.Res
 import io.github.raghavsatyadev.phonebackup.shared.resources.action_back
@@ -81,8 +82,10 @@ fun PairContent(
       TopAppBar(
         title = { Text(stringResource(Res.string.pair_title, name)) },
         navigationIcon = {
-          IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
-            Icon(painterResource(Res.drawable.ic_arrow_back), stringResource(Res.string.action_back))
+          IconTooltip(stringResource(Res.string.action_back)) {
+            IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
+              Icon(painterResource(Res.drawable.ic_arrow_back), stringResource(Res.string.action_back))
+            }
           }
         },
       )

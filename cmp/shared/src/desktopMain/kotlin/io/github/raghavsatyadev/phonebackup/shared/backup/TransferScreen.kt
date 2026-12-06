@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.raghavsatyadev.phonebackup.shared.backup.data.Transfer
 import io.github.raghavsatyadev.phonebackup.shared.resources.*
+import io.github.raghavsatyadev.phonebackup.shared.ui.IconTooltip
 import io.github.raghavsatyadev.phonebackup.shared.ui.PreviewTheme
 import kotlinx.collections.immutable.persistentListOf
 import org.jetbrains.compose.resources.StringResource
@@ -69,8 +70,10 @@ fun TransferContent(
         colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
         title = { Text(stringResource(Res.string.backup_transfer_title)) },
         navigationIcon = {
-          IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
-            Icon(painterResource(Res.drawable.ic_arrow_back), stringResource(Res.string.action_back))
+          IconTooltip(stringResource(Res.string.action_back)) {
+            IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
+              Icon(painterResource(Res.drawable.ic_arrow_back), stringResource(Res.string.action_back))
+            }
           }
         },
       )

@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.raghavsatyadev.phonebackup.shared.backup.data.RemoteEntry
 import io.github.raghavsatyadev.phonebackup.shared.resources.*
+import io.github.raghavsatyadev.phonebackup.shared.ui.IconTooltip
 import io.github.raghavsatyadev.phonebackup.shared.ui.PreviewTheme
 import io.github.raghavsatyadev.phonebackup.shared.ui.theme.DelayedLoadingIndicator
 import kotlinx.collections.immutable.persistentListOf
@@ -78,13 +79,17 @@ fun PhoneFoldersContent(
           }
         },
         navigationIcon = {
-          IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
-            Icon(painterResource(Res.drawable.ic_arrow_back), stringResource(Res.string.action_back))
+          IconTooltip(stringResource(Res.string.action_back)) {
+            IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
+              Icon(painterResource(Res.drawable.ic_arrow_back), stringResource(Res.string.action_back))
+            }
           }
         },
         actions = {
-          IconButton(onClick = { onEvent(PhoneFoldersEvent.Reload) }, shapes = IconButtonDefaults.shapes()) {
-            Icon(painterResource(Res.drawable.ic_refresh), stringResource(Res.string.backup_reload))
+          IconTooltip(stringResource(Res.string.backup_reload)) {
+            IconButton(onClick = { onEvent(PhoneFoldersEvent.Reload) }, shapes = IconButtonDefaults.shapes()) {
+              Icon(painterResource(Res.drawable.ic_refresh), stringResource(Res.string.backup_reload))
+            }
           }
         },
       )

@@ -2,6 +2,7 @@ package io.github.raghavsatyadev.phonebackup.shared.nav
 
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -22,10 +23,14 @@ import androidx.navigation3.ui.NavDisplay
  */
 object NavTransitions {
   /** Forward navigation. */
-  fun <T : Any> push(): AnimatedContentTransitionScope<Scene<T>>.() -> ContentTransform = { forward() }
+  fun <T : Any> push(): AnimatedContentTransitionScope<Scene<T>>.() -> ContentTransform = {
+    if (targetState.grows()) hold() else forward()
+  }
 
   /** Back (button, Escape, or a back gesture that was not tracked). */
-  fun <T : Any> pop(): AnimatedContentTransitionScope<Scene<T>>.() -> ContentTransform = { backward() }
+  fun <T : Any> pop(): AnimatedContentTransitionScope<Scene<T>>.() -> ContentTransform = {
+    if (initialState.grows()) hold() else backward()
+  }
 
   /** Going deeper: the new content slides in from the end. */
   fun forward(): ContentTransform =
@@ -42,8 +47,14 @@ object NavTransitions {
    * AnimatedContent keeps the predictive spec for the committed pop.
    */
   fun <T : Any> predictivePop(): AnimatedContentTransitionScope<Scene<T>>.(Int) -> ContentTransform = {
-    backward()
+    if (initialState.grows()) hold() else backward()
   }
+
+  /**
+   * Both screens hold still while a detail screen grows out of its card (or shrinks back into it):
+   * the shared bounds carry the whole motion, and the old screen stays fully drawn until the end.
+   */
+  fun hold(): ContentTransform = EnterTransition.None togetherWith fadeOut(tween(400), targetAlpha = 1f)
 
   /** Switching between bottom tabs: fade through, no sideways motion. */
   fun fadeThrough(): ContentTransform =

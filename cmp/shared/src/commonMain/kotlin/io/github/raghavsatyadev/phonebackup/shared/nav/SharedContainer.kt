@@ -1,0 +1,78 @@
+@file:OptIn(ExperimentalSharedTransitionApi::class)
+
+package io.github.raghavsatyadev.phonebackup.shared.nav
+
+import androidx.compose.animation.BoundsTransform
+import androidx.compose.animation.EnterExitState
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionScope
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.animateDp
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.navigation3.scene.Scene
+import androidx.navigation3.ui.LocalNavAnimatedContentScope
+
+private const val GROWS = "phonebackup.containerTransform"
+
+/** Entry metadata: a screen that grows out of the card that opened it. */
+val growsFromCard: Map<String, Any> = mapOf(GROWS to true)
+
+/** True when the top screen of this scene grows out of a card. */
+fun Scene<*>.grows(): Boolean = entries.lastOrNull()?.metadata?.get(GROWS) == true
+
+/** The container of saved PC [localId]: its card in the PC list and its edit screen. */
+fun serverContainerKey(localId: String): String = "server-card-$localId"
+
+private const val DURATION = 400
+private val Emphasized = CubicBezierEasing(0.2f, 0f, 0f, 1f)
+private val CardCorner: Dp = 24.dp
+
+/**
+ * A container transform: the PC card and its edit screen mark their containers with the same [key],
+ * and the screen grows out of the card. Back plays the same motion in reverse for the back arrow,
+ * the Back key and the edge swipe alike (NavDisplay seeks it under the finger), because the
+ * screens hold still meanwhile (see [NavTransitions]) and only the shared bounds move.
+ *
+ * Each side keeps its own final layout, clipped by the moving bounds, so text never reflows
+ * mid-flight. The [fullScreen] side rounds its corners from the card's to square as it opens.
+ * Does nothing outside the nav host (previews).
+ */
+@Composable
+fun Modifier.sharedContainer(key: String, fullScreen: Boolean = false): Modifier {
+  val transition = LocalSharedTransitionScope.current ?: return this
+  val visibility = LocalNavAnimatedContentScope.current
+  // The screen stays opaque while it shrinks and fades only at the end, where the card fades
+  // back in; on open the card fades out fast and the screen fades in.
+  val enter = if (fullScreen) fadeIn(tween(150)) else fadeIn(tween(90, delayMillis = 240))
+  val exit = if (fullScreen) fadeOut(tween(90, delayMillis = 240)) else fadeOut(tween(90))
+  val corner by
+    visibility.transition.animateDp(
+      transitionSpec = { tween(DURATION, easing = Emphasized) },
+      label = "container corner",
+    ) {
+      if (fullScreen && it == EnterExitState.Visible) 0.dp else CardCorner
+    }
+  return with(transition) {
+    this@sharedContainer.sharedBounds(
+        sharedContentState = rememberSharedContentState(key = key),
+        animatedVisibilityScope = visibility,
+        enter = enter,
+        exit = exit,
+        boundsTransform = BoundsTransform { _, _ -> tween(DURATION, easing = Emphasized) },
+        resizeMode =
+          SharedTransitionScope.ResizeMode.scaleToBounds(ContentScale.FillWidth, Alignment.TopCenter),
+        clipInOverlayDuringTransition = OverlayClip(RoundedCornerShape(corner)),
+      )
+      .skipToLookaheadSize()
+  }
+}

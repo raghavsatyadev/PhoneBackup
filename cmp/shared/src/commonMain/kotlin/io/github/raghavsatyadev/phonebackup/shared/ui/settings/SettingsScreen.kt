@@ -49,8 +49,8 @@ import androidx.compose.ui.tooling.preview.AndroidUiModes
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.navigation3.ui.LocalNavAnimatedContentScope
-import io.github.raghavsatyadev.phonebackup.shared.nav.LocalSharedTransitionScope
+import io.github.raghavsatyadev.phonebackup.shared.nav.serverContainerKey
+import io.github.raghavsatyadev.phonebackup.shared.nav.sharedContainer
 import io.github.raghavsatyadev.phonebackup.shared.ui.IconTooltip
 import io.github.raghavsatyadev.phonebackup.shared.ui.PreviewTheme
 import io.github.raghavsatyadev.phonebackup.shared.resources.Res
@@ -118,19 +118,9 @@ fun SettingsContent(
   /** More settings under the form (the desktop app's photo folder). */
   extra: @Composable () -> Unit = {},
 ) {
-  val sharedScope = LocalSharedTransitionScope.current
   val sharedMod =
-    if (!isNew && localId != null && sharedScope != null) {
-      val animScope = LocalNavAnimatedContentScope.current
-      with(sharedScope) {
-        Modifier.sharedBounds(
-          sharedContentState = rememberSharedContentState(key = "server-card-$localId"),
-          animatedVisibilityScope = animScope,
-        )
-      }
-    } else {
-      Modifier
-    }
+    if (!isNew && localId != null) Modifier.sharedContainer(serverContainerKey(localId), fullScreen = true)
+    else Modifier
   Scaffold(
     modifier = modifier.then(sharedMod).imePadding(),
     topBar = {

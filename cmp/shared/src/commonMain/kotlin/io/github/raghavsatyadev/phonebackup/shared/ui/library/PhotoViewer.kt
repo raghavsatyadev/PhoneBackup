@@ -65,6 +65,7 @@ import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.tooling.preview.AndroidUiModes
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import io.github.raghavsatyadev.phonebackup.shared.ui.IconTooltip
 import io.github.raghavsatyadev.phonebackup.shared.ui.PreviewTheme
 import io.github.raghavsatyadev.phonebackup.shared.ui.previewViewerPair
 import coil3.compose.AsyncImagePainter
@@ -333,8 +334,10 @@ private fun Stage(
 
 @Composable
 private fun SideArrow(modifier: Modifier, icon: DrawableResource, label: StringResource, onClick: () -> Unit) {
-  FilledTonalIconButton(onClick = onClick, modifier = modifier.padding(12.dp), shapes = IconButtonDefaults.shapes()) {
-    Icon(painterResource(icon), stringResource(label))
+  IconTooltip(stringResource(label), modifier.padding(12.dp)) {
+    FilledTonalIconButton(onClick = onClick, shapes = IconButtonDefaults.shapes()) {
+      Icon(painterResource(icon), stringResource(label))
+    }
   }
 }
 
