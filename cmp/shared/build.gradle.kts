@@ -43,6 +43,7 @@ kotlin {
       implementation(libs.ktor.client.okhttp)
       implementation(libs.compose.activity)
       implementation(libs.androidx.exifinterface)
+      implementation(libs.androidx.core)
       implementation(libs.kotlinx.coroutines.android)
     }
     val desktopMain by getting {

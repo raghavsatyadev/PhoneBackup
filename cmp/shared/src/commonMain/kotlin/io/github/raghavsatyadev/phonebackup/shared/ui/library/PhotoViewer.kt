@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
@@ -27,13 +28,10 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -55,13 +53,15 @@ import androidx.compose.ui.geometry.isSpecified
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isMetaPressed
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalInspectionMode
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.AndroidUiModes
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -73,20 +73,10 @@ import io.github.raghavsatyadev.phonebackup.shared.data.GalleryClient
 import io.github.raghavsatyadev.phonebackup.shared.data.GalleryPhoto
 import io.github.raghavsatyadev.phonebackup.shared.data.ServerConfig
 import io.github.raghavsatyadev.phonebackup.shared.resources.Res
-import io.github.raghavsatyadev.phonebackup.shared.resources.action_back
-import io.github.raghavsatyadev.phonebackup.shared.resources.action_info
 import io.github.raghavsatyadev.phonebackup.shared.resources.action_next_photo
 import io.github.raghavsatyadev.phonebackup.shared.resources.action_previous
-import io.github.raghavsatyadev.phonebackup.shared.resources.action_zoom_in
-import io.github.raghavsatyadev.phonebackup.shared.resources.action_zoom_out
-import io.github.raghavsatyadev.phonebackup.shared.resources.action_zoom_reset
-import io.github.raghavsatyadev.phonebackup.shared.resources.ic_arrow_back
 import io.github.raghavsatyadev.phonebackup.shared.resources.ic_chevron_left
 import io.github.raghavsatyadev.phonebackup.shared.resources.ic_chevron_right
-import io.github.raghavsatyadev.phonebackup.shared.resources.ic_fit_screen
-import io.github.raghavsatyadev.phonebackup.shared.resources.ic_info
-import io.github.raghavsatyadev.phonebackup.shared.resources.ic_zoom_in
-import io.github.raghavsatyadev.phonebackup.shared.resources.ic_zoom_out
 import io.github.raghavsatyadev.phonebackup.shared.ui.isDesktop
 import kotlinx.coroutines.launch
 import me.saket.telephoto.ExperimentalTelephotoApi
@@ -103,7 +93,7 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
-private const val ZoomStep = 1.5f
+internal const val ZoomStep = 1.5f
 
 /**
  * Full-screen photo viewer in the style of Google Photos: swipe for the next photo, pinch or
@@ -114,15 +104,22 @@ private const val ZoomStep = 1.5f
 fun PhotoViewer(state: LibraryUiState, viewer: ViewerState, onEvent: (LibraryEvent) -> Unit) {
   var bars by rememberSaveable { mutableStateOf(true) }
   var info by rememberSaveable { mutableStateOf(isDesktop) }
-  PhotoViewerContent(
-    state = state,
-    viewer = viewer,
-    bars = bars,
-    info = info,
-    onToggleBars = { bars = !bars },
-    onToggleInfo = { info = !info },
-    onEvent = onEvent,
-  )
+  val runner = rememberPhotoActionRunner(state.config)
+  Box(Modifier.fillMaxSize()) {
+    PhotoViewerContent(
+      state = state,
+      viewer = viewer,
+      bars = bars,
+      info = info,
+      onToggleBars = { bars = !bars },
+      onToggleInfo = { info = !info },
+      onEvent = onEvent,
+      actionsFor = runner.platform::available,
+      busy = runner.busy,
+      onAction = runner::run,
+    )
+    SnackbarHost(runner.snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding())
+  }
 }
 
 /** Stateless full-screen photo viewer content with explicit [bars] and [info] flags. */
@@ -137,6 +134,9 @@ fun PhotoViewerContent(
   onEvent: (LibraryEvent) -> Unit,
   modifier: Modifier = Modifier,
   showDesktopControls: Boolean = isDesktop,
+  actionsFor: (GalleryPhoto) -> List<PhotoAction> = { emptyList() },
+  busy: Boolean = false,
+  onAction: (PhotoAction, GalleryPhoto) -> Unit = { _, _ -> },
 ) {
   val byId = state.photos.associateBy { it.id }
   val photos = viewer.ids.mapNotNull { byId[it] }
@@ -156,6 +156,7 @@ fun PhotoViewerContent(
         if (z != null) scope.launch { if (factor == 0f) z.resetZoom() else z.zoomBy(factor) }
       },
       toggleInfo = onToggleInfo,
+      action = { a -> current?.let { p -> if (a in actionsFor(p)) onAction(a, p) } },
     )
   val inspect = LocalInspectionMode.current
   val focus = remember { FocusRequester() }
@@ -166,10 +167,11 @@ fun PhotoViewerContent(
       .background(Color.Black)
       .focusRequester(focus)
       .focusable()
-      .onPreviewKeyEvent { e -> e.type == KeyEventType.KeyDown && controls.onKey(e.key) }
+      .onPreviewKeyEvent { e -> e.type == KeyEventType.KeyDown && controls.onKey(e) }
   ) {
     val stage: @Composable (Modifier) -> Unit = { m ->
-      Stage(state.config, photos, pager, zooms, current, bars, showDesktopControls, controls, onTap = onToggleBars, modifier = m)
+      val actions = current?.let(actionsFor).orEmpty()
+      Stage(state.config, photos, pager, zooms, current, bars, showDesktopControls, controls, actions, busy, onTap = onToggleBars, modifier = m)
     }
     val detailsShown = info && bars && current != null
     if (maxWidth > 840.dp) {
@@ -206,6 +208,7 @@ private fun PhotoViewerPhoneLightPreview() {
       onToggleInfo = {},
       onEvent = {},
       showDesktopControls = false,
+      actionsFor = { listOf(PhotoAction.Share, PhotoAction.CopyImage) },
     )
   }
 }
@@ -230,6 +233,7 @@ private fun PhotoViewerPhoneDarkPreview() {
       onToggleInfo = {},
       onEvent = {},
       showDesktopControls = false,
+      actionsFor = { listOf(PhotoAction.Share, PhotoAction.CopyImage) },
     )
   }
 }
@@ -254,19 +258,25 @@ private fun PhotoViewerDesktopPreview() {
       onToggleInfo = {},
       onEvent = {},
       showDesktopControls = true,
+      actionsFor = { listOf(PhotoAction.CopyImage, PhotoAction.CopyFile) },
     )
   }
 }
 
 /** Actions shared by the top bar, the side arrows and the keyboard. zoom(0f) resets. */
-private class ViewerControls(
+internal class ViewerControls(
   val back: () -> Unit,
   val go: (Int) -> Unit,
   val zoom: (Float) -> Unit,
   val toggleInfo: () -> Unit,
+  val action: (PhotoAction) -> Unit,
 ) {
-  fun onKey(key: Key): Boolean {
-    when (key) {
+  fun onKey(e: KeyEvent): Boolean {
+    if ((e.isCtrlPressed || e.isMetaPressed) && e.key == Key.C) {
+      action(PhotoAction.CopyImage)
+      return true
+    }
+    when (e.key) {
       Key.DirectionLeft, Key.PageUp -> go(-1)
       Key.DirectionRight, Key.PageDown -> go(1)
       Key.Plus, Key.Equals, Key.NumPadAdd -> zoom(ZoomStep)
@@ -298,6 +308,8 @@ private fun Stage(
   bars: Boolean,
   showDesktopControls: Boolean,
   controls: ViewerControls,
+  actions: List<PhotoAction>,
+  busy: Boolean,
   onTap: () -> Unit,
   modifier: Modifier,
 ) {
@@ -306,7 +318,7 @@ private fun Stage(
       ZoomablePhoto(config, photos[page], zooms, onTap = onTap, onDismiss = controls.back)
     }
     AnimatedVisibility(bars, Modifier.align(Alignment.TopCenter), enter = fadeIn(), exit = fadeOut()) {
-      ViewerTopBar(current, pager, photos.size, showDesktopControls, controls)
+      ViewerTopBar(current?.fileName.orEmpty(), pager.currentPage, photos.size, showDesktopControls, controls, actions, busy)
     }
     if (showDesktopControls && bars) {
       if (pager.currentPage > 0) {
@@ -316,46 +328,6 @@ private fun Stage(
         SideArrow(Modifier.align(Alignment.CenterEnd), Res.drawable.ic_chevron_right, Res.string.action_next_photo) { controls.go(1) }
       }
     }
-  }
-}
-
-@Composable
-private fun ViewerTopBar(
-  current: GalleryPhoto?,
-  pager: PagerState,
-  count: Int,
-  showDesktopControls: Boolean,
-  controls: ViewerControls,
-) {
-  TopAppBar(
-    title = { Text(current?.fileName.orEmpty(), maxLines = 1, overflow = TextOverflow.Ellipsis) },
-    navigationIcon = { BarButton(Res.drawable.ic_arrow_back, Res.string.action_back, onClick = controls.back) },
-    actions = {
-      if (showDesktopControls) {
-        BarButton(Res.drawable.ic_zoom_out, Res.string.action_zoom_out) { controls.zoom(1f / ZoomStep) }
-        BarButton(Res.drawable.ic_fit_screen, Res.string.action_zoom_reset) { controls.zoom(0f) }
-        BarButton(Res.drawable.ic_zoom_in, Res.string.action_zoom_in) { controls.zoom(ZoomStep) }
-        BarButton(Res.drawable.ic_chevron_left, Res.string.action_previous, enabled = pager.currentPage > 0) { controls.go(-1) }
-        BarButton(Res.drawable.ic_chevron_right, Res.string.action_next_photo, enabled = pager.currentPage < count - 1) {
-          controls.go(1)
-        }
-      }
-      BarButton(Res.drawable.ic_info, Res.string.action_info, onClick = controls.toggleInfo)
-    },
-    colors =
-      TopAppBarDefaults.topAppBarColors(
-        containerColor = Color.Black.copy(alpha = 0.45f),
-        titleContentColor = Color.White,
-        navigationIconContentColor = Color.White,
-        actionIconContentColor = Color.White,
-      ),
-  )
-}
-
-@Composable
-private fun BarButton(icon: DrawableResource, label: StringResource, enabled: Boolean = true, onClick: () -> Unit) {
-  IconButton(onClick = onClick, enabled = enabled, shapes = IconButtonDefaults.shapes()) {
-    Icon(painterResource(icon), stringResource(label))
   }
 }
 

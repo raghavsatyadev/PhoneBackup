@@ -54,6 +54,9 @@ class GalleryClient(private val http: HttpClient) {
     /** Preview URL; the token goes in a header added by [authedImageClient], never in the URL. */
     fun thumbUrl(config: ServerConfig, id: String, large: Boolean = false): String =
       "${config.baseUrl}/api/gallery/thumb?id=${id.encodeURLParameter()}&size=${if (large) "large" else "small"}"
+
+    /** The original file, for sharing and copying; auth as for [thumbUrl]. */
+    fun fileUrl(config: ServerConfig, id: String): String = "${config.baseUrl}/api/gallery/file?id=${id.encodeURLParameter()}"
   }
 }
 

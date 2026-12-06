@@ -98,6 +98,13 @@
   <string name="action_zoom_out">Zoom out</string>
   <string name="action_zoom_reset">Fit to screen</string>
   <string name="action_info">Details</string>
+  <string name="action_share">Share</string>
+  <string name="action_copy_image">Copy image</string>
+  <string name="action_copy_file">Copy file</string>
+  <string name="action_more">More</string>
+  <string name="photo_copied_image">Image copied</string>
+  <string name="photo_copied_file">File copied</string>
+  <string name="photo_action_failed">Couldn't get the photo: %1$s</string>
   <!-- PCs -->
   <string name="servers_title">PCs</string>
   <string name="servers_found">On this Wi-Fi</string>
