@@ -1,6 +1,7 @@
 package io.github.raghavsatyadev.phonebackup.shared.sample
 
 import io.github.raghavsatyadev.phonebackup.shared.data.FolderInfo
+import io.github.raghavsatyadev.phonebackup.shared.data.GalleryPerson
 import io.github.raghavsatyadev.phonebackup.shared.data.GalleryPhoto
 import io.github.raghavsatyadev.phonebackup.shared.data.PairStatus
 import io.github.raghavsatyadev.phonebackup.shared.data.PairTicket
@@ -61,7 +62,8 @@ class SampleServer {
       "/api/upload/albums" -> ok(SampleAlbums.serializer(), SampleAlbums(albums()))
       "/api/upload" -> upload(request)
       "/api/gallery/photos" -> ok(SampleGallery.serializer(), SampleGallery(photos()))
-      "/api/gallery/people" -> ok(PeopleResponse.serializer(), PeopleResponse())
+      "/api/gallery/people" -> ok(PeopleResponse.serializer(), samplePeopleResponse())
+      "/api/gallery/face" -> faceImage(request.url.parameters["id"]?.toLongOrNull() ?: 1L)
       "/api/gallery/thumb", "/api/gallery/file" -> image(request.url.parameters["id"].orEmpty())
       else -> error(HttpStatusCode.NotFound, "not found")
     }
@@ -129,8 +131,39 @@ class SampleServer {
   }
 
   private suspend fun photos(): List<GalleryPhoto> =
-    mutex.withLock { uploads.map { it.photo } + samplePhotos.map { it.photo } }
+    mutex.withLock {
+      uploads.map { it.photo } +
+        samplePhotos.mapIndexed { idx, item ->
+          when (idx % 3) {
+            0 -> item.photo.copy(people = listOf(1L, 2L))
+            1 -> item.photo.copy(people = listOf(1L))
+            else -> item.photo.copy(people = listOf(3L))
+          }
+        }
+    }
       .sortedByDescending { runCatching { Instant.parse(it.takenAt) }.getOrNull() ?: Instant.DISTANT_PAST }
+
+  private fun samplePeopleResponse(): PeopleResponse =
+    PeopleResponse(
+      people =
+        listOf(
+          GalleryPerson(id = 1L, name = "Aarav", photos = 6, face = 101L),
+          GalleryPerson(id = 2L, name = "Meera", photos = 3, face = 102L),
+          GalleryPerson(id = 3L, name = "", photos = 3, face = 103L),
+        ),
+      scanned = 7,
+      total = 9,
+      scanning = true,
+      enabled = true,
+    )
+
+  @OptIn(ExperimentalResourceApi::class)
+  private suspend fun MockRequestHandleScope.faceImage(faceId: Long): HttpResponseData {
+    val idx = ((faceId - 101L).toInt().coerceAtLeast(0)) % samplePhotos.size
+    val name = samplePhotos[idx].file
+    val bytes = bundled[name] ?: Res.readBytes("files/sample/$name").also { bundled[name] = it }
+    return respond(bytes, HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, "image/jpeg"))
+  }
 
   private suspend fun albums(): List<String> =
     mutex.withLock { (uploads.map { it.photo.album } + samplePhotos.map { it.photo.album }).distinct() }

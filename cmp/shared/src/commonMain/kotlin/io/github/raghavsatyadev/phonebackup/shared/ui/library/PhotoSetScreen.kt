@@ -77,6 +77,7 @@ fun PhotoSetRoute(
   onOpenTag: (String) -> Unit,
   onOpenPerson: (Long, String) -> Unit,
   actions: @Composable RowScope.() -> Unit = {},
+  hero: (@Composable () -> Unit)? = null,
 ) {
   val libraryState by library.state.collectAsStateWithLifecycle()
   // The open photo and whether the viewer pages through its similar shots instead of this set.
@@ -121,6 +122,7 @@ fun PhotoSetRoute(
       onEvent = onEvent,
       onBack = onBack,
       actions = actions,
+      hero = hero,
       modifier = if (viewer != null) Modifier.clearAndSetSemantics {} else Modifier,
     )
     viewerBack.transition.AnimatedContent(
@@ -149,6 +151,7 @@ fun PhotoSetContent(
   onBack: () -> Unit,
   modifier: Modifier = Modifier,
   actions: @Composable RowScope.() -> Unit = {},
+  hero: (@Composable () -> Unit)? = null,
 ) {
   val scroll = TopAppBarDefaults.enterAlwaysScrollBehavior()
   Scaffold(
@@ -180,18 +183,21 @@ fun PhotoSetContent(
       )
     },
   ) { padding ->
-    Box(Modifier.fillMaxSize().padding(padding)) {
-      when {
-        photos.isEmpty() && state.loading -> LoadingIndicator(Modifier.align(Alignment.Center).size(48.dp))
-        photos.isEmpty() ->
-          Text(
-            empty,
-            textAlign = TextAlign.Center,
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.align(Alignment.Center).padding(32.dp),
-          )
-        else -> PhotoGrid(state, photos, onEvent)
+    Column(Modifier.fillMaxSize().padding(padding)) {
+      hero?.invoke()
+      Box(Modifier.weight(1f).fillMaxSize()) {
+        when {
+          photos.isEmpty() && state.loading -> LoadingIndicator(Modifier.align(Alignment.Center).size(48.dp))
+          photos.isEmpty() ->
+            Text(
+              empty,
+              textAlign = TextAlign.Center,
+              style = MaterialTheme.typography.bodyLarge,
+              color = MaterialTheme.colorScheme.onSurfaceVariant,
+              modifier = Modifier.align(Alignment.Center).padding(32.dp),
+            )
+          else -> PhotoGrid(state, photos, onEvent)
+        }
       }
     }
   }

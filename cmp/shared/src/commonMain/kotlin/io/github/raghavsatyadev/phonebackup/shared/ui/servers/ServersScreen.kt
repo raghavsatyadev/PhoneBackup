@@ -65,7 +65,8 @@ import io.github.raghavsatyadev.phonebackup.shared.sample.SampleMode
 import io.github.raghavsatyadev.phonebackup.shared.sample.SampleModeEntryContent
 import io.github.raghavsatyadev.phonebackup.shared.ui.IconTooltip
 import io.github.raghavsatyadev.phonebackup.shared.ui.PreviewTheme
-import io.github.raghavsatyadev.phonebackup.shared.ui.theme.DelayedLoadingIndicator
+import io.github.raghavsatyadev.phonebackup.shared.ui.theme.LuminousContactSheetHero
+import io.github.raghavsatyadev.phonebackup.shared.ui.theme.LuminousPulseStrip
 import kotlinx.collections.immutable.persistentListOf
 import org.koin.compose.koinInject
 import io.github.raghavsatyadev.phonebackup.shared.data.ThemeMode
@@ -274,9 +275,24 @@ private fun Hint(text: String) {
 
 @Composable
 private fun Searching() {
-  Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-    DelayedLoadingIndicator(Modifier.size(32.dp))
-    Hint(stringResource(Res.string.servers_searching) + "\n" + stringResource(Res.string.servers_none_found))
+  LuminousContactSheetHero(
+    active = true,
+    shape = MaterialTheme.shapes.large,
+    modifier = Modifier.fillMaxWidth(),
+  ) {
+    androidx.compose.foundation.layout.Column(
+      Modifier.fillMaxWidth().padding(16.dp),
+      verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+      Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Icon(painterResource(Res.drawable.ic_computer), null, tint = MaterialTheme.colorScheme.primary)
+        androidx.compose.foundation.layout.Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+          Text(stringResource(Res.string.servers_searching), style = MaterialTheme.typography.titleSmall)
+          Hint(stringResource(Res.string.servers_none_found))
+        }
+      }
+      LuminousPulseStrip(active = true)
+    }
   }
 }
 

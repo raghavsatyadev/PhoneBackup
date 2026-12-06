@@ -3,7 +3,9 @@
 package io.github.raghavsatyadev.phonebackup.shared.ui.library
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
@@ -16,10 +18,13 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
@@ -27,10 +32,10 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -75,13 +80,16 @@ import io.github.raghavsatyadev.phonebackup.shared.resources.rename_person_title
 import io.github.raghavsatyadev.phonebackup.shared.ui.IconTooltip
 import io.github.raghavsatyadev.phonebackup.shared.ui.PreviewTheme
 import io.github.raghavsatyadev.phonebackup.shared.ui.previewLibraryState
+import io.github.raghavsatyadev.phonebackup.shared.ui.theme.LuminousContactSheetHero
+import io.github.raghavsatyadev.phonebackup.shared.ui.theme.LuminousPulseStrip
+import io.github.raghavsatyadev.phonebackup.shared.ui.theme.luminousEnergyBorder
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
-/** Grid of recognised people with circular face avatars and optional background scan banner. */
+/** Editorial People contact sheet with hue-shifted luminous face-indexing banner and avatar grid. */
 @Composable
 fun PeopleGrid(
   state: LibraryUiState,
@@ -89,35 +97,33 @@ fun PeopleGrid(
   modifier: Modifier = Modifier,
 ) {
   Column(modifier.fillMaxSize()) {
-    if (state.facesScanning && state.facesTotal > 0) {
-      Surface(
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.secondaryContainer,
-        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
-      ) {
-        Row(
-          Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-          verticalAlignment = Alignment.CenterVertically,
-          horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-          LoadingIndicator(Modifier.size(22.dp))
-          Text(
-            stringResource(Res.string.people_indexing, state.facesScanned, state.facesTotal),
-            style = MaterialTheme.typography.bodyMedium,
-          )
-        }
-      }
-    }
     if (state.people.isEmpty()) {
       Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        Text(
-          stringResource(Res.string.people_empty),
-          textAlign = TextAlign.Center,
-          style = MaterialTheme.typography.bodyLarge,
-          color = MaterialTheme.colorScheme.onSurfaceVariant,
-          modifier = Modifier.widthIn(max = 420.dp).padding(32.dp),
-        )
+        LuminousContactSheetHero(
+          active = state.facesScanning,
+          modifier = Modifier.widthIn(max = 420.dp).padding(24.dp),
+        ) {
+          Column(
+            Modifier.fillMaxWidth().padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+          ) {
+            if (state.facesScanning && state.facesTotal > 0) {
+              Text(
+                stringResource(Res.string.people_indexing, state.facesScanned, state.facesTotal),
+                style = MaterialTheme.typography.titleSmall,
+                textAlign = TextAlign.Center,
+              )
+              LuminousPulseStrip(active = true)
+            }
+            Text(
+              stringResource(Res.string.people_empty),
+              textAlign = TextAlign.Center,
+              style = MaterialTheme.typography.bodyMedium,
+              color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+          }
+        }
       }
     } else {
       LazyVerticalGrid(
@@ -127,9 +133,56 @@ fun PeopleGrid(
         verticalArrangement = Arrangement.spacedBy(12.dp),
         modifier = Modifier.fillMaxSize(),
       ) {
-        items(state.people, key = { it.id }) { person ->
-          PersonCard(state.config, person) { onOpenPerson(person.id, person.name) }
+        item(span = { GridItemSpan(maxLineSpan) }, key = "people-hero") {
+          PeopleContactSheetBanner(state)
         }
+        items(state.people, key = { it.id }) { person ->
+          PersonCard(state.config, person, scanning = state.facesScanning) { onOpenPerson(person.id, person.name) }
+        }
+      }
+    }
+  }
+}
+
+@Composable
+private fun PeopleContactSheetBanner(state: LibraryUiState) {
+  LuminousContactSheetHero(
+    active = state.facesScanning,
+    modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
+  ) {
+    Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+      Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        val previewFaces = state.people.take(3)
+        Box(Modifier.height(44.dp).width((44 + (previewFaces.size - 1).coerceAtLeast(0) * 26).dp)) {
+          previewFaces.forEachIndexed { idx, p ->
+            FaceAvatar(
+              config = state.config,
+              faceId = p.face,
+              contentDescription = p.name.ifBlank { stringResource(Res.string.person_unnamed) },
+              modifier =
+                Modifier.offset(x = (idx * 26).dp)
+                  .size(44.dp)
+                  .border(BorderStroke(2.dp, MaterialTheme.colorScheme.surfaceContainerLow), CircleShape),
+            )
+          }
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+          Text(
+            "${state.people.size} people in your library",
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+          )
+          val sub =
+            if (state.facesScanning && state.facesTotal > 0) {
+              stringResource(Res.string.people_indexing, state.facesScanned, state.facesTotal)
+            } else {
+              pluralStringResource(Res.plurals.bucket_count, state.photos.size, state.photos.size)
+            }
+          Text(sub, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+      }
+      if (state.facesScanning && state.facesTotal > 0) {
+        LuminousPulseStrip(active = true)
       }
     }
   }
@@ -169,7 +222,7 @@ private fun PeopleGridEmptyPreview() {
 }
 
 @Composable
-private fun PersonCard(config: ServerConfig, person: GalleryPerson, onClick: () -> Unit) {
+private fun PersonCard(config: ServerConfig, person: GalleryPerson, scanning: Boolean, onClick: () -> Unit) {
   val interactionSource = remember { MutableInteractionSource() }
   val hovered by interactionSource.collectIsHoveredAsState()
   val containerColor by
@@ -194,7 +247,12 @@ private fun PersonCard(config: ServerConfig, person: GalleryPerson, onClick: () 
       Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 14.dp),
       horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-      FaceAvatar(config = config, faceId = person.face, contentDescription = label, modifier = Modifier.size(96.dp))
+      FaceAvatar(
+        config = config,
+        faceId = person.face,
+        contentDescription = label,
+        modifier = Modifier.size(96.dp).luminousEnergyBorder(active = scanning, shape = CircleShape, strokeWidth = 1.5.dp),
+      )
       Spacer(Modifier.height(10.dp))
       Text(
         label,
@@ -316,6 +374,45 @@ fun PersonRoute(
     onBack = onBack,
     onOpenTag = onOpenTag,
     onOpenPerson = onOpenPerson,
+    hero =
+      livePerson?.let { p ->
+        {
+          LuminousContactSheetHero(
+            active = state.facesScanning,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+          ) {
+            Row(
+              Modifier.fillMaxWidth().padding(16.dp),
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+              FaceAvatar(
+                config = state.config,
+                faceId = p.face,
+                contentDescription = title,
+                modifier = Modifier.size(64.dp).luminousEnergyBorder(active = state.facesScanning, shape = CircleShape),
+              )
+              Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(title, style = MaterialTheme.typography.headlineSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                  pluralStringResource(Res.plurals.bucket_count, p.photos, p.photos),
+                  style = MaterialTheme.typography.bodyMedium,
+                  color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+              }
+              FilledTonalButton(
+                onClick = {
+                  renameError = null
+                  renaming = true
+                },
+                shapes = ButtonDefaults.shapes(),
+              ) {
+                Text(stringResource(Res.string.action_rename))
+              }
+            }
+          }
+        }
+      },
     actions = {
       val renameLabel = stringResource(Res.string.action_rename)
       IconTooltip(renameLabel) {
