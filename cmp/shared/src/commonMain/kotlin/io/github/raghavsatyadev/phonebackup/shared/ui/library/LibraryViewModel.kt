@@ -48,6 +48,8 @@ class LibraryViewModel(
           val ids = s.similarTo(event.id).map { it.id }
           s.copy(viewer = ViewerState(ids.toImmutableList(), ids.indexOf(event.id).coerceAtLeast(0)))
         }
+      // Screens of their own: LibraryRoute hands these to the back stack.
+      is LibraryEvent.OpenTag, is LibraryEvent.OpenPerson -> Unit
       LibraryEvent.Back ->
         _state.update { s ->
           when {

@@ -91,9 +91,20 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
-fun LibraryRoute(viewModel: LibraryViewModel, onOpenSettings: () -> Unit) {
+fun LibraryRoute(
+  viewModel: LibraryViewModel,
+  onOpenSettings: () -> Unit,
+  onOpenTag: (String) -> Unit = {},
+  onOpenPerson: (Long, String) -> Unit = { _, _ -> },
+) {
   val state by viewModel.state.collectAsStateWithLifecycle()
-  val onEvent = viewModel::onEvent
+  val onEvent: (LibraryEvent) -> Unit = { event ->
+    when (event) {
+      is LibraryEvent.OpenTag -> onOpenTag(event.tag)
+      is LibraryEvent.OpenPerson -> onOpenPerson(event.id, event.name)
+      else -> viewModel.onEvent(event)
+    }
+  }
   // Back closes the open photo or album before it leaves the Library tab; a back swipe drags it.
   val backState = rememberNavigationEventState(NavigationEventInfo.None)
   NavigationBackHandler(

@@ -8,12 +8,20 @@ import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
 import io.github.raghavsatyadev.phonebackup.shared.nav.LibraryKey
 import io.github.raghavsatyadev.phonebackup.shared.nav.PairKey
+import io.github.raghavsatyadev.phonebackup.shared.nav.PersonKey
+import io.github.raghavsatyadev.phonebackup.shared.nav.TagKey
 import io.github.raghavsatyadev.phonebackup.shared.nav.ServerEditKey
 import io.github.raghavsatyadev.phonebackup.shared.nav.ServersKey
 import io.github.raghavsatyadev.phonebackup.shared.nav.ShareKey
 import io.github.raghavsatyadev.phonebackup.shared.nav.open
 import io.github.raghavsatyadev.phonebackup.shared.ui.library.LibraryRoute
 import io.github.raghavsatyadev.phonebackup.shared.ui.library.LibraryViewModel
+import io.github.raghavsatyadev.phonebackup.shared.ui.library.PhotoSetRoute
+import io.github.raghavsatyadev.phonebackup.shared.ui.library.hasTag
+import io.github.raghavsatyadev.phonebackup.shared.resources.Res
+import io.github.raghavsatyadev.phonebackup.shared.resources.tag_empty
+import org.jetbrains.compose.resources.stringResource
+import androidx.compose.runtime.remember
 import io.github.raghavsatyadev.phonebackup.shared.ui.servers.PairRoute
 import io.github.raghavsatyadev.phonebackup.shared.ui.servers.PairViewModel
 import io.github.raghavsatyadev.phonebackup.shared.ui.servers.ServersRoute
@@ -59,7 +67,24 @@ val navigationModule = module {
   }
   navigation<LibraryKey> {
     val nav = LocalAppNav.current
-    LibraryRoute(nav.library, onOpenSettings = { nav.backStack.open(ServersKey) })
+    LibraryRoute(
+      nav.library,
+      onOpenSettings = { nav.backStack.open(ServersKey) },
+      onOpenTag = { nav.backStack.open(TagKey(it)) },
+      onOpenPerson = { id, name -> nav.backStack.open(PersonKey(id, name)) },
+    )
+  }
+  navigation<TagKey> { key ->
+    val nav = LocalAppNav.current
+    PhotoSetRoute(
+      library = nav.library,
+      title = key.tag,
+      empty = stringResource(Res.string.tag_empty),
+      filter = remember(key.tag) { { photo -> photo.hasTag(key.tag) } },
+      onBack = { nav.backStack.back() },
+      onOpenTag = { nav.backStack.open(TagKey(it)) },
+      onOpenPerson = { id, name -> nav.backStack.open(PersonKey(id, name)) },
+    )
   }
   navigation<ServersKey> {
     val backStack = LocalAppNav.current.backStack

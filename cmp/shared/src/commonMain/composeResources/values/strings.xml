@@ -155,4 +155,15 @@
   <string name="about_title">About</string>
   <string name="privacy_policy">Privacy policy</string>
   <string name="privacy_policy_hint">Photos go only to the PCs you pair. No accounts, ads or analytics.</string>
+  <string name="tag_empty">No photos on the PC have this tag yet.</string>
+  <string name="view_people">People</string>
+  <string name="person_unnamed">Unnamed person</string>
+  <string name="person_empty">No photos of this person yet.</string>
+  <string name="people_empty">No faces found yet. The PC looks for them in the background after photos arrive.</string>
+  <string name="people_indexing">Finding faces: %1$d of %2$d photos</string>
+  <string name="action_rename">Rename</string>
+  <string name="rename_person_title">Name this person</string>
+  <string name="rename_person_label">Name</string>
+  <string name="rename_person_hint">Using a name another person already has merges the two.</string>
+  <string name="rename_failed">Could not rename: %1$s</string>
 </resources>

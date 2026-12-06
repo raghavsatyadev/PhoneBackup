@@ -13,6 +13,12 @@ import kotlinx.serialization.modules.polymorphic
 /** The Library tab: photos already on the PC. */
 @Serializable data object LibraryKey : NavKey
 
+/** Every photo on the PC carrying [tag] (an AI tag or one of the user's own). */
+@Serializable data class TagKey(val tag: String) : NavKey
+
+/** Every photo the PC found person [id] in; [name] is blank until the user names them. */
+@Serializable data class PersonKey(val id: Long, val name: String = "") : NavKey
+
 /** Saved PCs, PCs found on the network, and which one receives photos. */
 @Serializable data object ServersKey : NavKey
 
@@ -37,6 +43,8 @@ val NavConfig = SavedStateConfiguration {
     polymorphic(NavKey::class) {
       subclass(ShareKey::class, ShareKey.serializer())
       subclass(LibraryKey::class, LibraryKey.serializer())
+      subclass(TagKey::class, TagKey.serializer())
+      subclass(PersonKey::class, PersonKey.serializer())
       subclass(ServersKey::class, ServersKey.serializer())
       subclass(ServerEditKey::class, ServerEditKey.serializer())
       subclass(PairKey::class, PairKey.serializer())

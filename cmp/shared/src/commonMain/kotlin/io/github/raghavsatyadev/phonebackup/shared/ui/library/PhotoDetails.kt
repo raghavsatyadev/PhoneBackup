@@ -54,8 +54,8 @@ internal fun PhotoDetails(
       color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
     if (photo.caption.isNotBlank()) Text(photo.caption, style = MaterialTheme.typography.bodyLarge)
-    TagSection(stringResource(Res.string.your_tags), photo.tags)
-    TagSection(stringResource(Res.string.ai_tags), photo.aiTags)
+    TagSection(stringResource(Res.string.your_tags), photo.tags) { onEvent(LibraryEvent.OpenTag(it)) }
+    TagSection(stringResource(Res.string.ai_tags), photo.aiTags) { onEvent(LibraryEvent.OpenTag(it)) }
     if (photo.text.isNotBlank()) {
       Label(stringResource(Res.string.text_in_photo))
       Text(photo.text, style = MaterialTheme.typography.bodyMedium)
@@ -103,11 +103,12 @@ private fun PhotoDetailsLightPreview() {
 }
 
 @Composable
-private fun TagSection(title: String, tags: List<String>) {
+private fun TagSection(title: String, tags: List<String>, onOpen: (String) -> Unit) {
   if (tags.isEmpty()) return
   Label(title)
   FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-    tags.forEach { SuggestionChip(onClick = {}, label = { Text(it) }) }
+    // A tap opens every photo with that tag.
+    tags.forEach { tag -> SuggestionChip(onClick = { onOpen(tag) }, label = { Text(tag) }) }
   }
 }
 

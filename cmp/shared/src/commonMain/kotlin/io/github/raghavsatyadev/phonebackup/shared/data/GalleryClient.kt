@@ -30,6 +30,8 @@ data class GalleryPhoto(
   val groupId: String = "",
   val groupSize: Int = 1,
   val isBest: Boolean = true,
+  /** People the PC recognised in this photo (ids from /api/gallery/people). */
+  val people: List<Long> = emptyList(),
 )
 
 @Serializable private data class GalleryResponse(val photos: List<GalleryPhoto> = emptyList())

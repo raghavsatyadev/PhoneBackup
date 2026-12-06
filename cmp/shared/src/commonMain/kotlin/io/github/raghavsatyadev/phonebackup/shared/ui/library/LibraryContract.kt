@@ -40,8 +40,18 @@ sealed interface LibraryEvent {
   /** Open [id] in the viewer, paging through its group of similar photos. */
   data class OpenSimilar(val id: String) : LibraryEvent
 
+  /** Show every photo tagged [tag] (a screen of its own, so Back returns to this photo). */
+  data class OpenTag(val tag: String) : LibraryEvent
+
+  /** Show every photo of person [id]. */
+  data class OpenPerson(val id: Long, val name: String) : LibraryEvent
+
   data object Back : LibraryEvent
 }
+
+/** True when [tag] is one of the photo's own or AI tags (case-insensitive). */
+fun GalleryPhoto.hasTag(tag: String): Boolean =
+  tags.any { it.equals(tag, ignoreCase = true) } || aiTags.any { it.equals(tag, ignoreCase = true) }
 
 /** Folder name the photo falls under in [view]; null when it doesn't belong to one. */
 fun GalleryPhoto.bucketKey(view: LibraryView, uncategorized: String): String? =
