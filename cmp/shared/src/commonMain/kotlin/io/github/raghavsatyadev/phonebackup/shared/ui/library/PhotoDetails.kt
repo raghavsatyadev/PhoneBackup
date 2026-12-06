@@ -9,29 +9,37 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SuggestionChip
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import io.github.raghavsatyadev.phonebackup.shared.data.GalleryPerson
 import io.github.raghavsatyadev.phonebackup.shared.data.GalleryPhoto
+import io.github.raghavsatyadev.phonebackup.shared.data.ServerConfig
 import io.github.raghavsatyadev.phonebackup.shared.ui.PreviewTheme
 import io.github.raghavsatyadev.phonebackup.shared.ui.previewViewerPair
 import io.github.raghavsatyadev.phonebackup.shared.resources.Res
 import io.github.raghavsatyadev.phonebackup.shared.resources.ai_tags
 import io.github.raghavsatyadev.phonebackup.shared.resources.best_shot
+import io.github.raghavsatyadev.phonebackup.shared.resources.person_unnamed
 import io.github.raghavsatyadev.phonebackup.shared.resources.similar_shots
 import io.github.raghavsatyadev.phonebackup.shared.resources.text_in_photo
 import io.github.raghavsatyadev.phonebackup.shared.resources.video
+import io.github.raghavsatyadev.phonebackup.shared.resources.view_people
 import io.github.raghavsatyadev.phonebackup.shared.resources.your_tags
 import org.jetbrains.compose.resources.stringResource
 
@@ -54,6 +62,8 @@ internal fun PhotoDetails(
       color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
     if (photo.caption.isNotBlank()) Text(photo.caption, style = MaterialTheme.typography.bodyLarge)
+    val inPhoto = photo.people.mapNotNull { id -> state.people.firstOrNull { it.id == id } }
+    PeopleSection(state.config, inPhoto) { p -> onEvent(LibraryEvent.OpenPerson(p.id, p.name)) }
     TagSection(stringResource(Res.string.your_tags), photo.tags) { onEvent(LibraryEvent.OpenTag(it)) }
     TagSection(stringResource(Res.string.ai_tags), photo.aiTags) { onEvent(LibraryEvent.OpenTag(it)) }
     if (photo.text.isNotBlank()) {
@@ -100,6 +110,31 @@ private fun PhotoDetailsLightPreview() {
   val (state, viewer) = previewViewerPair()
   val photo = state.photos[viewer.index]
   PreviewTheme(dark = false) { PhotoDetails(state = state, photo = photo, viewer = viewer, onEvent = {}, modifier = Modifier) }
+}
+
+@Composable
+private fun PeopleSection(config: ServerConfig, people: List<GalleryPerson>, onOpen: (GalleryPerson) -> Unit) {
+  if (people.isEmpty()) return
+  Label(stringResource(Res.string.view_people))
+  FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    people.forEach { person ->
+      val label = person.name.ifBlank { stringResource(Res.string.person_unnamed) }
+      Surface(
+        onClick = { onOpen(person) },
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+      ) {
+        Row(
+          Modifier.padding(start = 4.dp, end = 12.dp, top = 4.dp, bottom = 4.dp),
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+          FaceAvatar(config = config, faceId = person.face, contentDescription = label, modifier = Modifier.size(28.dp))
+          Text(label, style = MaterialTheme.typography.labelLarge)
+        }
+      }
+    }
+  }
 }
 
 @Composable

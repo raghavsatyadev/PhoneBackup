@@ -164,6 +164,9 @@ func (u *UploadServer) handleFolder(w http.ResponseWriter, r *http.Request) {
 		if u.Vision != nil {
 			go u.Vision.backfill()
 		}
+		if u.Faces != nil {
+			u.Faces.Backfill()
+		}
 	}
 	writeUploadJSON(w, http.StatusOK, folderInfo{dir, true})
 }

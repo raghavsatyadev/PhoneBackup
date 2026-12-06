@@ -85,6 +85,7 @@ import io.github.raghavsatyadev.phonebackup.shared.resources.view_albums
 import io.github.raghavsatyadev.phonebackup.shared.resources.view_all
 import io.github.raghavsatyadev.phonebackup.shared.resources.view_categories
 import io.github.raghavsatyadev.phonebackup.shared.resources.view_events
+import io.github.raghavsatyadev.phonebackup.shared.resources.view_people
 import io.github.raghavsatyadev.phonebackup.shared.ui.PreviewTheme
 import io.github.raghavsatyadev.phonebackup.shared.ui.previewLibraryState
 import org.jetbrains.compose.resources.painterResource
@@ -284,6 +285,8 @@ private fun LibraryScaffold(
                 }
               }
             shown.photos.isEmpty() && !shown.loading -> Message(stringResource(Res.string.library_empty)) {}
+            shown.view == LibraryView.People && shown.bucket == null ->
+              PeopleGrid(shown, onOpenPerson = { id, name -> onEvent(LibraryEvent.OpenPerson(id, name)) })
             shown.view != LibraryView.All && shown.bucket == null ->
               BucketGrid(shown.config, shown.buckets(uncategorized)) { onEvent(LibraryEvent.OpenBucket(it)) }
             else -> PhotoGrid(state, shown.gridPhotos(uncategorized), onEvent)
@@ -324,6 +327,7 @@ private fun ConnectedViewButtons(selected: LibraryView, onSelect: (LibraryView) 
     mapOf(
       LibraryView.All to Res.string.view_all,
       LibraryView.Albums to Res.string.view_albums,
+      LibraryView.People to Res.string.view_people,
       LibraryView.Categories to Res.string.view_categories,
       LibraryView.Events to Res.string.view_events,
     )
@@ -350,12 +354,14 @@ private fun ConnectedViewButtons(selected: LibraryView, onSelect: (LibraryView) 
 @Composable
 private fun SimilarChipAndBusy(state: LibraryUiState, onEvent: (LibraryEvent) -> Unit) {
   Row(verticalAlignment = Alignment.CenterVertically) {
-    FilterChip(
-      selected = state.hideSimilar,
-      onClick = { onEvent(LibraryEvent.ToggleHideSimilar) },
-      label = { Text(stringResource(Res.string.hide_similar)) },
-      leadingIcon = { Icon(painterResource(Res.drawable.ic_burst), null, Modifier.size(18.dp)) },
-    )
+    if (state.view != LibraryView.People) {
+      FilterChip(
+        selected = state.hideSimilar,
+        onClick = { onEvent(LibraryEvent.ToggleHideSimilar) },
+        label = { Text(stringResource(Res.string.hide_similar)) },
+        leadingIcon = { Icon(painterResource(Res.drawable.ic_burst), null, Modifier.size(18.dp)) },
+      )
+    }
     if (state.loading) LoadingIndicator(Modifier.padding(start = 12.dp).size(28.dp))
   }
 }

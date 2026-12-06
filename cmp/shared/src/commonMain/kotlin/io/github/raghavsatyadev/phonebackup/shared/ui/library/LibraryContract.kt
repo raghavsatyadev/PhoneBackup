@@ -1,12 +1,13 @@
 package io.github.raghavsatyadev.phonebackup.shared.ui.library
 
+import io.github.raghavsatyadev.phonebackup.shared.data.GalleryPerson
 import io.github.raghavsatyadev.phonebackup.shared.data.GalleryPhoto
 import io.github.raghavsatyadev.phonebackup.shared.data.ServerConfig
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 
-enum class LibraryView { All, Albums, Categories, Events }
+enum class LibraryView { All, Albums, People, Categories, Events }
 
 /** An album, category or event, shown as a cover tile. */
 data class Bucket(val name: String, val count: Int, val cover: GalleryPhoto)
@@ -19,6 +20,11 @@ data class LibraryUiState(
   val loading: Boolean = false,
   val error: String? = null,
   val photos: ImmutableList<GalleryPhoto> = persistentListOf(),
+  val people: ImmutableList<GalleryPerson> = persistentListOf(),
+  val facesScanned: Int = 0,
+  val facesTotal: Int = 0,
+  val facesScanning: Boolean = false,
+  val facesEnabled: Boolean = false,
   val view: LibraryView = LibraryView.All,
   val bucket: String? = null,
   val hideSimilar: Boolean = true,
@@ -56,7 +62,7 @@ fun GalleryPhoto.hasTag(tag: String): Boolean =
 /** Folder name the photo falls under in [view]; null when it doesn't belong to one. */
 fun GalleryPhoto.bucketKey(view: LibraryView, uncategorized: String): String? =
   when (view) {
-    LibraryView.All -> null
+    LibraryView.All, LibraryView.People -> null
     LibraryView.Albums -> album
     LibraryView.Categories -> category.ifBlank { uncategorized }
     // Same naming as the server's organize command: "<year>[ <event>]".

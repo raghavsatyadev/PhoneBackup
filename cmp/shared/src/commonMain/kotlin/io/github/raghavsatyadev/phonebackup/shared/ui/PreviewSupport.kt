@@ -9,6 +9,7 @@ import coil3.ColorImage
 import coil3.annotation.ExperimentalCoilApi
 import coil3.compose.AsyncImagePreviewHandler
 import coil3.compose.LocalAsyncImagePreviewHandler
+import io.github.raghavsatyadev.phonebackup.shared.data.GalleryPerson
 import io.github.raghavsatyadev.phonebackup.shared.data.GalleryPhoto
 import io.github.raghavsatyadev.phonebackup.shared.data.ServerConfig
 import io.github.raghavsatyadev.phonebackup.shared.model.DateSource
@@ -58,7 +59,18 @@ internal fun previewLibraryState(
   loading: Boolean = false,
   error: String? = null,
   empty: Boolean = false,
+  facesScanning: Boolean = false,
 ): LibraryUiState {
+  val people =
+    if (empty) {
+      emptyList()
+    } else {
+      listOf(
+        GalleryPerson(id = 1L, name = "Aarav", photos = 8, face = 101L),
+        GalleryPerson(id = 2L, name = "Meera", photos = 5, face = 102L),
+        GalleryPerson(id = 3L, name = "", photos = 3, face = 103L),
+      )
+    }
   val photos =
     if (empty) {
       emptyList()
@@ -79,12 +91,14 @@ internal fun previewLibraryState(
           event = "Goa",
         )
       listOf(videoClip) +
-        samplePhotos.map { item ->
-          if (item.photo.fileName == "receipt.jpg") {
-            item.photo.copy(text = "Kiran General Store\nTotal Rs. 480.00")
-          } else {
-            item.photo
-          }
+        samplePhotos.mapIndexed { idx, item ->
+          val base =
+            if (item.photo.fileName == "receipt.jpg") {
+              item.photo.copy(text = "Kiran General Store\nTotal Rs. 480.00")
+            } else {
+              item.photo
+            }
+          if (idx == 0) base.copy(people = listOf(1L, 2L)) else base
         }
     }
   return LibraryUiState(
@@ -92,6 +106,11 @@ internal fun previewLibraryState(
     loading = loading,
     error = error,
     photos = photos.toImmutableList(),
+    people = people.toImmutableList(),
+    facesScanned = if (facesScanning) 14 else photos.size,
+    facesTotal = if (facesScanning) 42 else photos.size,
+    facesScanning = facesScanning,
+    facesEnabled = true,
     view = view,
     bucket = bucket,
     hideSimilar = hideSimilar,

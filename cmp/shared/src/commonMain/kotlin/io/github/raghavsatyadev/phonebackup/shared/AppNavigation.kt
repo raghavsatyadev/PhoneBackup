@@ -16,6 +16,7 @@ import io.github.raghavsatyadev.phonebackup.shared.nav.ShareKey
 import io.github.raghavsatyadev.phonebackup.shared.nav.open
 import io.github.raghavsatyadev.phonebackup.shared.ui.library.LibraryRoute
 import io.github.raghavsatyadev.phonebackup.shared.ui.library.LibraryViewModel
+import io.github.raghavsatyadev.phonebackup.shared.ui.library.PersonRoute
 import io.github.raghavsatyadev.phonebackup.shared.ui.library.PhotoSetRoute
 import io.github.raghavsatyadev.phonebackup.shared.ui.library.hasTag
 import io.github.raghavsatyadev.phonebackup.shared.resources.Res
@@ -81,6 +82,17 @@ val navigationModule = module {
       title = key.tag,
       empty = stringResource(Res.string.tag_empty),
       filter = remember(key.tag) { { photo -> photo.hasTag(key.tag) } },
+      onBack = { nav.backStack.back() },
+      onOpenTag = { nav.backStack.open(TagKey(it)) },
+      onOpenPerson = { id, name -> nav.backStack.open(PersonKey(id, name)) },
+    )
+  }
+  navigation<PersonKey> { key ->
+    val nav = LocalAppNav.current
+    PersonRoute(
+      library = nav.library,
+      initialId = key.id,
+      initialName = key.name,
       onBack = { nav.backStack.back() },
       onOpenTag = { nav.backStack.open(TagKey(it)) },
       onOpenPerson = { id, name -> nav.backStack.open(PersonKey(id, name)) },

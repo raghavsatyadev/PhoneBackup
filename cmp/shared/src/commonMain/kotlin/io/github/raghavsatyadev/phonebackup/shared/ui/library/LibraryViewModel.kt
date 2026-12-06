@@ -61,6 +61,14 @@ class LibraryViewModel(
     }
   }
 
+  /** Renames (or merges) person [id] on the PC and reloads photos and people; returns the kept id. */
+  suspend fun renamePerson(id: Long, name: String): Long {
+    val config = _state.value.config
+    val kept = gallery.renamePerson(config, id, name)
+    load()
+    return kept
+  }
+
   private fun load() {
     val config = _state.value.config
     if (!config.isComplete) return
@@ -70,7 +78,18 @@ class LibraryViewModel(
         _state.update { it.copy(loading = true, error = null) }
         try {
           val photos = gallery.photos(config)
-          _state.update { it.copy(loading = false, photos = photos.toImmutableList()) }
+          val peopleResp = runCatching { gallery.people(config) }.getOrNull()
+          _state.update { s ->
+            s.copy(
+              loading = false,
+              photos = photos.toImmutableList(),
+              people = peopleResp?.people?.toImmutableList() ?: s.people,
+              facesScanned = peopleResp?.scanned ?: s.facesScanned,
+              facesTotal = peopleResp?.total ?: s.facesTotal,
+              facesScanning = peopleResp?.scanning ?: false,
+              facesEnabled = peopleResp?.enabled ?: s.facesEnabled,
+            )
+          }
         } catch (e: CancellationException) {
           throw e
         } catch (e: Exception) {

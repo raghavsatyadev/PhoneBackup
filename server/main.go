@@ -38,6 +38,7 @@ COMMANDS:
          [-upload-dir <folder>]    Where shared photos are saved (default: chosen in the PC app, else D:\PhoneBackup)
          [-vision-model <name>]    Ollama vision model that captions and tags uploads (off by default)
          [-vision-url <url>]       Ollama address (default: http://127.0.0.1:11434)
+         [-face-models <folder>]   Folder with onnxruntime + YuNet/SFace models (default: next to binary)
   resume <path-or-file>            Resume backup from phonebackup_status.json (CLI; also shown in the PC app)
                                    Example: phonebackup.exe resume D:\Backups\Phone
                                    Example: phonebackup.exe resume D:\Backups\Phone\phonebackup_status.json
@@ -45,6 +46,8 @@ COMMANDS:
   organize [-dir <folder>]         Sort tagged uploads into _Organized\<Category>\<Year Event>
            [-apply]                (dry run unless -apply; hard-links, never moves originals)
   group [-dir <folder>]            Find similar photos (bursts, retakes) and pick the best of each
+  faces [-dir <folder>]            Scan photos locally for faces and group them into people
+        [-models <folder>]
   devices                          List connected Android devices
   help                             Show this help message
 
@@ -74,6 +77,8 @@ func main() {
 		handleOrganize(os.Args[2:])
 	case "group":
 		handleGroup(os.Args[2:])
+	case "faces":
+		handleFaces(os.Args[2:])
 	case "resume":
 		if len(os.Args) < 3 {
 			fmt.Println("Error: please specify the destination directory or status file path.")
@@ -105,6 +110,7 @@ func handleServer(args []string) {
 	uploadDir := fs.String("upload-dir", DefaultUploadRoot(), "Folder where photos shared from the Android app are saved (the PC app can change it)")
 	visionModel := fs.String("vision-model", "", "Ollama vision model that captions and tags uploaded photos (empty = off)")
 	visionURL := fs.String("vision-url", DefaultVisionURL, "Ollama server address for -vision-model")
+	faceModels := fs.String("face-models", "", "Folder holding onnxruntime and YuNet/SFace ONNX models (empty = auto-detect)")
 	exitWithParent := fs.Bool("exit-with-parent", false, "Quit when standard input closes (used by the PC app, so the server never outlives it)")
 	_ = fs.Parse(args)
 	if *exitWithParent {
@@ -113,7 +119,7 @@ func handleServer(args []string) {
 
 	if *uploadPort > 0 {
 		root := NewRootDir(*uploadDir)
-		startPhotoUploads(*uploadPort, root, NewVisionWorker(root, *visionURL, *visionModel))
+		startPhotoUploads(*uploadPort, root, NewVisionWorker(root, *visionURL, *visionModel), NewFaceWorker(root, *faceModels))
 	}
 
 	// Auto-detect and register phonebackup_status.json if present in current directory

@@ -56,6 +56,7 @@ type UploadServer struct {
 	Root   *RootDir
 	Token  string
 	Vision *VisionWorker // nil when vision tagging is off
+	Faces  *FaceWorker   // nil when face models are absent
 	Groups *GroupIndex   // nil in tests; rebuilds similar-photo groups after uploads
 	Pairs  *PairBook     // nil turns pairing off
 }
@@ -98,8 +99,8 @@ func (u *UploadServer) Handler() http.Handler {
 }
 
 // StartUploadServer listens on all interfaces so phones on the LAN can reach it.
-func StartUploadServer(port int, root *RootDir, token string, vision *VisionWorker, pairBook *PairBook) {
-	u := &UploadServer{Root: root, Token: token, Vision: vision, Groups: NewGroupIndex(root), Pairs: pairBook}
+func StartUploadServer(port int, root *RootDir, token string, vision *VisionWorker, faces *FaceWorker, pairBook *PairBook) {
+	u := &UploadServer{Root: root, Token: token, Vision: vision, Faces: faces, Groups: NewGroupIndex(root), Pairs: pairBook}
 	go u.Groups.Rebuild()
 	srv := &http.Server{Addr: fmt.Sprintf(":%d", port), Handler: u.Handler(), ReadHeaderTimeout: 15 * time.Second}
 	go func() {
@@ -110,7 +111,7 @@ func StartUploadServer(port int, root *RootDir, token string, vision *VisionWork
 }
 
 // startPhotoUploads loads the token, starts the listener and prints what to type into the app.
-func startPhotoUploads(port int, root *RootDir, vision *VisionWorker) {
+func startPhotoUploads(port int, root *RootDir, vision *VisionWorker, faces *FaceWorker) {
 	token, tokenPath, err := LoadOrCreateUploadToken()
 	if err != nil {
 		fmt.Printf("⚠️  Photo uploads disabled: cannot create token: %v\n", err)
@@ -118,7 +119,7 @@ func startPhotoUploads(port int, root *RootDir, vision *VisionWorker) {
 	}
 	pairs = NewPairBook(token)
 	pairs.Notify = announcePair
-	StartUploadServer(port, root, token, vision, pairs)
+	StartUploadServer(port, root, token, vision, faces, pairs)
 	fmt.Println("📷 Photo uploads from the Android app:")
 	for _, ip := range lanIPv4s() {
 		fmt.Printf("     Server address: http://%s:%d\n", ip, port)
@@ -128,6 +129,10 @@ func startPhotoUploads(port int, root *RootDir, vision *VisionWorker) {
 	if vision != nil {
 		vision.Start()
 		fmt.Printf("     Vision tagging: %s at %s\n", vision.Client.Model, vision.Client.URL)
+	}
+	if faces != nil {
+		faces.Start()
+		fmt.Printf("     Face grouping:  local ONNX (%s)\n", faces.Models.dir)
 	}
 	if announceUploads(port) != nil {
 		host, _ := os.Hostname()
@@ -213,6 +218,7 @@ func (u *UploadServer) handleUpload(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		u.Vision.Enqueue(filepath.Join(root, res.Album), res.FileName)
+		u.Faces.Enqueue(root, res.Album, res.FileName)
 		u.Groups.Schedule()
 		writeUploadJSON(w, http.StatusOK, res)
 		return

@@ -4,6 +4,7 @@ import io.github.raghavsatyadev.phonebackup.shared.data.FolderInfo
 import io.github.raghavsatyadev.phonebackup.shared.data.GalleryPhoto
 import io.github.raghavsatyadev.phonebackup.shared.data.PairStatus
 import io.github.raghavsatyadev.phonebackup.shared.data.PairTicket
+import io.github.raghavsatyadev.phonebackup.shared.data.PeopleResponse
 import io.github.raghavsatyadev.phonebackup.shared.data.PingResponse
 import io.github.raghavsatyadev.phonebackup.shared.data.UploadResponse
 import io.github.raghavsatyadev.phonebackup.shared.resources.Res
@@ -60,6 +61,7 @@ class SampleServer {
       "/api/upload/albums" -> ok(SampleAlbums.serializer(), SampleAlbums(albums()))
       "/api/upload" -> upload(request)
       "/api/gallery/photos" -> ok(SampleGallery.serializer(), SampleGallery(photos()))
+      "/api/gallery/people" -> ok(PeopleResponse.serializer(), PeopleResponse())
       "/api/gallery/thumb", "/api/gallery/file" -> image(request.url.parameters["id"].orEmpty())
       else -> error(HttpStatusCode.NotFound, "not found")
     }

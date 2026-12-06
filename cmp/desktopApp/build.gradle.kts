@@ -46,6 +46,13 @@ val copyServer by
       include(serverBinary)
       into("$serverOsFolder/server")
     }
+    val modelsDir = serverDir.resolve("models")
+    if (modelsDir.isDirectory) {
+      from(modelsDir) {
+        include("*.onnx", "*.dll", "*.so", "*.dylib")
+        into("$serverOsFolder/server/models")
+      }
+    }
     into(serverResources)
   }
 

@@ -34,6 +34,7 @@ type GalleryPhoto struct {
 	GroupID    string    `json:"groupId"`   // "" when the photo has no similar shots
 	GroupSize  int       `json:"groupSize"` // 1 when alone
 	IsBest     bool      `json:"isBest"`    // true for the photo to show for its group (and for single photos)
+	People     []int64   `json:"people"`    // person ids found in this photo
 }
 
 type galleryResponse struct {
@@ -44,6 +45,7 @@ func (u *UploadServer) registerGallery(mux *http.ServeMux) {
 	mux.HandleFunc("/api/gallery/photos", u.auth(u.handleGalleryPhotos))
 	mux.HandleFunc("/api/gallery/thumb", u.auth(u.handleGalleryThumb))
 	mux.HandleFunc("/api/gallery/file", u.auth(u.handleGalleryFile))
+	u.registerFaces(mux)
 }
 
 // galleryPhotos lists the library newest first, with grouping from library.db.
@@ -60,13 +62,17 @@ func galleryPhotos(root string) []GalleryPhoto {
 		}
 	}
 	lib := scanLibrary(root)
+	byPhoto := map[string][]int64{}
+	if db, err := faceDB(root); err == nil {
+		byPhoto = photoPeople(db)
+	}
 	out := make([]GalleryPhoto, 0, len(lib))
 	for _, p := range lib {
 		gp := GalleryPhoto{
 			ID: p.ID(), Album: p.Album, FileName: p.File, TakenAt: p.TakenAt(), UploadedAt: p.Meta.UploadedAt,
 			Size: p.Size, IsVideo: p.IsVideo(), Tags: nonNil(p.Meta.Tags), AITags: nonNil(p.Vision.Tags),
 			Caption: p.Vision.Caption, Text: p.Vision.Text, Category: p.Vision.Category, Event: p.Vision.Event,
-			GroupSize: 1, IsBest: true,
+			GroupSize: 1, IsBest: true, People: nonNilInt64(byPhoto[p.ID()]),
 		}
 		if g, ok := inGroup[p.ID()]; ok {
 			gp.GroupID, gp.GroupSize, gp.IsBest = g.id, g.size, g.best
@@ -80,6 +86,13 @@ func galleryPhotos(root string) []GalleryPhoto {
 func nonNil(s []string) []string {
 	if s == nil {
 		return []string{}
+	}
+	return s
+}
+
+func nonNilInt64(s []int64) []int64 {
+	if s == nil {
+		return []int64{}
 	}
 	return s
 }
