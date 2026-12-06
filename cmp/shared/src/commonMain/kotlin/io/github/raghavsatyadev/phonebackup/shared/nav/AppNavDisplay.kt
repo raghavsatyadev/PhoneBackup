@@ -43,7 +43,7 @@ fun AppNavDisplay(nav: AppNav) {
           NavEntry(key, entry.contentKey, entry.metadata + NavTransitions.TabMetadata) { entry.Content() }
         } else if (key is ServerEditKey && key.localId != null) {
           // Opened from a saved-PC card: the screen grows out of it (see sharedContainer).
-          NavEntry(key, entry.contentKey, entry.metadata + growsFromCard) { entry.Content() }
+          NavEntry<NavKey>(key, entry.contentKey, entry.metadata + growsFromCard) { entry.Content() }
         } else {
           entry
         }
