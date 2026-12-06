@@ -16,6 +16,7 @@ versionName = "1.1.1"
 agp = "9.6.0-alpha07"
 kotlin = "2.5.0-RC2"
 hotswan = "2.4.0"
+baselineprofile = "1.6.0-alpha02"
 
 # Libraries
 activity = "1.14.0-alpha03"
@@ -36,6 +37,11 @@ navigation3-mp = "1.2.0"
 navigationevent-mp = "1.1.0"
 serialization = "1.13.0"
 telephoto = "0.19.0"
+benchmark-macro = "1.6.0-alpha02"
+profileinstaller = "1.4.1"
+uiautomator = "2.4.1"
+androidx-test-core = "1.8.0-alpha04"
+androidx-junit = "1.4.0-alpha04"
 
 [libraries]
 jna-platform = { module = "net.java.dev.jna:jna-platform", version.ref = "jna" }
@@ -80,10 +86,18 @@ koin-compose = { module = "io.insert-koin:koin-compose", version.ref = "koin" }
 koin-compose-viewmodel = { module = "io.insert-koin:koin-compose-viewmodel", version.ref = "koin" }
 koin-compose-navigation3 = { module = "io.insert-koin:koin-compose-navigation3", version.ref = "koin" }
 
+androidx-profileinstaller = { module = "androidx.profileinstaller:profileinstaller", version.ref = "profileinstaller" }
+androidx-benchmark-macro-junit4 = { module = "androidx.benchmark:benchmark-macro-junit4", version.ref = "benchmark-macro" }
+androidx-uiautomator = { module = "androidx.test.uiautomator:uiautomator", version.ref = "uiautomator" }
+androidx-test-core = { module = "androidx.test:core", version.ref = "androidx-test-core" }
+androidx-junit = { module = "androidx.test.ext:junit", version.ref = "androidx-junit" }
+
 kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotlin" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
+android-test = { id = "com.android.test", version.ref = "agp" }
+baselineprofile = { id = "androidx.baselineprofile", version.ref = "baselineprofile" }
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 kotlin-multiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }
 kotlin-multiplatform-library = { id = "com.android.kotlin.multiplatform.library", version.ref = "agp" }

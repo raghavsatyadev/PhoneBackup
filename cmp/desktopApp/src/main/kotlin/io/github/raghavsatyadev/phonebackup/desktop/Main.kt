@@ -130,6 +130,7 @@ fun main() {
         icon = icon,
         state = rememberWindowState(width = 1280.dp, height = 840.dp),
       ) {
+        LaunchedEffect(Unit) { StartupLog.firstContentComposed() }
         LaunchedEffect(shown) {
           if (shown) {
             window.isMinimized = false

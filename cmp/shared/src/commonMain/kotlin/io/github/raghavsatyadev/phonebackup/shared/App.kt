@@ -74,7 +74,12 @@ import org.jetbrains.compose.resources.stringResource
 
 /** The Android app: Share and Library tabs, plus the PC list. */
 @Composable
-fun App(onPickPhotos: () -> Unit, onDarkChange: (Boolean) -> Unit = {}) {
+fun App(
+  onPickPhotos: () -> Unit,
+  onDarkChange: (Boolean) -> Unit = {},
+  /** Called once the first screen is composed; Android reports the app as fully drawn here. */
+  onFirstContent: () -> Unit = {},
+) {
   SavedTheme(onDarkChange) {
     AppImageLoader()
     // Created here, not per entry, so switching tabs keeps the form and the loaded library.
@@ -96,6 +101,7 @@ fun App(onPickPhotos: () -> Unit, onDarkChange: (Boolean) -> Unit = {}) {
       onExitSample = sample::exit,
     ) {
       AppNavDisplay(AppNav(backStack, library, share, onPickPhotos))
+      LaunchedEffect(Unit) { onFirstContent() }
     }
   }
 }

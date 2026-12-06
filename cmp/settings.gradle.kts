@@ -22,4 +22,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "PhoneBackupShare"
 
-include(":shared", ":androidApp", ":desktopApp")
+include(":shared", ":androidApp", ":desktopApp", ":baselineprofile")

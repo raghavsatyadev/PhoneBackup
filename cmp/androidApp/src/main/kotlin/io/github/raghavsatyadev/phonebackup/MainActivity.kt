@@ -9,10 +9,15 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import android.graphics.Color
+import androidx.activity.compose.ReportDrawnWhen
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts.OpenMultipleDocuments
 import androidx.activity.result.contract.ActivityResultContracts.RequestPermission
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import androidx.core.content.IntentCompat
@@ -46,7 +51,11 @@ class MainActivity : ComponentActivity() {
     val fromHistory = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
     if (savedInstanceState == null && !fromHistory) handleShare(intent)
     setContent {
+      // Tells the system when the first screen is up, so cold-start time to full display is measured.
+      var firstContentLoaded by remember { mutableStateOf(false) }
+      ReportDrawnWhen { firstContentLoaded }
       App(
+        onFirstContent = { firstContentLoaded = true },
         onPickPhotos = { picker.launch(arrayOf("image/*")) },
         // Status and navigation bar icons follow the app's own light/dark choice.
         onDarkChange = { dark ->

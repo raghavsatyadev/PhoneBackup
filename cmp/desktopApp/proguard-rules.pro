@@ -1,4 +1,4 @@
-# Desktop release: ProGuard shrinks only (no obfuscation or optimization, see build.gradle.kts), on
+# Desktop release: ProGuard shrinks and optimizes (no obfuscation, see build.gradle.kts), on
 # top of Compose's default rules. Unlike R8 on Android it does not read the libraries' own rules,
 # so libraries that load classes by name, through ServiceLoader or from native code are kept whole.
 
@@ -13,6 +13,13 @@
 
 # --- Shrinking drops interfaces that default methods call through (VerifyError in JobSupport). ---
 -keep class kotlinx.coroutines.** { *; }
+-keep class kotlinx.datetime.** { *; }
+-keep class kotlinx.collections.immutable.** { *; }
+
+# --- Optimization must not touch what finds ViewModels and navigation entries by reflection. ---
+-keep class androidx.lifecycle.** { *; }
+-keep class androidx.navigation3.** { *; }
+-keep class androidx.navigationevent.** { *; }
 
 # --- Loaded by name or through ServiceLoader. ---
 -keep class io.ktor.** { *; }
@@ -42,3 +49,5 @@
 -dontwarn org.graalvm.**
 -dontwarn com.oracle.svm.**
 -dontwarn com.sun.jna.**
+-dontwarn java.lang.management.**
+-dontwarn java.lang.invoke.**
