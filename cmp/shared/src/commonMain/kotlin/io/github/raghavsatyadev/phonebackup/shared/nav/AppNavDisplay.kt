@@ -1,10 +1,14 @@
-@file:OptIn(KoinExperimentalAPI::class)
+@file:OptIn(KoinExperimentalAPI::class, ExperimentalSharedTransitionApi::class)
 
 package io.github.raghavsatyadev.phonebackup.shared.nav
 
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
@@ -19,6 +23,9 @@ import io.github.raghavsatyadev.phonebackup.shared.AppNav
 import io.github.raghavsatyadev.phonebackup.shared.LocalAppNav
 import org.koin.compose.navigation3.koinEntryProvider
 import org.koin.core.annotation.KoinExperimentalAPI
+
+/** SharedTransitionScope for container transforms across NavDisplay entries (null in previews). */
+val LocalSharedTransitionScope = staticCompositionLocalOf<SharedTransitionScope?> { null }
 
 /**
  * The one NavDisplay both apps use, showing the screens declared in navigationModule. Screens opened
@@ -39,31 +46,33 @@ fun AppNavDisplay(nav: AppNav) {
         }
       }
     }
-  CompositionLocalProvider(LocalAppNav provides nav) {
-    val onBack: () -> Unit = { if (backStack.size > 1) backStack.removeAt(backStack.lastIndex) }
-    val decoratedEntries =
-      rememberDecoratedNavEntries(
-        backStack = backStack,
-        entryDecorators =
-          listOf(rememberSaveableStateHolderNavEntryDecorator(), rememberViewModelStoreNavEntryDecorator()),
-        entryProvider = entries,
+  SharedTransitionLayout {
+    CompositionLocalProvider(LocalAppNav provides nav, LocalSharedTransitionScope provides this) {
+      val onBack: () -> Unit = { if (backStack.size > 1) backStack.removeAt(backStack.lastIndex) }
+      val decoratedEntries =
+        rememberDecoratedNavEntries(
+          backStack = backStack,
+          entryDecorators =
+            listOf(rememberSaveableStateHolderNavEntryDecorator(), rememberViewModelStoreNavEntryDecorator()),
+          entryProvider = entries,
+        )
+      val sceneState =
+        rememberSceneState(
+          entries = decoratedEntries,
+          sceneStrategies = listOf(SinglePaneSceneStrategy()),
+          onBack = onBack,
+        )
+      val backEventState = rememberNavigationEventState(sceneState)
+      NavigationBackHandler(sceneState, backEventState, onBackCompleted = onBack)
+      // One state object for every back (edge swipe, back key, in-app button):
+      // swapping it mid-gesture stops the screen following the finger.
+      NavDisplay(
+        sceneState = sceneState,
+        navigationEventState = backEventState,
+        transitionSpec = NavTransitions.push(),
+        popTransitionSpec = NavTransitions.pop(),
+        predictivePopTransitionSpec = NavTransitions.predictivePop(),
       )
-    val sceneState =
-      rememberSceneState(
-        entries = decoratedEntries,
-        sceneStrategies = listOf(SinglePaneSceneStrategy()),
-        onBack = onBack,
-      )
-    val backEventState = rememberNavigationEventState(sceneState)
-    NavigationBackHandler(sceneState, backEventState, onBackCompleted = onBack)
-    // One state object for every back (edge swipe, back key, in-app button):
-    // swapping it mid-gesture stops the screen following the finger.
-    NavDisplay(
-      sceneState = sceneState,
-      navigationEventState = backEventState,
-      transitionSpec = NavTransitions.push(),
-      popTransitionSpec = NavTransitions.pop(),
-      predictivePopTransitionSpec = NavTransitions.predictivePop(),
-    )
+    }
   }
 }

@@ -1,5 +1,6 @@
 package io.github.raghavsatyadev.phonebackup.desktop
 
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -22,6 +23,7 @@ import io.github.raghavsatyadev.phonebackup.desktop.system.TrayFlyoutAnchor
 import io.github.raghavsatyadev.phonebackup.desktop.system.TrayFlyoutWindow
 import io.github.raghavsatyadev.phonebackup.desktop.system.TrayIcon
 import io.github.raghavsatyadev.phonebackup.desktop.system.enableWindowsDarkAppMode
+import io.github.raghavsatyadev.phonebackup.desktop.ui.AppWindowFrame
 import io.github.raghavsatyadev.phonebackup.shared.ViewerApp
 import io.github.raghavsatyadev.phonebackup.shared.appModule
 import io.github.raghavsatyadev.phonebackup.shared.backup.backupModule
@@ -137,8 +139,12 @@ fun main() {
             window.requestFocus()
           }
         }
-        ViewerApp()
-        AppTheme { PairingDialog(pairing) }
+        val themeMode by settings.themeMode.collectAsState()
+        val dark = themeMode.isDark(isSystemInDarkTheme())
+        AppWindowFrame(title = "PhoneBackup", icon = icon, dark = dark) {
+          ViewerApp()
+          AppTheme(dark = dark) { PairingDialog(pairing) }
+        }
       }
     }
   } finally {

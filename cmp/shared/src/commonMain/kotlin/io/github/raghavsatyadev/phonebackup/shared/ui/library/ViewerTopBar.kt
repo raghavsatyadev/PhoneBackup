@@ -54,6 +54,7 @@ import io.github.raghavsatyadev.phonebackup.shared.resources.ic_more_vert
 import io.github.raghavsatyadev.phonebackup.shared.resources.ic_zoom_in
 import io.github.raghavsatyadev.phonebackup.shared.resources.ic_zoom_out
 import io.github.raghavsatyadev.phonebackup.shared.resources.photo_action_failed
+import io.github.raghavsatyadev.phonebackup.shared.ui.IconTooltip
 import io.github.raghavsatyadev.phonebackup.shared.ui.PreviewTheme
 import io.ktor.client.HttpClient
 import kotlinx.coroutines.CancellationException
@@ -160,8 +161,11 @@ private val PreviewControls = ViewerControls(back = {}, go = {}, zoom = {}, togg
 
 @Composable
 internal fun BarButton(icon: DrawableResource, label: StringResource, enabled: Boolean = true, onClick: () -> Unit) {
-  IconButton(onClick = onClick, enabled = enabled, shapes = IconButtonDefaults.shapes()) {
-    Icon(painterResource(icon), stringResource(label))
+  val text = stringResource(label)
+  IconTooltip(text) {
+    IconButton(onClick = onClick, enabled = enabled, shapes = IconButtonDefaults.shapes()) {
+      Icon(painterResource(icon), text)
+    }
   }
 }
 

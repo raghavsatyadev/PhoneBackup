@@ -54,6 +54,7 @@ import io.github.raghavsatyadev.phonebackup.shared.resources.action_back
 import io.github.raghavsatyadev.phonebackup.shared.resources.ic_arrow_back
 import io.github.raghavsatyadev.phonebackup.shared.resources.photo_count
 import io.github.raghavsatyadev.phonebackup.shared.resources.tag_empty
+import io.github.raghavsatyadev.phonebackup.shared.ui.IconTooltip
 import io.github.raghavsatyadev.phonebackup.shared.ui.PreviewTheme
 import io.github.raghavsatyadev.phonebackup.shared.ui.previewLibraryState
 import kotlinx.collections.immutable.toImmutableList
@@ -168,8 +169,11 @@ fun PhotoSetContent(
           }
         },
         navigationIcon = {
-          IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
-            Icon(painterResource(Res.drawable.ic_arrow_back), stringResource(Res.string.action_back))
+          val backLabel = stringResource(Res.string.action_back)
+          IconTooltip(backLabel) {
+            IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
+              Icon(painterResource(Res.drawable.ic_arrow_back), backLabel)
+            }
           }
         },
         actions = actions,

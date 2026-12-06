@@ -113,6 +113,7 @@ val navigationModule = module {
     SettingsRoute(
       koinViewModel<SettingsViewModel> { parametersOf(key.localId) },
       isNew = key.localId == null,
+      localId = key.localId,
       onBack = { backStack.back() },
       onPair = { address, name -> backStack.open(PairKey(address, name)) },
       extra = {

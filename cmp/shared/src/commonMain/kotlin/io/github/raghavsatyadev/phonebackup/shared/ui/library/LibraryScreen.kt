@@ -86,6 +86,7 @@ import io.github.raghavsatyadev.phonebackup.shared.resources.view_all
 import io.github.raghavsatyadev.phonebackup.shared.resources.view_categories
 import io.github.raghavsatyadev.phonebackup.shared.resources.view_events
 import io.github.raghavsatyadev.phonebackup.shared.resources.view_people
+import io.github.raghavsatyadev.phonebackup.shared.ui.IconTooltip
 import io.github.raghavsatyadev.phonebackup.shared.ui.PreviewTheme
 import io.github.raghavsatyadev.phonebackup.shared.ui.previewLibraryState
 import org.jetbrains.compose.resources.painterResource
@@ -251,17 +252,26 @@ private fun LibraryScaffold(
         },
         navigationIcon = {
           if (state.bucket != null) {
-            IconButton(onClick = { onEvent(LibraryEvent.Back) }, shapes = IconButtonDefaults.shapes()) {
-              Icon(painterResource(Res.drawable.ic_arrow_back), stringResource(Res.string.action_back))
+            val backLabel = stringResource(Res.string.action_back)
+            IconTooltip(backLabel) {
+              IconButton(onClick = { onEvent(LibraryEvent.Back) }, shapes = IconButtonDefaults.shapes()) {
+                Icon(painterResource(Res.drawable.ic_arrow_back), backLabel)
+              }
             }
           }
         },
         actions = {
-          IconButton(onClick = { onEvent(LibraryEvent.Refresh) }, shapes = IconButtonDefaults.shapes()) {
-            Icon(painterResource(Res.drawable.ic_refresh), stringResource(Res.string.action_refresh))
+          val refreshLabel = stringResource(Res.string.action_refresh)
+          IconTooltip(refreshLabel) {
+            IconButton(onClick = { onEvent(LibraryEvent.Refresh) }, shapes = IconButtonDefaults.shapes()) {
+              Icon(painterResource(Res.drawable.ic_refresh), refreshLabel)
+            }
           }
-          IconButton(onClick = onOpenSettings, shapes = IconButtonDefaults.shapes()) {
-            Icon(painterResource(Res.drawable.ic_settings), stringResource(Res.string.action_settings))
+          val settingsLabel = stringResource(Res.string.action_settings)
+          IconTooltip(settingsLabel) {
+            IconButton(onClick = onOpenSettings, shapes = IconButtonDefaults.shapes()) {
+              Icon(painterResource(Res.drawable.ic_settings), settingsLabel)
+            }
           }
         },
       )

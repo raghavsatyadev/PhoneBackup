@@ -72,6 +72,7 @@ import io.github.raghavsatyadev.phonebackup.shared.resources.rename_failed
 import io.github.raghavsatyadev.phonebackup.shared.resources.rename_person_hint
 import io.github.raghavsatyadev.phonebackup.shared.resources.rename_person_label
 import io.github.raghavsatyadev.phonebackup.shared.resources.rename_person_title
+import io.github.raghavsatyadev.phonebackup.shared.ui.IconTooltip
 import io.github.raghavsatyadev.phonebackup.shared.ui.PreviewTheme
 import io.github.raghavsatyadev.phonebackup.shared.ui.previewLibraryState
 import kotlinx.coroutines.CancellationException
@@ -316,14 +317,17 @@ fun PersonRoute(
     onOpenTag = onOpenTag,
     onOpenPerson = onOpenPerson,
     actions = {
-      IconButton(
-        onClick = {
-          renameError = null
-          renaming = true
-        },
-        shapes = IconButtonDefaults.shapes(),
-      ) {
-        Icon(painterResource(Res.drawable.ic_edit), stringResource(Res.string.action_rename))
+      val renameLabel = stringResource(Res.string.action_rename)
+      IconTooltip(renameLabel) {
+        IconButton(
+          onClick = {
+            renameError = null
+            renaming = true
+          },
+          shapes = IconButtonDefaults.shapes(),
+        ) {
+          Icon(painterResource(Res.drawable.ic_edit), renameLabel)
+        }
       }
     },
   )

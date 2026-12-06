@@ -1,8 +1,9 @@
-@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class, ExperimentalSharedTransitionApi::class)
 
 package io.github.raghavsatyadev.phonebackup.shared.ui.settings
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -48,6 +49,9 @@ import androidx.compose.ui.tooling.preview.AndroidUiModes
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation3.ui.LocalNavAnimatedContentScope
+import io.github.raghavsatyadev.phonebackup.shared.nav.LocalSharedTransitionScope
+import io.github.raghavsatyadev.phonebackup.shared.ui.IconTooltip
 import io.github.raghavsatyadev.phonebackup.shared.ui.PreviewTheme
 import io.github.raghavsatyadev.phonebackup.shared.resources.Res
 import io.github.raghavsatyadev.phonebackup.shared.resources.action_add_by_address
@@ -83,12 +87,14 @@ fun SettingsRoute(
   isNew: Boolean,
   onBack: () -> Unit,
   onPair: (address: String, name: String) -> Unit,
+  localId: String? = null,
   extra: @Composable () -> Unit = {},
 ) {
   val state by viewModel.state.collectAsStateWithLifecycle()
   SettingsContent(
     state = state,
     isNew = isNew,
+    localId = localId,
     onEvent = viewModel::onEvent,
     onBack = onBack,
     onPair = {
@@ -108,17 +114,34 @@ fun SettingsContent(
   onBack: () -> Unit,
   onPair: () -> Unit,
   modifier: Modifier = Modifier,
+  localId: String? = null,
   /** More settings under the form (the desktop app's photo folder). */
   extra: @Composable () -> Unit = {},
 ) {
+  val sharedScope = LocalSharedTransitionScope.current
+  val sharedMod =
+    if (!isNew && localId != null && sharedScope != null) {
+      val animScope = LocalNavAnimatedContentScope.current
+      with(sharedScope) {
+        Modifier.sharedBounds(
+          sharedContentState = rememberSharedContentState(key = "server-card-$localId"),
+          animatedVisibilityScope = animScope,
+        )
+      }
+    } else {
+      Modifier
+    }
   Scaffold(
-    modifier = modifier.imePadding(),
+    modifier = modifier.then(sharedMod).imePadding(),
     topBar = {
       TopAppBar(
         title = { Text(stringResource(if (isNew) Res.string.action_add_by_address else Res.string.settings_title)) },
         navigationIcon = {
-          IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
-            Icon(painterResource(Res.drawable.ic_arrow_back), stringResource(Res.string.action_back))
+          val backLabel = stringResource(Res.string.action_back)
+          IconTooltip(backLabel) {
+            IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
+              Icon(painterResource(Res.drawable.ic_arrow_back), backLabel)
+            }
           }
         },
       )

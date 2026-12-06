@@ -1,7 +1,8 @@
-@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class, ExperimentalSharedTransitionApi::class)
 
 package io.github.raghavsatyadev.phonebackup.shared.ui.servers
 
+import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -37,7 +38,9 @@ import androidx.compose.ui.tooling.preview.AndroidUiModes
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation3.ui.LocalNavAnimatedContentScope
 import io.github.raghavsatyadev.phonebackup.shared.data.FoundServer
+import io.github.raghavsatyadev.phonebackup.shared.nav.LocalSharedTransitionScope
 import io.github.raghavsatyadev.phonebackup.shared.resources.Res
 import io.github.raghavsatyadev.phonebackup.shared.resources.action_add_by_address
 import io.github.raghavsatyadev.phonebackup.shared.resources.action_back
@@ -60,6 +63,7 @@ import io.github.raghavsatyadev.phonebackup.shared.resources.servers_searching
 import io.github.raghavsatyadev.phonebackup.shared.resources.servers_title
 import io.github.raghavsatyadev.phonebackup.shared.sample.SampleMode
 import io.github.raghavsatyadev.phonebackup.shared.sample.SampleModeEntryContent
+import io.github.raghavsatyadev.phonebackup.shared.ui.IconTooltip
 import io.github.raghavsatyadev.phonebackup.shared.ui.PreviewTheme
 import io.github.raghavsatyadev.phonebackup.shared.ui.theme.DelayedLoadingIndicator
 import kotlinx.collections.immutable.persistentListOf
@@ -114,8 +118,11 @@ fun ServersContent(
       TopAppBar(
         title = { Text(stringResource(Res.string.servers_title)) },
         navigationIcon = {
-          IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
-            Icon(painterResource(Res.drawable.ic_arrow_back), stringResource(Res.string.action_back))
+          val backLabel = stringResource(Res.string.action_back)
+          IconTooltip(backLabel) {
+            IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
+              Icon(painterResource(Res.drawable.ic_arrow_back), backLabel)
+            }
           }
         },
       )
@@ -298,10 +305,23 @@ private fun FoundCard(row: FoundRow, onPair: () -> Unit) {
 @Composable
 private fun SavedCard(row: SavedRow, onSelect: () -> Unit, onEdit: () -> Unit, onRemove: () -> Unit, onPair: () -> Unit) {
   val c = MaterialTheme.colorScheme
+  val sharedScope = LocalSharedTransitionScope.current
+  val sharedMod =
+    if (sharedScope != null) {
+      val animScope = LocalNavAnimatedContentScope.current
+      with(sharedScope) {
+        Modifier.sharedBounds(
+          sharedContentState = rememberSharedContentState(key = "server-card-${row.localId}"),
+          animatedVisibilityScope = animScope,
+        )
+      }
+    } else {
+      Modifier
+    }
   Card(
     shape = MaterialTheme.shapes.large,
     colors = CardDefaults.cardColors(containerColor = if (row.active) c.secondaryContainer else c.surfaceContainer),
-    modifier = Modifier.fillMaxWidth(),
+    modifier = Modifier.fillMaxWidth().then(sharedMod),
   ) {
     ListItem(
       modifier = Modifier.selectable(selected = row.active, enabled = row.paired, role = Role.RadioButton, onClick = onSelect),
@@ -323,11 +343,17 @@ private fun SavedCard(row: SavedRow, onSelect: () -> Unit, onEdit: () -> Unit, o
               Text(stringResource(Res.string.action_pair))
             }
           }
-          IconButton(onClick = onEdit, shapes = IconButtonDefaults.shapes()) {
-            Icon(painterResource(Res.drawable.ic_edit), stringResource(Res.string.action_edit))
+          val editLabel = stringResource(Res.string.action_edit)
+          IconTooltip(editLabel) {
+            IconButton(onClick = onEdit, shapes = IconButtonDefaults.shapes()) {
+              Icon(painterResource(Res.drawable.ic_edit), editLabel)
+            }
           }
-          IconButton(onClick = onRemove, shapes = IconButtonDefaults.shapes()) {
-            Icon(painterResource(Res.drawable.ic_delete), stringResource(Res.string.action_remove))
+          val removeLabel = stringResource(Res.string.action_remove)
+          IconTooltip(removeLabel) {
+            IconButton(onClick = onRemove, shapes = IconButtonDefaults.shapes()) {
+              Icon(painterResource(Res.drawable.ic_delete), removeLabel)
+            }
           }
         }
       },
