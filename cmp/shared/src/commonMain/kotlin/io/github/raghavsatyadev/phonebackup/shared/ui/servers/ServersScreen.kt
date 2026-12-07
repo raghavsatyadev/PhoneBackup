@@ -39,6 +39,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.raghavsatyadev.phonebackup.shared.data.FoundServer
+import io.github.raghavsatyadev.phonebackup.shared.nav.NEW_SERVER_CONTAINER_KEY
 import io.github.raghavsatyadev.phonebackup.shared.nav.serverContainerKey
 import io.github.raghavsatyadev.phonebackup.shared.nav.sharedContainer
 import io.github.raghavsatyadev.phonebackup.shared.resources.Res
@@ -130,6 +131,7 @@ fun ServersContent(
     },
     floatingActionButton = {
       ExtendedFloatingActionButton(
+        modifier = Modifier.sharedContainer(NEW_SERVER_CONTAINER_KEY),
         onClick = onAdd,
         icon = { Icon(painterResource(Res.drawable.ic_add), null) },
         text = { Text(stringResource(Res.string.action_add_by_address)) },

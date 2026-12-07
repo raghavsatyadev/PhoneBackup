@@ -49,6 +49,7 @@ import androidx.compose.ui.tooling.preview.AndroidUiModes
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.raghavsatyadev.phonebackup.shared.nav.NEW_SERVER_CONTAINER_KEY
 import io.github.raghavsatyadev.phonebackup.shared.nav.serverContainerKey
 import io.github.raghavsatyadev.phonebackup.shared.nav.sharedContainer
 import io.github.raghavsatyadev.phonebackup.shared.ui.IconTooltip
@@ -118,9 +119,8 @@ fun SettingsContent(
   /** More settings under the form (the desktop app's photo folder). */
   extra: @Composable () -> Unit = {},
 ) {
-  val sharedMod =
-    if (!isNew && localId != null) Modifier.sharedContainer(serverContainerKey(localId), fullScreen = true)
-    else Modifier
+  val containerKey = if (isNew) NEW_SERVER_CONTAINER_KEY else localId?.let(::serverContainerKey)
+  val sharedMod = if (containerKey != null) Modifier.sharedContainer(containerKey, fullScreen = true) else Modifier
   Scaffold(
     modifier = modifier.then(sharedMod).imePadding(),
     topBar = {

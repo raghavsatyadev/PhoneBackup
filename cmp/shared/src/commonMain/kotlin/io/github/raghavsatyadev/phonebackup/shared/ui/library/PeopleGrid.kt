@@ -63,6 +63,8 @@ import coil3.compose.AsyncImage
 import io.github.raghavsatyadev.phonebackup.shared.data.GalleryClient
 import io.github.raghavsatyadev.phonebackup.shared.data.GalleryPerson
 import io.github.raghavsatyadev.phonebackup.shared.data.ServerConfig
+import io.github.raghavsatyadev.phonebackup.shared.nav.personContainerKey
+import io.github.raghavsatyadev.phonebackup.shared.nav.sharedContainer
 import io.github.raghavsatyadev.phonebackup.shared.resources.Res
 import io.github.raghavsatyadev.phonebackup.shared.resources.action_cancel
 import io.github.raghavsatyadev.phonebackup.shared.resources.action_rename
@@ -241,7 +243,7 @@ private fun PersonCard(config: ServerConfig, person: GalleryPerson, scanning: Bo
     color = containerColor,
     tonalElevation = 0.dp,
     shadowElevation = 0.dp,
-    modifier = Modifier.hoverable(interactionSource),
+    modifier = Modifier.sharedContainer(personContainerKey(person.id)).hoverable(interactionSource),
   ) {
     Column(
       Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 14.dp),

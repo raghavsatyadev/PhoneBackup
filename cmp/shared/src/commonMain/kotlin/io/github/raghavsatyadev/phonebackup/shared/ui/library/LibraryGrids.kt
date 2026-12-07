@@ -2,6 +2,7 @@
 
 package io.github.raghavsatyadev.phonebackup.shared.ui.library
 
+import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -41,6 +42,8 @@ import coil3.compose.AsyncImage
 import io.github.raghavsatyadev.phonebackup.shared.data.GalleryClient
 import io.github.raghavsatyadev.phonebackup.shared.data.GalleryPhoto
 import io.github.raghavsatyadev.phonebackup.shared.data.ServerConfig
+import io.github.raghavsatyadev.phonebackup.shared.nav.bucketContainerKey
+import io.github.raghavsatyadev.phonebackup.shared.nav.sharedContainer
 import io.github.raghavsatyadev.phonebackup.shared.resources.Res
 import io.github.raghavsatyadev.phonebackup.shared.resources.bucket_count
 import io.github.raghavsatyadev.phonebackup.shared.resources.ic_burst
@@ -53,7 +56,12 @@ import org.jetbrains.compose.resources.stringResource
 private val PhotoTileShape = RoundedCornerShape(12.dp)
 
 @Composable
-internal fun BucketGrid(config: ServerConfig, buckets: List<Bucket>, onOpen: (String) -> Unit) {
+internal fun BucketGrid(
+  config: ServerConfig,
+  buckets: List<Bucket>,
+  visibility: AnimatedVisibilityScope,
+  onOpen: (String) -> Unit,
+) {
   LazyVerticalGrid(
     columns = GridCells.Adaptive(minSize = 168.dp),
     contentPadding = PaddingValues(16.dp),
@@ -78,7 +86,7 @@ internal fun BucketGrid(config: ServerConfig, buckets: List<Bucket>, onOpen: (St
         color = containerColor,
         tonalElevation = 0.dp,
         shadowElevation = 0.dp,
-        modifier = Modifier.hoverable(interactionSource),
+        modifier = Modifier.sharedContainer(bucketContainerKey(b.name), visibility).hoverable(interactionSource),
       ) {
         Column {
           Thumb(
@@ -124,7 +132,7 @@ internal fun PhotoGrid(state: LibraryUiState, photos: List<GalleryPhoto>, onEven
           .hoverable(interactionSource)
           .clickable(interactionSource = interactionSource, indication = null) { onEvent(LibraryEvent.Open(p.id)) }
       ) {
-        Thumb(state.config, p, Modifier.fillMaxSize())
+        SharedThumb(state.config, p)
         Box(Modifier.fillMaxSize().background(hoverScrim))
         Row(Modifier.align(Alignment.TopEnd).padding(6.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
           if (p.isVideo) {

@@ -4,7 +4,7 @@ import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.core.FiniteAnimationSpec
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -68,8 +68,8 @@ object NavTransitions {
       NavDisplay.predictivePopTransitionSpec { fadeThrough() }
   }
 
-  // No bounce: whole screens overshooting looks like a glitch.
-  private val slide: FiniteAnimationSpec<IntOffset> = spring(dampingRatio = 1f, stiffness = 500f, visibilityThreshold = IntOffset(1, 1))
+  // A fixed-duration tween: predictive back seeks it by duration, and nothing overshoots.
+  private val slide: FiniteAnimationSpec<IntOffset> = tween(350, easing = CubicBezierEasing(0.2f, 0f, 0f, 1f))
   private val fadeInSpec = tween<Float>(220, delayMillis = 50)
   private val fadeOutSpec = tween<Float>(150)
 

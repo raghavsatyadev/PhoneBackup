@@ -35,6 +35,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -148,6 +149,9 @@ fun PhotoViewerContent(
   val scope = rememberCoroutineScope()
   val zooms = remember { mutableStateMapOf<String, ZoomableState>() }
   val current = photos.getOrNull(pager.currentPage)
+  // The grid hides the thumbnail of the photo on screen, so closing shrinks into that one.
+  val share = LocalViewerShare.current
+  SideEffect { share?.pagedId = current?.id }
   val controls =
     ViewerControls(
       back = { onEvent(LibraryEvent.Back) },
@@ -316,7 +320,10 @@ private fun Stage(
 ) {
   Box(modifier) {
     HorizontalPager(pager, Modifier.fillMaxSize(), key = { photos[it].id }, beyondViewportPageCount = 1) { page ->
-      ZoomablePhoto(config, photos[page], zooms, onTap = onTap, onDismiss = controls.back)
+      val photo = photos[page]
+      Box(Modifier.fillMaxSize().viewerPhotoShare(photo.id, isCurrent = photo.id == current?.id)) {
+        ZoomablePhoto(config, photo, zooms, onTap = onTap, onDismiss = controls.back)
+      }
     }
     AnimatedVisibility(bars, Modifier.align(Alignment.TopCenter), enter = fadeIn(), exit = fadeOut()) {
       ViewerTopBar(current?.fileName.orEmpty(), pager.currentPage, photos.size, showDesktopControls, controls, actions, busy)

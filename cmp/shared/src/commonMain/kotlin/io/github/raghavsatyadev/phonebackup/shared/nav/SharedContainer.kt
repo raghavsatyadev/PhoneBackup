@@ -2,6 +2,7 @@
 
 package io.github.raghavsatyadev.phonebackup.shared.nav
 
+import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.BoundsTransform
 import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.ExperimentalSharedTransitionApi
@@ -33,12 +34,21 @@ fun Scene<*>.grows(): Boolean = entries.lastOrNull()?.metadata?.get(GROWS) == tr
 /** The container of saved PC [localId]: its card in the PC list and its edit screen. */
 fun serverContainerKey(localId: String): String = "server-card-$localId"
 
+/** The container of the add-by-address button and the empty PC form it opens. */
+const val NEW_SERVER_CONTAINER_KEY = "server-new"
+
+/** The container of person [id]: their card in the People grid and their photos screen. */
+fun personContainerKey(id: Long): String = "person-$id"
+
+/** The container of the album, category or event [name]: its card and its photo grid. */
+fun bucketContainerKey(name: String): String = "bucket-$name"
+
 private const val DURATION = 400
 private val Emphasized = CubicBezierEasing(0.2f, 0f, 0f, 1f)
 private val CardCorner: Dp = 24.dp
 
 /**
- * A container transform: the PC card and its edit screen mark their containers with the same [key],
+ * A container transform: the card and the screen it opens (e.g. a PC card and its edit form) mark their containers with the same [key],
  * and the screen grows out of the card. Back plays the same motion in reverse for the back arrow,
  * the Back key and the edge swipe alike (NavDisplay seeks it under the finger), because the
  * screens hold still meanwhile (see [NavTransitions]) and only the shared bounds move.
@@ -48,9 +58,14 @@ private val CardCorner: Dp = 24.dp
  * Does nothing outside the nav host (previews).
  */
 @Composable
-fun Modifier.sharedContainer(key: String, fullScreen: Boolean = false): Modifier {
+fun Modifier.sharedContainer(key: String, fullScreen: Boolean = false): Modifier =
+  if (LocalSharedTransitionScope.current == null) this
+  else sharedContainer(key, LocalNavAnimatedContentScope.current, fullScreen)
+
+/** [sharedContainer] for content that swaps inside one screen, driven by [visibility]. */
+@Composable
+fun Modifier.sharedContainer(key: String, visibility: AnimatedVisibilityScope, fullScreen: Boolean = false): Modifier {
   val transition = LocalSharedTransitionScope.current ?: return this
-  val visibility = LocalNavAnimatedContentScope.current
   // The screen stays opaque while it shrinks and fades only at the end, where the card fades
   // back in; on open the card fades out fast and the screen fades in.
   val enter = if (fullScreen) fadeIn(tween(150)) else fadeIn(tween(90, delayMillis = 240))

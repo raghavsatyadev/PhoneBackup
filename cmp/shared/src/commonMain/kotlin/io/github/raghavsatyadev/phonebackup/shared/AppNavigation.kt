@@ -2,8 +2,10 @@
 
 package io.github.raghavsatyadev.phonebackup.shared
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Modifier
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
 import io.github.raghavsatyadev.phonebackup.shared.nav.LibraryKey
@@ -14,6 +16,8 @@ import io.github.raghavsatyadev.phonebackup.shared.nav.ServerEditKey
 import io.github.raghavsatyadev.phonebackup.shared.nav.ServersKey
 import io.github.raghavsatyadev.phonebackup.shared.nav.ShareKey
 import io.github.raghavsatyadev.phonebackup.shared.nav.open
+import io.github.raghavsatyadev.phonebackup.shared.nav.personContainerKey
+import io.github.raghavsatyadev.phonebackup.shared.nav.sharedContainer
 import io.github.raghavsatyadev.phonebackup.shared.ui.library.LibraryRoute
 import io.github.raghavsatyadev.phonebackup.shared.ui.library.LibraryViewModel
 import io.github.raghavsatyadev.phonebackup.shared.ui.library.PersonRoute
@@ -72,7 +76,10 @@ val navigationModule = module {
       nav.library,
       onOpenSettings = { nav.backStack.open(ServersKey) },
       onOpenTag = { nav.backStack.open(TagKey(it)) },
-      onOpenPerson = { id, name -> nav.backStack.open(PersonKey(id, name)) },
+      onOpenPerson = { id, name ->
+        // From the People grid (not from an open photo) the screen grows out of the person's card.
+        nav.backStack.open(PersonKey(id, name, fromCard = nav.library.state.value.viewer == null))
+      },
     )
   }
   navigation<TagKey> { key ->
@@ -89,14 +96,16 @@ val navigationModule = module {
   }
   navigation<PersonKey> { key ->
     val nav = LocalAppNav.current
-    PersonRoute(
-      library = nav.library,
-      initialId = key.id,
-      initialName = key.name,
-      onBack = { nav.backStack.back() },
-      onOpenTag = { nav.backStack.open(TagKey(it)) },
-      onOpenPerson = { id, name -> nav.backStack.open(PersonKey(id, name)) },
-    )
+    Box(if (key.fromCard) Modifier.sharedContainer(personContainerKey(key.id), fullScreen = true) else Modifier) {
+      PersonRoute(
+        library = nav.library,
+        initialId = key.id,
+        initialName = key.name,
+        onBack = { nav.backStack.back() },
+        onOpenTag = { nav.backStack.open(TagKey(it)) },
+        onOpenPerson = { id, name -> nav.backStack.open(PersonKey(id, name)) },
+      )
+    }
   }
   navigation<ServersKey> {
     val backStack = LocalAppNav.current.backStack

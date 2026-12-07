@@ -5,16 +5,8 @@ package io.github.raghavsatyadev.phonebackup.shared.ui.library
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.ContentTransform
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.Transition
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.updateTransition
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -66,7 +58,9 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import io.github.raghavsatyadev.phonebackup.shared.nav.NavTransitions
+import io.github.raghavsatyadev.phonebackup.shared.nav.bucketContainerKey
 import io.github.raghavsatyadev.phonebackup.shared.nav.rememberPredictiveBack
+import io.github.raghavsatyadev.phonebackup.shared.nav.sharedContainer
 import io.github.raghavsatyadev.phonebackup.shared.resources.Res
 import io.github.raghavsatyadev.phonebackup.shared.resources.action_back
 import io.github.raghavsatyadev.phonebackup.shared.resources.action_refresh
@@ -120,28 +114,15 @@ fun LibraryRoute(
   val albumBack = rememberPredictiveBack(target = state.bucket, back = null, backState, enabled = viewer == null)
   Box(Modifier.fillMaxSize()) {
     // The grid stays under the viewer, so closing a photo shows it where it was.
-    LibraryScaffold(
-      state = state,
-      onEvent = onEvent,
-      onOpenSettings = onOpenSettings,
-      albumTransition = albumBack.transition,
-      albumTransitionSpec = {
-        if (targetState != null) NavTransitions.forward() else NavTransitions.backward()
-      },
-      modifier = if (viewer != null) Modifier.clearAndSetSemantics {} else Modifier,
-    )
-    viewerBack.transition.AnimatedContent(
-      // No size animation: the viewer shrinks itself, the box around it must not clip it.
-      transitionSpec = {
-        when {
-          targetState != null ->
-            (fadeIn(tween(220)) + scaleIn(tween(260), initialScale = 0.92f)) togetherWith ExitTransition.None
-          else -> EnterTransition.None togetherWith (fadeOut(tween(180)) + scaleOut(tween(180), targetScale = 0.94f))
-        } using null
-      },
-      contentKey = { it != null },
-    ) { open ->
-      if (open != null) PhotoViewer(state, open, onEvent)
+    ViewerHost(viewerBack.transition, state, onEvent) {
+      LibraryScaffold(
+        state = state,
+        onEvent = onEvent,
+        onOpenSettings = onOpenSettings,
+        albumTransition = albumBack.transition,
+        albumTransitionSpec = { NavTransitions.hold() },
+        modifier = if (viewer != null) Modifier.clearAndSetSemantics {} else Modifier,
+      )
     }
   }
 }
@@ -160,7 +141,7 @@ fun LibraryContent(
     onEvent = onEvent,
     onOpenSettings = onOpenSettings,
     albumTransition = bucketTransition,
-    albumTransitionSpec = { if (targetState != null) NavTransitions.forward() else NavTransitions.backward() },
+    albumTransitionSpec = { NavTransitions.hold() },
     modifier = modifier,
   )
 }
@@ -281,27 +262,34 @@ private fun LibraryScaffold(
   ) { padding ->
     Column(Modifier.fillMaxSize().padding(padding)) {
       LibraryFilterBar(state = state, onEvent = onEvent)
-      // Opening an album slides it in; Back (or a back swipe) slides it out.
+      // An album grows out of its card; Back (or a back swipe) shrinks it into the card again.
       albumTransition.AnimatedContent(
         transitionSpec = albumTransitionSpec,
         modifier = Modifier.fillMaxSize().clipToBounds(),
       ) { bucket ->
         val shown = state.copy(bucket = bucket)
-        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-          val error = shown.error
-          when {
-            error != null && shown.photos.isEmpty() ->
-              Message(stringResource(Res.string.library_error, error)) {
-                Button(onClick = { onEvent(LibraryEvent.Refresh) }, shapes = ButtonDefaults.shapes()) {
-                  Text(stringResource(Res.string.action_retry))
+        val container =
+          if (bucket != null) Modifier.sharedContainer(bucketContainerKey(bucket), this, fullScreen = true) else Modifier
+        val visibility = this
+        Box(container.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+          // The view buttons (All, Albums, People and so on) fade through.
+          AnimatedContent(shown.view, transitionSpec = { NavTransitions.fadeThrough() }, label = "view") { view ->
+            val page = shown.copy(view = view)
+            val error = page.error
+            when {
+              error != null && page.photos.isEmpty() ->
+                Message(stringResource(Res.string.library_error, error)) {
+                  Button(onClick = { onEvent(LibraryEvent.Refresh) }, shapes = ButtonDefaults.shapes()) {
+                    Text(stringResource(Res.string.action_retry))
+                  }
                 }
-              }
-            shown.photos.isEmpty() && !shown.loading -> Message(stringResource(Res.string.library_empty)) {}
-            shown.view == LibraryView.People && shown.bucket == null ->
-              PeopleGrid(shown, onOpenPerson = { id, name -> onEvent(LibraryEvent.OpenPerson(id, name)) })
-            shown.view != LibraryView.All && shown.bucket == null ->
-              BucketGrid(shown.config, shown.buckets(uncategorized)) { onEvent(LibraryEvent.OpenBucket(it)) }
-            else -> PhotoGrid(state, shown.gridPhotos(uncategorized), onEvent)
+              page.photos.isEmpty() && !page.loading -> Message(stringResource(Res.string.library_empty)) {}
+              page.view == LibraryView.People && page.bucket == null ->
+                PeopleGrid(page, onOpenPerson = { id, name -> onEvent(LibraryEvent.OpenPerson(id, name)) })
+              page.view != LibraryView.All && page.bucket == null ->
+                BucketGrid(page.config, page.buckets(uncategorized), visibility) { onEvent(LibraryEvent.OpenBucket(it)) }
+              else -> PhotoGrid(state, page.gridPhotos(uncategorized), onEvent)
+            }
           }
         }
       }

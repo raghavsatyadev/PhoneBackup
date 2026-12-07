@@ -2,15 +2,6 @@
 
 package io.github.raghavsatyadev.phonebackup.shared.ui.library
 
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.RowScope
@@ -114,28 +105,18 @@ fun PhotoSetRoute(
   NavigationBackHandler(state = backState, isBackEnabled = viewer != null, onBackCompleted = { openId = null })
   val viewerBack = rememberPredictiveBack(target = viewer, back = null, backState)
   Box(Modifier.fillMaxSize()) {
-    PhotoSetContent(
-      state = state,
-      title = title,
-      empty = empty,
-      photos = photos,
-      onEvent = onEvent,
-      onBack = onBack,
-      actions = actions,
-      hero = hero,
-      modifier = if (viewer != null) Modifier.clearAndSetSemantics {} else Modifier,
-    )
-    viewerBack.transition.AnimatedContent(
-      transitionSpec = {
-        when {
-          targetState != null ->
-            (fadeIn(tween(220)) + scaleIn(tween(260), initialScale = 0.92f)) togetherWith ExitTransition.None
-          else -> EnterTransition.None togetherWith (fadeOut(tween(180)) + scaleOut(tween(180), targetScale = 0.94f))
-        } using null
-      },
-      contentKey = { it != null },
-    ) { open ->
-      if (open != null) PhotoViewer(state, open, onEvent)
+    ViewerHost(viewerBack.transition, state, onEvent) {
+      PhotoSetContent(
+        state = state,
+        title = title,
+        empty = empty,
+        photos = photos,
+        onEvent = onEvent,
+        onBack = onBack,
+        actions = actions,
+        hero = hero,
+        modifier = if (viewer != null) Modifier.clearAndSetSemantics {} else Modifier,
+      )
     }
   }
 }

@@ -17,7 +17,8 @@ import kotlinx.serialization.modules.polymorphic
 @Serializable data class TagKey(val tag: String) : NavKey
 
 /** Every photo the PC found person [id] in; [name] is blank until the user names them. */
-@Serializable data class PersonKey(val id: Long, val name: String = "") : NavKey
+/** [fromCard]: opened from the person's card, so the screen grows out of it. */
+@Serializable data class PersonKey(val id: Long, val name: String = "", val fromCard: Boolean = false) : NavKey
 
 /** Saved PCs, PCs found on the network, and which one receives photos. */
 @Serializable data object ServersKey : NavKey
