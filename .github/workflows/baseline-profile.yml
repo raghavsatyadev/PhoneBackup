@@ -54,13 +54,30 @@ jobs:
           sudo udevadm trigger --name-match=kvm
 
       # No signing secrets: the profile build is signed with the debug key.
+      # Build first, then drop the Gradle and Kotlin daemons so the emulator isn't sharing the
+      # runner with their heaps; the instrumentation run used to die mid-test.
+      - name: Build the profiling APKs
+        run: |
+          chmod +x gradlew
+          ./gradlew :androidApp:assembleProdNonMinifiedRelease :baselineprofile:assembleProdNonMinifiedRelease \
+            -Pbaselineprofile.managedDevice=true --console=plain
+          ./gradlew --stop
+          pkill -f KotlinCompileDaemon || true
+
       - name: Generate the profile
         run: >
-          chmod +x gradlew && ./gradlew :androidApp:generateBaselineProfile
+          ./gradlew :androidApp:generateBaselineProfile
           -Pbaselineprofile.managedDevice=true
           -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect
           -Pandroid.experimental.testOptions.managedDevices.emulator.showKernelLogging=true
           --console=plain
+
+      - name: Show host memory and kernel kills
+        if: failure()
+        run: |
+          nproc
+          free -m
+          sudo dmesg -T | grep -iE 'out of memory|oom-kill|killed process|segfault|qemu' | tail -n 40 || true
 
       # The emulator's logcat, to see why an instrumentation run died.
       - name: Upload the test logs
