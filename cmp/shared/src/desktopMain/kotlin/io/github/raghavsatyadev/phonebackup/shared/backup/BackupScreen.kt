@@ -48,6 +48,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import io.github.raghavsatyadev.phonebackup.shared.backup.data.AdbDevice
 import io.github.raghavsatyadev.phonebackup.shared.backup.data.Transfer
+import io.github.raghavsatyadev.phonebackup.shared.nav.sharedContainer
+import io.github.raghavsatyadev.phonebackup.shared.nav.transferContainerKey
 import io.github.raghavsatyadev.phonebackup.shared.resources.*
 import io.github.raghavsatyadev.phonebackup.shared.ui.PreviewTheme
 import io.github.raghavsatyadev.phonebackup.shared.ui.theme.ThemeToggleButton
@@ -323,7 +325,13 @@ private fun LazyListScope.transfers(list: List<Transfer>, actions: TransferActio
     item(key = "transfers-empty", contentType = "hint") { Hint(stringResource(Res.string.backup_transfers_empty)) }
   }
   items(list, key = { it.id }, contentType = { "transfer" }) { transfer ->
-    TransferCard(transfer, actions, onOpen = { onOpenTransfer(transfer.id) }, modifier = Modifier.animateItem())
+    // The card (shapes.large, 24.dp like the default card corner) grows into its detail screen.
+    TransferCard(
+      transfer,
+      actions,
+      onOpen = { onOpenTransfer(transfer.id) },
+      modifier = Modifier.animateItem().sharedContainer(transferContainerKey(transfer.id)),
+    )
   }
 }
 

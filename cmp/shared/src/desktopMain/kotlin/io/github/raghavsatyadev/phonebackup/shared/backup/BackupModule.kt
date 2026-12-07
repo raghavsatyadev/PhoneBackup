@@ -2,12 +2,17 @@
 
 package io.github.raghavsatyadev.phonebackup.shared.backup
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.Modifier
 import io.github.raghavsatyadev.phonebackup.shared.LocalAppNav
 import io.github.raghavsatyadev.phonebackup.shared.backup.data.BackupApi
 import io.github.raghavsatyadev.phonebackup.shared.backup.data.TransferFeed
 import io.github.raghavsatyadev.phonebackup.shared.nav.BackupKey
 import io.github.raghavsatyadev.phonebackup.shared.nav.PhoneFoldersKey
 import io.github.raghavsatyadev.phonebackup.shared.nav.TransferKey
+import io.github.raghavsatyadev.phonebackup.shared.nav.open
+import io.github.raghavsatyadev.phonebackup.shared.nav.sharedContainer
+import io.github.raghavsatyadev.phonebackup.shared.nav.transferContainerKey
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.annotation.KoinExperimentalAPI
@@ -34,8 +39,8 @@ fun backupModule(pickFolder: (suspend (String) -> String?)?, pickStatusFile: (su
     BackupRoute(
       koinInject(),
       BackupNav(
-        onBrowsePhone = { backStack.add(PhoneFoldersKey(it)) },
-        onOpenTransfer = { backStack.add(TransferKey(it)) },
+        onBrowsePhone = { backStack.open(PhoneFoldersKey(it)) },
+        onOpenTransfer = { backStack.open(TransferKey(it)) },
       ),
     )
   }
@@ -54,10 +59,13 @@ fun backupModule(pickFolder: (suspend (String) -> String?)?, pickStatusFile: (su
   navigation<TransferKey> { key ->
     val backStack = LocalAppNav.current.backStack
     val backup = koinInject<BackupViewModel>()
-    TransferRoute(
-      koinViewModel<TransferViewModel> { parametersOf(key.id) },
-      rememberConfirmingActions(rememberTransferActions(backup::onEvent)),
-      onBack = { backStack.removeLastOrNull() },
-    )
+    // Grows out of the backup's card in the Backup tab (see AppNavDisplay and sharedContainer).
+    Box(Modifier.sharedContainer(transferContainerKey(key.id), fullScreen = true)) {
+      TransferRoute(
+        koinViewModel<TransferViewModel> { parametersOf(key.id) },
+        rememberConfirmingActions(rememberTransferActions(backup::onEvent)),
+        onBack = { backStack.removeLastOrNull() },
+      )
+    }
   }
 }

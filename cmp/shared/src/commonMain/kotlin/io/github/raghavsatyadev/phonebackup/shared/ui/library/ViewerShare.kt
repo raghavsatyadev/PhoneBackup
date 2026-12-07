@@ -71,7 +71,8 @@ internal fun ViewerHost(
       transitionSpec = {
         when {
           targetState != null -> fadeIn(tween(DURATION)) togetherWith ExitTransition.None
-          else -> EnterTransition.None togetherWith fadeOut(tween(DURATION))
+          // Both tracks span DURATION so predictive back can seek the close under the finger.
+          else -> fadeIn(tween(DURATION), initialAlpha = 0.99f) togetherWith fadeOut(tween(DURATION))
         } using null
       },
       contentKey = { it != null },

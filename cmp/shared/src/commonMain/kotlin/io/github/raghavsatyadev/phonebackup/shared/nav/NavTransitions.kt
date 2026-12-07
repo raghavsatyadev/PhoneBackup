@@ -2,7 +2,6 @@ package io.github.raghavsatyadev.phonebackup.shared.nav
 
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.ContentTransform
-import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.tween
@@ -52,9 +51,18 @@ object NavTransitions {
 
   /**
    * Both screens hold still while a detail screen grows out of its card (or shrinks back into it):
-   * the shared bounds carry the whole motion, and the old screen stays fully drawn until the end.
+   * the shared bounds carry the whole motion, and the old screen stays drawn until its last frames.
+   *
+   * Both tracks must be real, timed animations that span the container's full duration. Under
+   * predictive back NavDisplay drives a SeekableTransitionState and seeks by the longest track:
+   * `EnterTransition.None`, or a fade to alpha 1, gives it nothing to seek, so the gesture stops
+   * scrubbing and the sharedBounds snap to the end. A near-invisible `fadeIn(initialAlpha = 0.99f)`
+   * and a `fadeOut` delayed to the last [HOLD_FADE_DURATION] ms keep both screens on screen while
+   * the bounds move, and give the transition a seekable length of [CONTAINER_DURATION].
    */
-  fun hold(): ContentTransform = EnterTransition.None togetherWith fadeOut(tween(400), targetAlpha = 1f)
+  fun hold(): ContentTransform =
+    fadeIn(tween(CONTAINER_DURATION), initialAlpha = 0.99f) togetherWith
+      fadeOut(tween(HOLD_FADE_DURATION, delayMillis = CONTAINER_DURATION - HOLD_FADE_DURATION))
 
   /** Switching between bottom tabs: fade through, no sideways motion. */
   fun fadeThrough(): ContentTransform =
@@ -75,4 +83,7 @@ object NavTransitions {
 
   /** The old screen moves a fifth of the width. */
   private const val SHIFT = 5
+
+  /** The old screen fades only in the last frames of the hold. */
+  private const val HOLD_FADE_DURATION = 80
 }

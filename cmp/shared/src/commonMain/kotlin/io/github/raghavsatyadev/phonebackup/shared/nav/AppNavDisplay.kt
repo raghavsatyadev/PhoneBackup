@@ -41,7 +41,7 @@ fun AppNavDisplay(nav: AppNav) {
         val entry = screens(key)
         if (key == ShareKey || key == LibraryKey || key == BackupKey) {
           NavEntry(key, entry.contentKey, entry.metadata + NavTransitions.TabMetadata) { entry.Content() }
-        } else if (key is ServerEditKey || (key is PersonKey && key.fromCard)) {
+        } else if (key is ServerEditKey || (key is PersonKey && key.fromCard) || key is TransferKey) {
           // Opened from a card or button: the screen grows out of it (see sharedContainer).
           NavEntry<NavKey>(key, entry.contentKey, entry.metadata + growsFromCard) { entry.Content() }
         } else {

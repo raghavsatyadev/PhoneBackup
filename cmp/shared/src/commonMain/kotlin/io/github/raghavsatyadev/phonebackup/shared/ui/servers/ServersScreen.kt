@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -42,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.raghavsatyadev.phonebackup.shared.data.FoundServer
 import io.github.raghavsatyadev.phonebackup.shared.nav.NEW_SERVER_CONTAINER_KEY
+import io.github.raghavsatyadev.phonebackup.shared.nav.NewServerCorner
 import io.github.raghavsatyadev.phonebackup.shared.nav.serverContainerKey
 import io.github.raghavsatyadev.phonebackup.shared.nav.sharedContainer
 import io.github.raghavsatyadev.phonebackup.shared.resources.Res
@@ -135,7 +137,12 @@ fun ServersContent(
       val addLabel = stringResource(Res.string.action_add_by_address)
       ExtendedFloatingActionButton(
         // Its own label, so TalkBack names the button, not just "Button", whatever the text does.
-        modifier = Modifier.sharedContainer(NEW_SERVER_CONTAINER_KEY).semantics { contentDescription = addLabel },
+        modifier =
+          Modifier.sharedContainer(NEW_SERVER_CONTAINER_KEY, cardCorner = NewServerCorner).semantics {
+            contentDescription = addLabel
+          },
+        // Pinned so the form it opens morphs from this exact corner (see NewServerCorner).
+        shape = RoundedCornerShape(NewServerCorner),
         onClick = onAdd,
         icon = { Icon(painterResource(Res.drawable.ic_add), null) },
         text = { Text(addLabel) },

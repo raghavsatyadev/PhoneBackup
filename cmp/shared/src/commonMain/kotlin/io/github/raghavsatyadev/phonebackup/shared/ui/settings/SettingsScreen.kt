@@ -50,6 +50,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.raghavsatyadev.phonebackup.shared.nav.NEW_SERVER_CONTAINER_KEY
+import io.github.raghavsatyadev.phonebackup.shared.nav.NewServerCorner
 import io.github.raghavsatyadev.phonebackup.shared.nav.serverContainerKey
 import io.github.raghavsatyadev.phonebackup.shared.nav.sharedContainer
 import io.github.raghavsatyadev.phonebackup.shared.ui.IconTooltip
@@ -120,7 +121,13 @@ fun SettingsContent(
   extra: @Composable () -> Unit = {},
 ) {
   val containerKey = if (isNew) NEW_SERVER_CONTAINER_KEY else localId?.let(::serverContainerKey)
-  val sharedMod = if (containerKey != null) Modifier.sharedContainer(containerKey, fullScreen = true) else Modifier
+  val sharedMod =
+    when {
+      containerKey == null -> Modifier
+      // A new PC's form grows out of the add-by-address FAB, so it starts from the FAB's corner.
+      isNew -> Modifier.sharedContainer(containerKey, fullScreen = true, cardCorner = NewServerCorner)
+      else -> Modifier.sharedContainer(containerKey, fullScreen = true)
+    }
   Scaffold(
     modifier = modifier.then(sharedMod).imePadding(),
     topBar = {
