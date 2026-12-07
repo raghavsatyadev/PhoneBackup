@@ -61,6 +61,15 @@ jobs:
           -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect
           --console=plain
 
+      # The emulator's logcat, to see why an instrumentation run died.
+      - name: Upload the test logs
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: baseline-profile-test-logs
+          path: cmp/baselineprofile/build/outputs/androidTest-results/
+          if-no-files-found: warn
+
       - name: Upload the profile
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
