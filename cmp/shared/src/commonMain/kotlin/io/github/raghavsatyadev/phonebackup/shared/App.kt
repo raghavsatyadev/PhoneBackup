@@ -53,7 +53,9 @@ import io.github.raghavsatyadev.phonebackup.shared.ui.previewShareQueueState
 import io.github.raghavsatyadev.phonebackup.shared.ui.share.ShareContent
 import io.github.raghavsatyadev.phonebackup.shared.ui.share.ShareViewModel
 import io.github.raghavsatyadev.phonebackup.shared.ui.theme.AppTheme
+import io.github.raghavsatyadev.phonebackup.shared.ui.theme.LocalThemeToggle
 import io.github.raghavsatyadev.phonebackup.shared.ui.theme.ThemeRevealHost
+import io.github.raghavsatyadev.phonebackup.shared.ui.theme.ThemeToggle
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -61,8 +63,11 @@ import androidx.compose.ui.tooling.preview.AndroidUiModes
 import androidx.compose.ui.tooling.preview.Preview
 import io.github.raghavsatyadev.phonebackup.shared.data.NetworkServers
 import io.github.raghavsatyadev.phonebackup.shared.data.SettingsStore
+import io.github.raghavsatyadev.phonebackup.shared.data.ThemeMode
 import io.github.raghavsatyadev.phonebackup.shared.data.ShareQueue
 import kotlinx.coroutines.flow.drop
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
@@ -115,7 +120,14 @@ private fun SavedTheme(onDarkChange: (Boolean) -> Unit = {}, content: @Composabl
   val mode by koinInject<SettingsStore>().themeMode.collectAsStateWithLifecycle()
   val dark = mode.isDark(isSystemInDarkTheme())
   LaunchedEffect(dark) { onDarkChange(dark) }
-  ThemeRevealHost(themeKey = dark) { AppTheme(dark = dark, content = content) }
+  val settings = koinInject<SettingsStore>()
+  val toggle =
+    remember(dark, settings) {
+      ThemeToggle(dark) { toDark -> settings.setThemeMode(if (toDark) ThemeMode.DARK else ThemeMode.LIGHT) }
+    }
+  ThemeRevealHost(themeKey = dark) {
+    AppTheme(dark = dark) { CompositionLocalProvider(LocalThemeToggle provides toggle, content = content) }
+  }
 }
 
 /** Stateless Android app navigation shell around [content]. */

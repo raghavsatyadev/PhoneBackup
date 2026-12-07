@@ -39,6 +39,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import io.github.raghavsatyadev.phonebackup.shared.ui.IconTooltip
+import io.github.raghavsatyadev.phonebackup.shared.ui.theme.ThemeToggleButton
 import io.github.raghavsatyadev.phonebackup.shared.ui.theme.rememberHideOnScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -121,6 +122,7 @@ fun ShareContent(
         title = { Text(stringResource(Res.string.app_title)) },
         actions = {
           if (state.showPcPicker) PcPicker(state, onEvent, onOpenSettings)
+          ThemeToggleButton()
           IconTooltip(stringResource(Res.string.action_settings)) {
             IconButton(onClick = onOpenSettings, shapes = IconButtonDefaults.shapes()) {
               Icon(painterResource(Res.drawable.ic_settings), stringResource(Res.string.action_settings))

@@ -87,6 +87,7 @@ import io.github.raghavsatyadev.phonebackup.shared.resources.view_categories
 import io.github.raghavsatyadev.phonebackup.shared.resources.view_events
 import io.github.raghavsatyadev.phonebackup.shared.resources.view_people
 import io.github.raghavsatyadev.phonebackup.shared.ui.IconTooltip
+import io.github.raghavsatyadev.phonebackup.shared.ui.theme.ThemeToggleButton
 import io.github.raghavsatyadev.phonebackup.shared.ui.PreviewTheme
 import io.github.raghavsatyadev.phonebackup.shared.ui.previewLibraryState
 import org.jetbrains.compose.resources.painterResource
@@ -267,6 +268,7 @@ private fun LibraryScaffold(
               Icon(painterResource(Res.drawable.ic_refresh), refreshLabel)
             }
           }
+          ThemeToggleButton()
           val settingsLabel = stringResource(Res.string.action_settings)
           IconTooltip(settingsLabel) {
             IconButton(onClick = onOpenSettings, shapes = IconButtonDefaults.shapes()) {

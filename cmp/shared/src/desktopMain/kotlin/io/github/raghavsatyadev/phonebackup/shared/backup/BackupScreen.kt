@@ -50,6 +50,7 @@ import io.github.raghavsatyadev.phonebackup.shared.backup.data.AdbDevice
 import io.github.raghavsatyadev.phonebackup.shared.backup.data.Transfer
 import io.github.raghavsatyadev.phonebackup.shared.resources.*
 import io.github.raghavsatyadev.phonebackup.shared.ui.PreviewTheme
+import io.github.raghavsatyadev.phonebackup.shared.ui.theme.ThemeToggleButton
 import kotlinx.collections.immutable.persistentListOf
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.painterResource
@@ -121,6 +122,7 @@ fun BackupContent(
               Text(stringResource(Res.string.backup_import))
             }
           }
+          ThemeToggleButton()
         },
       )
     },
