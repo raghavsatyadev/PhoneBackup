@@ -155,7 +155,7 @@
   <string name="about_title">About</string>
   <string name="privacy_policy">Privacy policy</string>
   <string name="privacy_policy_hint">Photos go only to the PCs you pair. No accounts, ads or analytics.</string>
-  <string name="tag_empty">No photos on the PC have this tag yet.</string>
+  <string name="tag_empty">No photos on the PC have this tag yet. Type the tag when you next upload from the Share tab.</string>
   <string name="view_people">People</string>
   <string name="person_unnamed">Unnamed person</string>
   <string name="person_empty">No photos of this person yet.</string>

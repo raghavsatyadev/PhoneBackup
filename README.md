@@ -53,6 +53,8 @@ Copy Android folders to your PC over USB or local Wi-Fi with pause and resume, a
   </tr>
 </table>
 
+A sun/moon button in the top bar switches light or dark at once with a circular reveal, and photos, people and PC cards grow into the screens they open. On Windows, the desktop app caches its classes to speed up later launches.
+
 ---
 
 ## How to Install

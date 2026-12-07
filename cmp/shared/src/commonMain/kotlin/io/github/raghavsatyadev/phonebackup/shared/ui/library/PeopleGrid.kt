@@ -398,7 +398,7 @@ fun PersonRoute(
                 Text(title, style = MaterialTheme.typography.headlineSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(
                   pluralStringResource(Res.plurals.bucket_count, p.photos, p.photos),
-                  style = MaterialTheme.typography.bodyMedium,
+                  style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
                   color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
               }
