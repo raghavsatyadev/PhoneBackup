@@ -20,6 +20,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -74,6 +75,8 @@ internal fun ViewerHost(
     ) { open ->
       if (open != null) {
         share.viewerScope = this
+        // The next photo opened starts from its own thumbnail, not the last page of this one.
+        DisposableEffect(share) { onDispose { share.pagedId = null } }
         PhotoViewer(state, open, onEvent)
       }
     }
