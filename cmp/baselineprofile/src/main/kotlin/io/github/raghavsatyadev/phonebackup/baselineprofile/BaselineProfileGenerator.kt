@@ -3,6 +3,8 @@ package io.github.raghavsatyadev.phonebackup.baselineprofile
 import androidx.benchmark.macro.MacrobenchmarkScope
 import androidx.benchmark.macro.junit4.BaselineProfileRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.junit.After
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -15,6 +17,26 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class BaselineProfileGenerator {
   @get:Rule val rule = BaselineProfileRule()
+
+  /** Filled in as each scale is changed, so [tearDown] restores even a partly finished [setUp]. */
+  private val savedScales = mutableMapOf<String, String>()
+
+  /**
+   * Short UiAutomator waits and no device animations for the run: the app's looping decorations
+   * stand still, so a software-rendered emulator stays responsive to UiAutomation.
+   */
+  @Before
+  fun setUp() {
+    configureUiAutomator()
+    savedScales.clear()
+    disableAnimations(savedScales)
+  }
+
+  @After
+  fun tearDown() {
+    restoreAnimations(savedScales)
+    savedScales.clear()
+  }
 
   @Test
   fun generateStartupProfile() {

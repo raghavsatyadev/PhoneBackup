@@ -3,7 +3,12 @@ plugins {
   alias(libs.plugins.baselineprofile)
   alias(libs.plugins.compose.multiplatform)
   alias(libs.plugins.compose.compiler)
-  alias(libs.plugins.hotswan.compiler)
+}
+
+// Compose HotSwan hot reload is opt-in (-Photswan=true), so release and baseline-profile builds never
+// carry its bytecode instrumentation.
+if (providers.gradleProperty("hotswan").orNull == "true") {
+  apply(plugin = "com.github.skydoves.compose.hotswan.compiler")
 }
 
 kotlin { jvmToolchain(21) }
@@ -82,9 +87,11 @@ dependencies {
   "baselineProfile"(project(":baselineprofile"))
   implementation(libs.compose.activity)
   implementation(libs.androidx.core)
+  implementation(libs.androidx.core.splashscreen)
   implementation(libs.bundles.compose.mp)
   implementation(libs.bundles.lifecycle.mp)
   implementation(libs.kotlinx.coroutines.android)
   debugImplementation(libs.compose.ui.tooling)
-  debugImplementation("androidx.compose.foundation:foundation:${libs.versions.compose.ui.get()}")
+  // Every build type, release included, keeps foundation on the same version as ui (ComposeUiFlags).
+  implementation("androidx.compose.foundation:foundation:${libs.versions.compose.ui.get()}")
 }

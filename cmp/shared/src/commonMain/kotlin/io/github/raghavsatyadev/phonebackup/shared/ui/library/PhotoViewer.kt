@@ -69,6 +69,7 @@ import androidx.compose.ui.unit.dp
 import io.github.raghavsatyadev.phonebackup.shared.ui.IconTooltip
 import io.github.raghavsatyadev.phonebackup.shared.ui.PreviewTheme
 import io.github.raghavsatyadev.phonebackup.shared.ui.previewViewerPair
+import coil3.compose.AsyncImage
 import coil3.compose.AsyncImagePainter
 import coil3.compose.rememberAsyncImagePainter
 import io.github.raghavsatyadev.phonebackup.shared.data.GalleryClient
@@ -297,7 +298,7 @@ internal class ViewerControls(
 
 @Composable
 private fun DetailsPanel(modifier: Modifier, content: @Composable () -> Unit) {
-  Surface(modifier, color = MaterialTheme.colorScheme.surface) {
+  Surface(modifier.viewerChromeExit(), color = MaterialTheme.colorScheme.surface) {
     Box(Modifier.verticalScroll(rememberScrollState())) { content() }
   }
 }
@@ -325,7 +326,7 @@ private fun Stage(
         ZoomablePhoto(config, photo, zooms, onTap = onTap, onDismiss = controls.back)
       }
     }
-    AnimatedVisibility(bars, Modifier.align(Alignment.TopCenter), enter = fadeIn(), exit = fadeOut()) {
+    AnimatedVisibility(bars, Modifier.align(Alignment.TopCenter).viewerChromeExit(), enter = fadeIn(), exit = fadeOut()) {
       ViewerTopBar(current?.fileName.orEmpty(), pager.currentPage, photos.size, showDesktopControls, controls, actions, busy)
     }
     if (showDesktopControls && bars) {
@@ -341,7 +342,7 @@ private fun Stage(
 
 @Composable
 private fun SideArrow(modifier: Modifier, icon: DrawableResource, label: StringResource, onClick: () -> Unit) {
-  IconTooltip(stringResource(label), modifier.padding(12.dp)) {
+  IconTooltip(stringResource(label), modifier.padding(12.dp).viewerChromeExit()) {
     FilledTonalIconButton(onClick = onClick, shapes = IconButtonDefaults.shapes()) {
       Icon(painterResource(icon), stringResource(label))
     }
@@ -365,19 +366,38 @@ private fun ZoomablePhoto(
   val painter = rememberAsyncImagePainter(GalleryClient.thumbUrl(config, photo.id, large = true))
   val loaded by painter.state.collectAsStateWithLifecycle()
   val image: Painter? = (loaded as? AsyncImagePainter.State.Success)?.painter
+  // The thumbnail stays until the large preview is placed, so the swap never shows a black frame.
+  var largeReady by remember(photo.id) { mutableStateOf(false) }
   LaunchedEffect(image) {
-    val size = image?.intrinsicSize
-    if (size != null && size.isSpecified) zoom.setContentLocation(ZoomableContentLocation.scaledInsideAndCenterAligned(size))
+    if (image == null) {
+      largeReady = false
+      return@LaunchedEffect
+    }
+    val size = image.intrinsicSize
+    if (size.isSpecified) zoom.setContentLocation(ZoomableContentLocation.scaledInsideAndCenterAligned(size))
+    largeReady = true
   }
   val flick = rememberFlickToDismissState()
   if (flick.gestureState is FlickToDismissState.GestureState.Dismissed) LaunchedEffect(Unit) { onDismiss() }
   FlickToDismiss(state = flick, enabled = (zoom.zoomFraction ?: 0f) == 0f) {
-    Image(
-      painter = painter,
-      contentDescription = photo.caption.ifBlank { photo.fileName },
-      // Inside, not Fit: zoomable() scales the photo to fit itself.
-      contentScale = ContentScale.Inside,
-      modifier = Modifier.fillMaxSize().zoomable(zoom, onClick = { onTap() }),
-    )
+    Box(Modifier.fillMaxSize()) {
+      // Until the large preview is in, the grid's small thumbnail (already cached) stands in, so the
+      // viewer never opens on a black page.
+      if (!largeReady) {
+        AsyncImage(
+          model = GalleryClient.thumbUrl(config, photo.id),
+          contentDescription = null,
+          contentScale = ContentScale.Fit,
+          modifier = Modifier.fillMaxSize(),
+        )
+      }
+      Image(
+        painter = painter,
+        contentDescription = photo.caption.ifBlank { photo.fileName },
+        // Inside, not Fit: zoomable() scales the photo to fit itself.
+        contentScale = ContentScale.Inside,
+        modifier = Modifier.fillMaxSize().zoomable(zoom, onClick = { onTap() }),
+      )
+    }
   }
 }

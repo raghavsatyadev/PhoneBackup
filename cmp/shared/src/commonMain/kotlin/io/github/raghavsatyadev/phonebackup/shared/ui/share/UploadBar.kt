@@ -2,6 +2,8 @@
 
 package io.github.raghavsatyadev.phonebackup.shared.ui.share
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -77,11 +79,14 @@ fun UploadFab(state: ShareUiState, onEvent: (ShareEvent) -> Unit, expanded: Bool
     }
   val c = MaterialTheme.colorScheme
   val quiet = state.allDone || state.isUploading
+  val labelText = stringResource(label)
   ExtendedFloatingActionButton(
     onClick = { onEvent(event) },
+    // Collapsed on scroll it shows only the icon; the label keeps TalkBack naming it.
+    modifier = Modifier.semantics { contentDescription = labelText },
     expanded = expanded,
     icon = { Icon(painterResource(icon), null) },
-    text = { Text(stringResource(label)) },
+    text = { Text(labelText) },
     containerColor = if (quiet) c.secondaryContainer else c.primaryContainer,
     contentColor = if (quiet) c.onSecondaryContainer else c.onPrimaryContainer,
   )

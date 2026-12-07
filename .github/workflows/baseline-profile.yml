@@ -69,6 +69,7 @@ jobs:
           ./gradlew :androidApp:generateBaselineProfile
           -Pbaselineprofile.managedDevice=true
           -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect
+          -Pandroid.experimental.androidTest.numManagedDeviceShards=1
           -Pandroid.experimental.testOptions.managedDevices.emulator.showKernelLogging=true
           --console=plain
 

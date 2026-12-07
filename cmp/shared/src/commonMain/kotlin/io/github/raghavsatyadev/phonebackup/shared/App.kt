@@ -67,6 +67,7 @@ import io.github.raghavsatyadev.phonebackup.shared.data.ThemeMode
 import io.github.raghavsatyadev.phonebackup.shared.data.ShareQueue
 import kotlinx.coroutines.flow.drop
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import org.koin.compose.koinInject
@@ -97,7 +98,10 @@ fun App(
     // Photos shared from another app always land on the Share tab.
     LaunchedEffect(queue) { queue.deliveries.drop(1).collect { backStack.selectTab(ShareKey) } }
     val top = backStack.lastOrNull()
-    val onTab = top == ShareKey || top == LibraryKey
+    // The full-screen photo viewer lives in the Library tab's state; the bottom bar leaves for it.
+    val libraryState = library.state.collectAsStateWithLifecycle()
+    val viewerOpen by remember { derivedStateOf { libraryState.value.viewer != null } }
+    val onTab = top == ShareKey || (top == LibraryKey && !viewerOpen)
     AppContent(
       selectedTab = top,
       onTab = onTab,

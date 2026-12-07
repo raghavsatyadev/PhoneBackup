@@ -21,6 +21,7 @@ import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import androidx.core.content.IntentCompat
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import io.github.raghavsatyadev.phonebackup.shared.App
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
@@ -43,6 +44,8 @@ class MainActivity : ComponentActivity() {
     registerForActivityResult(RequestPermission()) { app.localNetwork.onAnswered() }
 
   override fun onCreate(savedInstanceState: Bundle?) {
+    // Before anything else: plays the animated splash, then swaps in the app theme.
+    installSplashScreen()
     enableEdgeToEdge()
     super.onCreate(savedInstanceState)
     askForNotificationsOnFirstTransfer()

@@ -12,11 +12,14 @@ import androidx.compose.animation.core.animateDp
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -77,6 +80,9 @@ fun Modifier.sharedContainer(key: String, visibility: AnimatedVisibilityScope, f
     ) {
       if (fullScreen && it == EnterExitState.Visible) 0.dp else CardCorner
     }
+  val shape = RoundedCornerShape(corner)
+  // The screens that grow from cards sit on the Scaffold default (colorScheme.background).
+  val backdrop = MaterialTheme.colorScheme.background
   return with(transition) {
     this@sharedContainer.sharedBounds(
         sharedContentState = rememberSharedContentState(key = key),
@@ -86,8 +92,11 @@ fun Modifier.sharedContainer(key: String, visibility: AnimatedVisibilityScope, f
         boundsTransform = BoundsTransform { _, _ -> tween(DURATION, easing = Emphasized) },
         resizeMode =
           SharedTransitionScope.ResizeMode.scaleToBounds(ContentScale.FillWidth, Alignment.TopCenter),
-        clipInOverlayDuringTransition = OverlayClip(RoundedCornerShape(corner)),
+        clipInOverlayDuringTransition = OverlayClip(shape),
       )
       .skipToLookaheadSize()
+      // A screen shrinking into its card is an opaque, crisply rounded surface the whole way, so
+      // the list behind never shows through it and nothing inside draws past its corners.
+      .then(if (fullScreen) Modifier.clip(shape).background(backdrop) else Modifier)
   }
 }

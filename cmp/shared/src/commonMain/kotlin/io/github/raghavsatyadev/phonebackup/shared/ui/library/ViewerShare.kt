@@ -37,12 +37,15 @@ import io.github.raghavsatyadev.phonebackup.shared.nav.LocalSharedTransitionScop
 class ViewerShare(val transition: Transition<ViewerState?>) {
   /** The photo on the viewer's current page; null until the pager reports one. */
   var pagedId by mutableStateOf<String?>(null)
-
-  /** The viewer's AnimatedContent scope. */
-  var viewerScope by mutableStateOf<AnimatedVisibilityScope?>(null)
 }
 
 val LocalViewerShare = staticCompositionLocalOf<ViewerShare?> { null }
+
+/**
+ * The open viewer's AnimatedContent scope, provided only inside the viewer, so nothing outlives the
+ * content it came from.
+ */
+private val LocalViewerScope = staticCompositionLocalOf<AnimatedVisibilityScope?> { null }
 
 private const val DURATION = 320
 private val Emphasized = CubicBezierEasing(0.2f, 0f, 0f, 1f)
@@ -74,13 +77,25 @@ internal fun ViewerHost(
       contentKey = { it != null },
     ) { open ->
       if (open != null) {
-        share.viewerScope = this
-        // The next photo opened starts from its own thumbnail, not the last page of this one.
-        DisposableEffect(share) { onDispose { share.pagedId = null } }
-        PhotoViewer(state, open, onEvent)
+        CompositionLocalProvider(LocalViewerScope provides this) {
+          // The next photo opened starts from its own thumbnail, not the last page of this one.
+          DisposableEffect(share) { onDispose { share.pagedId = null } }
+          PhotoViewer(state, open, onEvent)
+        }
       }
     }
   }
+}
+
+/**
+ * The viewer's bars leave in the first quarter of a close, so mid back swipe the photo's name never
+ * shows over the grid's own top bar. No-op outside the viewer host (previews).
+ */
+@Composable
+internal fun Modifier.viewerChromeExit(): Modifier {
+  val scope = LocalViewerScope.current ?: return this
+  val exit = with(scope) { Modifier.animateEnterExit(enter = EnterTransition.None, exit = fadeOut(tween(DURATION / 4))) }
+  return then(exit)
 }
 
 /** A grid thumbnail that leaves the grid while its photo is open in the viewer. */
@@ -105,7 +120,7 @@ internal fun SharedThumb(config: ServerConfig, photo: GalleryPhoto) {
 /** The viewer's side of the shared photo; only the page on screen takes part. */
 @Composable
 internal fun Modifier.viewerPhotoShare(id: String, isCurrent: Boolean): Modifier {
-  val scope = LocalViewerShare.current?.viewerScope ?: return this
+  val scope = LocalViewerScope.current ?: return this
   val shared = LocalSharedTransitionScope.current ?: return this
   return if (isCurrent) then(shared.photoBounds(id, scope)) else this
 }

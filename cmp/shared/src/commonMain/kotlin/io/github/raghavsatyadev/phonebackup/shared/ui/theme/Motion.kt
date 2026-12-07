@@ -17,6 +17,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -47,20 +48,25 @@ fun animationsEnabled(): Boolean {
  */
 @Composable
 fun DriftingShape(modifier: Modifier = Modifier, size: Dp = 160.dp, content: @Composable () -> Unit) {
-  val moving = animationsEnabled()
-  val turn by
-    rememberInfiniteTransition(label = "drift")
-      .animateFloat(
-        initialValue = 0f,
-        targetValue = if (moving) 360f else 0f,
-        animationSpec = infiniteRepeatable(tween(DRIFT_PERIOD_MILLIS, easing = LinearEasing)),
-        label = "turn",
-      )
+  // No infinite transition at all when animations are off: not even an idle one asks for frames.
+  val turn: State<Float>? =
+    if (animationsEnabled()) {
+      rememberInfiniteTransition(label = "drift")
+        .animateFloat(
+          initialValue = 0f,
+          targetValue = 360f,
+          animationSpec = infiniteRepeatable(tween(DRIFT_PERIOD_MILLIS, easing = LinearEasing)),
+          label = "turn",
+        )
+    } else {
+      null
+    }
   val shape = MaterialShapes.Cookie9Sided.toShape()
   Box(modifier.size(size), contentAlignment = Alignment.Center) {
     Box(
       Modifier.size(size)
-        .graphicsLayer { rotationZ = turn }
+        // Read in the layer, so each turn step redraws without recomposing.
+        .graphicsLayer { rotationZ = turn?.value ?: 0f }
         .background(MaterialTheme.colorScheme.primaryContainer, shape)
     )
     content()

@@ -21,6 +21,7 @@ baselineprofile = "1.6.0-alpha02"
 # Libraries
 activity = "1.14.0-alpha03"
 androidx-core = "1.20.0-alpha01"
+androidx-core-splashscreen = "1.2.0"
 coil = "3.6.3"
 collections-immutable = "0.5.2"
 compose-material3-mp = "1.13.0-rc01"
@@ -46,6 +47,7 @@ androidx-junit = "1.4.0-alpha04"
 [libraries]
 jna-platform = { module = "net.java.dev.jna:jna-platform", version.ref = "jna" }
 androidx-core = { module = "androidx.core:core-ktx", version.ref = "androidx-core" }
+androidx-core-splashscreen = { module = "androidx.core:core-splashscreen", version.ref = "androidx-core-splashscreen" }
 androidx-exifinterface = { module = "androidx.exifinterface:exifinterface", version.ref = "exifinterface" }
 compose-activity = { module = "androidx.activity:activity-compose", version.ref = "activity" }
 compose-ui-tooling = { module = "androidx.compose.ui:ui-tooling", version.ref = "compose-ui" }

@@ -18,7 +18,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.State
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
@@ -48,15 +48,19 @@ fun LuminousPulseStrip(
   modifier: Modifier = Modifier,
   height: Dp = 3.dp,
 ) {
-  val moving = active && animationsEnabled()
-  val phase by
-    rememberInfiniteTransition(label = "luminousStrip")
-      .animateFloat(
-        initialValue = 0f,
-        targetValue = if (moving) 1f else 0.5f,
-        animationSpec = infiniteRepeatable(tween(2200, easing = LinearEasing), RepeatMode.Reverse),
-        label = "phase",
-      )
+  // Only a moving strip owns an infinite transition; a still one draws at the middle phase.
+  val phase: State<Float>? =
+    if (active && animationsEnabled()) {
+      rememberInfiniteTransition(label = "luminousStrip")
+        .animateFloat(
+          initialValue = 0f,
+          targetValue = 1f,
+          animationSpec = infiniteRepeatable(tween(2200, easing = LinearEasing), RepeatMode.Reverse),
+          label = "phase",
+        )
+    } else {
+      null
+    }
   val scheme = MaterialTheme.colorScheme
   val track = scheme.surfaceContainerHighest.copy(alpha = 0.65f)
   val primary = scheme.primary
@@ -66,7 +70,7 @@ fun LuminousPulseStrip(
     drawRect(track)
     if (!active) return@Canvas
     val span = size.width * 0.55f
-    val center = size.width * (0.15f + 0.70f * phase)
+    val center = size.width * (0.15f + 0.70f * (phase?.value ?: 0.5f))
     drawRoundRect(
       brush =
         Brush.horizontalGradient(
@@ -85,15 +89,19 @@ fun LuminousPulseStrip(
  */
 fun Modifier.luminousEnergyBorder(active: Boolean, shape: Shape, strokeWidth: Dp = 1.5.dp): Modifier = composed {
   if (!active) return@composed this
-  val moving = animationsEnabled()
-  val phase by
-    rememberInfiniteTransition(label = "luminousBorder")
-      .animateFloat(
-        initialValue = 0f,
-        targetValue = if (moving) 1f else 0.35f,
-        animationSpec = infiniteRepeatable(tween(3200, easing = LinearEasing), RepeatMode.Reverse),
-        label = "borderPhase",
-      )
+  // Static border, with no infinite transition, when animations are off.
+  val phase: State<Float>? =
+    if (animationsEnabled()) {
+      rememberInfiniteTransition(label = "luminousBorder")
+        .animateFloat(
+          initialValue = 0f,
+          targetValue = 1f,
+          animationSpec = infiniteRepeatable(tween(3200, easing = LinearEasing), RepeatMode.Reverse),
+          label = "borderPhase",
+        )
+    } else {
+      null
+    }
   val scheme = MaterialTheme.colorScheme
   val c1 = scheme.primary.copy(alpha = 0.55f)
   val c2 = scheme.tertiary.copy(alpha = 0.45f)
@@ -101,7 +109,7 @@ fun Modifier.luminousEnergyBorder(active: Boolean, shape: Shape, strokeWidth: Dp
   drawWithContent {
     drawContent()
     val outline = shape.createOutline(size, layoutDirection, this)
-    val shift = size.width * (phase - 0.5f) * 0.8f
+    val shift = size.width * ((phase?.value ?: 0.35f) - 0.5f) * 0.8f
     drawOutline(
       outline = outline,
       brush =

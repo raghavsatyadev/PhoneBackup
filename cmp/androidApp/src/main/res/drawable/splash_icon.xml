@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The splash icon at rest: the launcher's phone-and-upload-badge art on a brand blue disk. 288dp
+  canvas with everything inside the centre 192dp circle the system keeps. The disk's radius is 88,
+  not the mask's 96, so splash_icon_animated's overshoot pop (peak ~1.054x, radius ~92.8) never
+  clips flat against the mask. It plays into this final frame on Android 12+; older versions show
+  it still.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+  android:width="288dp" android:height="288dp" android:viewportWidth="288" android:viewportHeight="288">
+  <group android:name="pop" android:pivotX="144" android:pivotY="144">
+    <path android:fillColor="#1565C0" android:pathData="M56,144a88,88 0 1,0 176,0a88,88 0 1,0 -176,0z" />
+    <!-- Launcher foreground coordinates (108 grid), scaled with the disk (88/96) and centred on it. -->
+    <group android:scaleX="2.2" android:scaleY="2.2" android:translateX="19.7" android:translateY="24.1">
+      <path android:fillColor="#FFFFFF"
+        android:pathData="M38,26h20a4,4 0,0 1,4 4v48a4,4 0,0 1,-4 4h-20a4,4 0,0 1,-4 -4v-48a4,4 0,0 1,4 -4z" />
+      <path android:fillColor="#B3E5FC" android:pathData="M37,32h22v42h-22z" />
+      <path android:fillColor="#FFB300" android:pathData="M50,40a3.5,3.5 0,1 0,7 0a3.5,3.5 0,1 0,-7 0z" />
+      <path android:fillColor="#2E7D32" android:pathData="M37,74L45,59L50,66L54,61L59,68V74Z" />
+      <path android:fillColor="#FFFFFF" android:pathData="M53,70a13,13 0,1 0,26 0a13,13 0,1 0,-26 0z" />
+      <path android:fillColor="#FF6D00" android:pathData="M55.5,70a10.5,10.5 0,1 0,21 0a10.5,10.5 0,1 0,-21 0z" />
+      <group android:name="arrow">
+        <path android:name="arrowPath" android:fillColor="#FFFFFF"
+          android:pathData="M66,62.5l-6.5,6.5h4.5v7.5h4v-7.5h4.5z" />
+      </group>
+    </group>
+  </group>
+</vector>

@@ -63,6 +63,8 @@ fun AppNavDisplay(nav: AppNav) {
         rememberSceneState(
           entries = decoratedEntries,
           sceneStrategies = listOf(SinglePaneSceneStrategy()),
+          // Lets shared elements cross scenes (a card into the screen it opens) without a hand-off.
+          sharedTransitionScope = this,
           onBack = onBack,
         )
       val backEventState = rememberNavigationEventState(sceneState)

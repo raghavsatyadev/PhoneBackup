@@ -2,6 +2,8 @@
 
 package io.github.raghavsatyadev.phonebackup.shared.ui.servers
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -130,11 +132,13 @@ fun ServersContent(
       )
     },
     floatingActionButton = {
+      val addLabel = stringResource(Res.string.action_add_by_address)
       ExtendedFloatingActionButton(
-        modifier = Modifier.sharedContainer(NEW_SERVER_CONTAINER_KEY),
+        // Its own label, so TalkBack names the button, not just "Button", whatever the text does.
+        modifier = Modifier.sharedContainer(NEW_SERVER_CONTAINER_KEY).semantics { contentDescription = addLabel },
         onClick = onAdd,
         icon = { Icon(painterResource(Res.drawable.ic_add), null) },
-        text = { Text(stringResource(Res.string.action_add_by_address)) },
+        text = { Text(addLabel) },
       )
     },
   ) { padding ->
