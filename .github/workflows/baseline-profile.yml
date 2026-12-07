@@ -59,6 +59,7 @@ jobs:
           chmod +x gradlew && ./gradlew :androidApp:generateBaselineProfile
           -Pbaselineprofile.managedDevice=true
           -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect
+          -Pandroid.experimental.testOptions.managedDevices.emulator.showKernelLogging=true
           --console=plain
 
       # The emulator's logcat, to see why an instrumentation run died.
