@@ -39,6 +39,10 @@ tasks.register("packageMsix") {
         val root = out.resolve("layout")
         out.deleteRecursively()
         copy { from(appImage); into(root) }
+        // WindowsApps is read-only: strip AppCDS flags so the JVM does not try to rewrite on exit.
+        root.resolve("app").listFiles { f -> f.extension == "cfg" }.orEmpty().forEach { cfg ->
+            cfg.writeText(cfg.readLines().filterNot { "SharedArchiveFile" in it || "AutoCreateSharedArchive" in it }.joinToString("\n", postfix = "\n"))
+        }
         copy { from("msix/Assets"); into(root.resolve("Assets")) }
         check(root.resolve("$msixAppName.exe").isFile) { "$msixAppName.exe is missing from the app image" }
         val manifest = file("msix/AppxManifest.xml").readText()

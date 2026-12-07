@@ -70,7 +70,10 @@ compose.desktop {
     // fills it in); the Windows per-user install lives in %LOCALAPPDATA%, which the user can write.
     // Packaged builds only: a `run` has no `$APPDIR`. Where the folder is read-only (MSIX, .deb)
     // the JVM just starts without the archive.
-    if (gradle.startParameter.taskNames.any { it.contains("package") || it.contains("Distributable") }) {
+    if (
+      System.getProperty("os.name").startsWith("Windows", ignoreCase = true) &&
+        gradle.startParameter.taskNames.any { it.contains("package") || it.contains("Distributable") }
+    ) {
       jvmArgs += listOf("-XX:+AutoCreateSharedArchive", "-XX:SharedArchiveFile=\$APPDIR/phonebackup.jsa")
     }
     // `packageReleaseMsi`: ProGuard shrinks and optimizes. Obfuscation stays off: libraries that load
