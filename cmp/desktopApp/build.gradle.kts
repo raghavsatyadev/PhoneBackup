@@ -65,24 +65,14 @@ val isDevVariant = providers.gradleProperty("appVariant").orNull.equals("dev", i
 compose.desktop {
   application {
     mainClass = "io.github.raghavsatyadev.phonebackup.desktop.MainKt"
-    // Faster startup: AppCDS. The JVM maps the classes it loaded last run from this archive and
-    // rewrites it on exit when the app or JVM changed. `$APPDIR` is the install folder (jpackage
-    // fills it in); the Windows per-user install lives in %LOCALAPPDATA%, which the user can write.
-    // Packaged builds only: a `run` has no `$APPDIR`. Where the folder is read-only (MSIX, .deb)
-    // the JVM just starts without the archive.
-    if (
-      System.getProperty("os.name").startsWith("Windows", ignoreCase = true) &&
-        gradle.startParameter.taskNames.any { it.contains("package") || it.contains("Distributable") }
-    ) {
-      jvmArgs += listOf("-XX:+AutoCreateSharedArchive", "-XX:SharedArchiveFile=\$APPDIR/phonebackup.jsa")
-    }
-    // `packageReleaseMsi`: ProGuard shrinks and optimizes. Obfuscation stays off: libraries that load
-    // classes by name (see proguard-rules.pro) must keep their names.
+    // `packageReleaseMsi`: ProGuard only shrinks. No optimization: it emits bytecode that JVM 21+
+    // rejects with a VerifyError. Obfuscation stays off: libraries that load classes by name (see
+    // proguard-rules.pro) must keep their names.
     buildTypes.release.proguard {
       version.set("7.10.0")
       configurationFiles.from(project.file("proguard-rules.pro"))
       obfuscate.set(false)
-      optimize.set(true)
+      optimize.set(false)
     }
     nativeDistributions {
       targetFormats(TargetFormat.Msi, TargetFormat.Exe, TargetFormat.Dmg, TargetFormat.Deb)
