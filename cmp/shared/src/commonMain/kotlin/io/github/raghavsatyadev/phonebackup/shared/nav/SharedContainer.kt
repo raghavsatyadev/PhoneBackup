@@ -103,7 +103,7 @@ fun Modifier.sharedContainer(
   // The screens that grow from cards sit on the Scaffold default (colorScheme.background).
   val backdrop = MaterialTheme.colorScheme.background
   return with(transition) {
-    val sharedState = rememberSharedContentState(key = key)
+    val sharedState = rememberSeekableSharedContentState(key = key)
     this@sharedContainer.sharedBounds(
         sharedContentState = sharedState,
         animatedVisibilityScope = visibility,

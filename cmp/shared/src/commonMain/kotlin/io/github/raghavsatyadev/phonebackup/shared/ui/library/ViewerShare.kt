@@ -32,6 +32,7 @@ import androidx.compose.ui.layout.ContentScale
 import io.github.raghavsatyadev.phonebackup.shared.data.GalleryPhoto
 import io.github.raghavsatyadev.phonebackup.shared.data.ServerConfig
 import io.github.raghavsatyadev.phonebackup.shared.nav.LocalSharedTransitionScope
+import io.github.raghavsatyadev.phonebackup.shared.nav.rememberSeekableSharedContentState
 
 /** What a photo grid and the viewer over it share, so a thumbnail grows into the viewer and back. */
 class ViewerShare(val transition: Transition<ViewerState?>) {
@@ -129,7 +130,7 @@ internal fun Modifier.viewerPhotoShare(id: String, isCurrent: Boolean): Modifier
 @Composable
 private fun SharedTransitionScope.photoBounds(id: String, visibility: AnimatedVisibilityScope): Modifier =
   Modifier.sharedBounds(
-    sharedContentState = rememberSharedContentState(key = photoKey(id)),
+    sharedContentState = rememberSeekableSharedContentState(key = photoKey(id)),
     animatedVisibilityScope = visibility,
     boundsTransform = BoundsTransform { _, _ -> tween(DURATION, easing = Emphasized) },
     resizeMode = SharedTransitionScope.ResizeMode.scaleToBounds(ContentScale.Crop, Alignment.Center),

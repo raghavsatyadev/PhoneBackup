@@ -13,29 +13,31 @@ versionCode = "2"
 versionName = "1.1.1"
 
 # Plugins (same as SCUS, already cached on this machine)
-agp = "9.6.0-alpha07"
-kotlin = "2.5.0-RC2"
-hotswan = "2.4.0"
+agp = "9.6.0-alpha08"
+kotlin = "2.5.0"
+hotswan = "2.4.1"
 baselineprofile = "1.6.0-alpha02"
 
 # Libraries
 activity = "1.14.0-alpha03"
-androidx-core = "1.20.0-alpha01"
+androidx-core = "1.20.0-rc01"
 androidx-core-splashscreen = "1.2.0"
-coil = "3.6.3"
+coil = "3.7.0"
 collections-immutable = "0.5.2"
-compose-material3-mp = "1.13.0-rc01"
-compose-multiplatform = "1.13.0-rc01"
-compose-ui = "1.14.0-alpha01"
+compose-material3-mp = "1.13.0"
+compose-multiplatform = "1.13.0"
+compose-ui = "1.14.0-alpha02"
 coroutines = "1.11.0"
 exifinterface = "1.5.0-beta02"
 kotlinx-datetime = "0.8.0"
 koin = "4.3.0-Beta1"
 ktor = "3.6.2"
 jna = "5.19.1"
+lifecycle = "2.12.0-alpha07"
 lifecycle-mp = "2.11.0"
+navigation3 = "1.3.0-alpha06"
 navigation3-mp = "1.2.0"
-navigationevent-mp = "1.1.0"
+navigationevent = "1.2.0"
 serialization = "1.13.0"
 telephoto = "0.19.0"
 benchmark-macro = "1.6.0-alpha02"
@@ -51,6 +53,7 @@ androidx-core-splashscreen = { module = "androidx.core:core-splashscreen", versi
 androidx-exifinterface = { module = "androidx.exifinterface:exifinterface", version.ref = "exifinterface" }
 compose-activity = { module = "androidx.activity:activity-compose", version.ref = "activity" }
 compose-ui-tooling = { module = "androidx.compose.ui:ui-tooling", version.ref = "compose-ui" }
+compose-animation = { module = "androidx.compose.animation:animation", version.ref = "compose-ui" }
 
 compose-ui-mp = { module = "org.jetbrains.compose.ui:ui", version.ref = "compose-multiplatform" }
 compose-foundation-mp = { module = "org.jetbrains.compose.foundation:foundation", version.ref = "compose-multiplatform" }
@@ -63,8 +66,13 @@ compose-runtime-mp = { module = "org.jetbrains.compose.runtime:runtime", version
 lifecycle-viewmodel-compose-mp = { module = "org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "lifecycle-mp" }
 lifecycle-runtime-compose-mp = { module = "org.jetbrains.androidx.lifecycle:lifecycle-runtime-compose", version.ref = "lifecycle-mp" }
 lifecycle-viewmodel-navigation3-mp = { module = "org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-navigation3", version.ref = "lifecycle-mp" }
-navigationevent-compose-mp = { module = "org.jetbrains.androidx.navigationevent:navigationevent-compose", version.ref = "navigationevent-mp" }
+navigationevent-compose-mp = { module = "androidx.navigationevent:navigationevent-compose", version.ref = "navigationevent" }
 navigation3-ui-mp = { module = "org.jetbrains.androidx.navigation3:navigation3-ui", version.ref = "navigation3-mp" }
+
+# Android-only: androidx Navigation 3 1.3 (deferred predictive back) ahead of the JetBrains 1.2 port.
+navigation3-runtime = { module = "androidx.navigation3:navigation3-runtime", version.ref = "navigation3" }
+navigation3-ui = { module = "androidx.navigation3:navigation3-ui", version.ref = "navigation3" }
+lifecycle-viewmodel-navigation3 = { module = "androidx.lifecycle:lifecycle-viewmodel-navigation3", version.ref = "lifecycle" }
 
 coil-compose-mp = { module = "io.coil-kt.coil3:coil-compose", version.ref = "coil" }
 telephoto-zoomable = { module = "me.saket.telephoto:zoomable", version.ref = "telephoto" }

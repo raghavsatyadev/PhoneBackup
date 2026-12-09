@@ -11,7 +11,7 @@ plugins {
 kotlin {
   android {
     namespace = libs.versions.sharedNameSpace.get()
-    compileSdk { version = release(libs.versions.compileSdk.get().toInt()) { minorApiLevel = 1 } }
+    compileSdk { version = release(libs.versions.compileSdk.get().toInt()) { minorApiLevel = 2 } }
     minSdk = libs.versions.minSdk.get().toInt()
     androidResources.enable = true
     compilerOptions { jvmTarget.set(JvmTarget.JVM_21) }
@@ -45,6 +45,12 @@ kotlin {
       implementation(libs.androidx.exifinterface)
       implementation(libs.androidx.core)
       implementation(libs.kotlinx.coroutines.android)
+      // Navigation 3 1.3 (deferred predictive back) and Compose Animation 1.14 (SeekToTarget shared
+      // bounds) on Android only; desktop stays on the JetBrains 1.2 port from commonMain.
+      implementation(libs.navigation3.ui)
+      implementation(libs.navigation3.runtime)
+      implementation(libs.lifecycle.viewmodel.navigation3)
+      implementation(libs.compose.animation)
     }
     val desktopMain by getting {
       dependencies {
