@@ -840,7 +840,7 @@ func StartWebServer(port int, lan bool, initialStatus *BackupStatus) {
 		RegisterTransfer(initialStatus)
 	}
 
-	handler := SetupHTTPServer()
+	handler := guardAPI(SetupHTTPServer(), lan)
 	addr := dashboardAddr(port, lan)
 
 	server := &http.Server{

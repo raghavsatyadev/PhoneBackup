@@ -481,7 +481,7 @@ func (s *BackupStatus) Save() error {
 		catalogPath := filepath.Join(logsDir, "files_catalog.json")
 		rawCatalog, err := json.MarshalIndent(s.Files, "", "  ")
 		if err == nil {
-			_ = os.WriteFile(catalogPath, rawCatalog, 0644)
+			_ = writeFileAtomic(catalogPath, rawCatalog, 0644)
 		}
 	}
 
@@ -489,7 +489,7 @@ func (s *BackupStatus) Save() error {
 	failedPath := filepath.Join(logsDir, "failed_files.json")
 	rawFailed, err := json.MarshalIndent(s.FailedList, "", "  ")
 	if err == nil {
-		_ = os.WriteFile(failedPath, rawFailed, 0644)
+		_ = writeFileAtomic(failedPath, rawFailed, 0644)
 	}
 
 	// 3. Write phonebackup_status.json inside logs/ AND at root directory WITHOUT the massive files array (checkpoint < 15KB)
@@ -503,7 +503,7 @@ func (s *BackupStatus) Save() error {
 
 	// Write inside logs/
 	logsStatusPath := filepath.Join(logsDir, "phonebackup_status.json")
-	if err := os.WriteFile(logsStatusPath, raw, 0644); err != nil {
+	if err := writeFileAtomic(logsStatusPath, raw, 0644); err != nil {
 		return err
 	}
 
@@ -882,8 +882,10 @@ func RunTransferEngine(ctx context.Context, status *BackupStatus, onProgress fun
 
 		// Live in-flight monitor ticker: polls localPath size every 400ms while ADB pulls
 		stopMonitor := make(chan struct{})
+		monitorDone := make(chan struct{})
 
 		go func() {
+			defer close(monitorDone)
 			ticker := time.NewTicker(400 * time.Millisecond)
 			defer ticker.Stop()
 			for {
@@ -917,6 +919,9 @@ func RunTransferEngine(ctx context.Context, status *BackupStatus, onProgress fun
 		}
 
 		close(stopMonitor)
+		// Wait for the monitor to exit: it shares speed/ETA state with this loop and must not
+		// call sampleSpeed or onProgress after this point.
+		<-monitorDone
 
 		if ctx.Err() != nil {
 			_ = os.Remove(item.LocalPath)
@@ -932,6 +937,15 @@ func RunTransferEngine(ctx context.Context, status *BackupStatus, onProgress fun
 				onProgress(status)
 			}
 			return ctx.Err()
+		}
+
+		if pullErr == nil {
+			// adb can exit 0 yet leave a short or still-growing copy; check against the size seen at scan time.
+			if fi, serr := os.Stat(item.LocalPath); serr != nil {
+				pullErr = serr
+			} else if item.Size > 0 && fi.Size() != item.Size {
+				pullErr = fmt.Errorf("size mismatch after pull: got %d bytes, expected %d", fi.Size(), item.Size)
+			}
 		}
 
 		if pullErr != nil {

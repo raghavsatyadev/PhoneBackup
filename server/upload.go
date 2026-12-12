@@ -276,6 +276,10 @@ func (u *UploadServer) store(root string, src io.Reader, m *PhotoMeta) (uploadRe
 		}
 	}
 	m.FileName = final
+	if skipped {
+		// Same name and size already on disk: keep its mtime and saved tags untouched.
+		return uploadResult{FileName: final, Album: m.Album, Skipped: true, Size: size}, nil
+	}
 	target := filepath.Join(albumDir, final)
 	if !m.TakenAt.IsZero() {
 		_ = os.Chtimes(target, m.TakenAt, m.TakenAt)

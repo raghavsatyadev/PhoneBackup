@@ -108,16 +108,18 @@ class ShareQueue(
    * [block] reports (filesDone, name of the file just copied).
    */
   suspend fun <T> copying(total: Int, block: suspend (report: (Int, String) -> Unit) -> T): T {
-    val base =
-      copyLock.withLock {
-        copiesRunning++
-        val before = _copy.value
-        _copy.value = TransferProgress(TransferPhase.Copying, before?.done ?: 0, (before?.total ?: 0) + total)
-        before?.total ?: 0
-      }
+    copyLock.withLock {
+      copiesRunning++
+      val before = _copy.value
+      _copy.value = TransferProgress(TransferPhase.Copying, before?.done ?: 0, (before?.total ?: 0) + total)
+    }
+    var reported = 0
     try {
       return block { done, name ->
-        _copy.update { it?.copy(done = base + done, fileName = name) }
+        // Add only what this copy finished since its last report, so overlapping copies add up.
+        val delta = done - reported
+        reported = done
+        _copy.update { it?.copy(done = it.done + delta, fileName = name) }
       }
     } finally {
       withContext(NonCancellable) { copyLock.withLock { if (--copiesRunning == 0) _copy.value = null } }
