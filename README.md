@@ -87,7 +87,9 @@ Help me install and set up PhoneBackup: https://github.com/raghavsatyadev/PhoneB
 - JSON configuration file for coding agents: **[docs/agent-settings.md](docs/agent-settings.md)**
 - Run the Compose Multiplatform desktop app from source (requires JDK 21):
   ```bash
-  git clone https://github.com/raghavsatyadev/PhoneBackup.git && cd PhoneBackup/cmp && ./gradlew :desktopApp:run
+  git clone https://github.com/raghavsatyadev/PhoneBackup.git
+  cd PhoneBackup/cmp
+  ./gradlew :desktopApp:run
   ```
 
 </details>
