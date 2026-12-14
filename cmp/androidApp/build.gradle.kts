@@ -1,10 +1,10 @@
 import java.util.Properties
 
 plugins {
-  alias(libs.plugins.android.application)
-  alias(libs.plugins.baselineprofile)
-  alias(libs.plugins.compose.multiplatform)
-  alias(libs.plugins.compose.compiler)
+  alias(appkit.plugins.android.application)
+  alias(appkit.plugins.baselineprofile)
+  alias(appkit.plugins.compose.multiplatform)
+  alias(appkit.plugins.compose.compiler)
 }
 
 // Compose HotSwan hot reload is opt-in (-Photswan=true), so release and baseline-profile builds never
@@ -114,17 +114,20 @@ baselineProfile {
 
 dependencies {
   implementation(projects.shared)
-  implementation(libs.androidx.profileinstaller)
+  implementation(appkit.androidx.profileinstaller)
   "baselineProfile"(project(":baselineprofile"))
-  implementation(libs.compose.activity)
-  implementation(libs.androidx.core)
-  implementation(libs.androidx.core.splashscreen)
-  implementation(libs.bundles.compose.mp)
-  implementation(libs.bundles.lifecycle.mp)
-  implementation(libs.kotlinx.coroutines.android)
-  debugImplementation(libs.compose.ui.tooling)
+  implementation(appkit.androidx.activity.compose)
+  implementation(appkit.androidx.core.ktx)
+  implementation(appkit.androidx.splashscreen)
+  implementation(appkit.bundles.compose.mp)
+  implementation(appkit.compose.material3.adaptive.navigation.suite.mp)
+  implementation(appkit.bundles.lifecycle.mp)
+  implementation(appkit.bundles.navigation.mp)
+  implementation(appkit.navigationevent.compose)
+  implementation(appkit.kotlinx.coroutines.android)
+  debugImplementation(appkit.androidx.compose.ui.tooling)
   // Every build type, release included, keeps foundation on the same version as ui (ComposeUiFlags).
-  implementation("androidx.compose.foundation:foundation:${libs.versions.compose.ui.get()}")
+  implementation(appkit.androidx.compose.foundation)
   implementation(appkit.appkit.lan.discovery)
   // GitHub self-update installer: Dev and Git flavors only, never a Play (Prod) build.
   "DevImplementation"(appkit.appkit.updater.android.installer)

@@ -1,11 +1,11 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
-  alias(libs.plugins.kotlin.multiplatform)
-  alias(libs.plugins.kotlin.multiplatform.library)
-  alias(libs.plugins.compose.multiplatform)
-  alias(libs.plugins.compose.compiler)
-  alias(libs.plugins.kotlin.serialization)
+  alias(appkit.plugins.kotlin.multiplatform)
+  alias(appkit.plugins.kotlin.multiplatform.library)
+  alias(appkit.plugins.compose.multiplatform)
+  alias(appkit.plugins.compose.compiler)
+  alias(appkit.plugins.kotlin.serialization)
 }
 
 kotlin {
@@ -21,20 +21,20 @@ kotlin {
 
   sourceSets {
     commonMain.dependencies {
-      implementation(libs.bundles.compose.mp)
-      implementation(libs.bundles.lifecycle.mp)
-      implementation(libs.coil.compose.mp)
-      implementation(libs.coil.network.ktor3)
+      implementation(appkit.bundles.compose.mp)
+      implementation(appkit.compose.material3.adaptive.navigation.suite.mp)
+      implementation(appkit.bundles.lifecycle.mp)
+      implementation(appkit.bundles.navigation.mp)
+      implementation(appkit.navigationevent.compose)
+      implementation(appkit.bundles.coil.mp)
       implementation(libs.telephoto.zoomable)
       implementation(libs.telephoto.flick)
-      implementation(libs.kotlinx.coroutines.core)
-      implementation(libs.kotlinx.collections.immutable)
-      implementation(libs.kotlinx.datetime)
-      implementation(libs.kotlinx.serialization.json)
-      implementation(libs.ktor.client.core)
+      implementation(appkit.bundles.kotlin)
+      implementation(appkit.kotlinx.collections.immutable)
+      implementation(appkit.ktor.client.core)
       // Sample mode: an in-memory fake PC behind the same HTTP client (no network).
-      implementation(libs.ktor.client.mock)
-      api(libs.koin.core)
+      implementation(appkit.ktor.client.mock)
+      api(appkit.koin.core)
       // AppKit: opt-in local diagnostics, theme, shared UI, settings transfer and the update API.
       // api so the app modules can initialize and host them.
       api(appkit.bundles.appkit.diagnostics)
@@ -43,32 +43,31 @@ kotlin {
       api(appkit.appkit.settings.transfer)
       api(appkit.appkit.sample.mode)
       api(appkit.bundles.appkit.updater.play.clean)
-      implementation(libs.koin.compose)
-      implementation(libs.koin.compose.viewmodel)
-      implementation(libs.koin.compose.navigation3)
+      implementation(appkit.koin.compose.mp)
+      implementation(appkit.koin.compose.viewmodel.mp)
+      implementation(appkit.koin.compose.navigation3.mp)
     }
     androidMain.dependencies {
-      implementation(libs.ktor.client.okhttp)
-      implementation(libs.compose.activity)
+      implementation(appkit.ktor.client.okhttp)
+      implementation(appkit.androidx.activity.compose)
       implementation(libs.androidx.exifinterface)
-      implementation(libs.androidx.core)
-      implementation(libs.kotlinx.coroutines.android)
+      implementation(appkit.androidx.core.ktx)
+      implementation(appkit.kotlinx.coroutines.android)
       // Navigation 3 1.3 (deferred predictive back) and Compose Animation 1.14 (SeekToTarget shared
       // bounds) on Android only; desktop stays on the JetBrains 1.2 port from commonMain.
-      implementation(libs.navigation3.ui)
-      implementation(libs.navigation3.runtime)
-      implementation(libs.lifecycle.viewmodel.navigation3)
-      implementation(libs.compose.animation)
+      implementation(appkit.bundles.navigation)
+      implementation(appkit.lifecycle.viewmodel.navigation3)
+      implementation(appkit.androidx.compose.animation)
     }
     val desktopMain by getting {
       dependencies {
-        implementation(libs.ktor.client.okhttp)
-        implementation(libs.kotlinx.coroutines.swing)
+        implementation(appkit.ktor.client.okhttp)
+        implementation(appkit.kotlinx.coroutines.swing)
       }
     }
     commonTest.dependencies {
-      implementation(libs.kotlin.test)
-      implementation(libs.kotlinx.coroutines.test)
+      implementation(appkit.kotlin.test)
+      implementation(appkit.kotlinx.coroutines.test)
     }
   }
 }

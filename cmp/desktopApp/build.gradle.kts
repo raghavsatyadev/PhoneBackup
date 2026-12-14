@@ -1,10 +1,10 @@
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
 
 plugins {
-  alias(libs.plugins.kotlin.jvm)
-  alias(libs.plugins.compose.multiplatform)
-  alias(libs.plugins.compose.compiler)
-  alias(libs.plugins.kotlin.serialization)
+  alias(appkit.plugins.kotlin.jvm)
+  alias(appkit.plugins.compose.multiplatform)
+  alias(appkit.plugins.compose.compiler)
+  alias(appkit.plugins.kotlin.serialization)
 }
 
 kotlin { jvmToolchain(21) }
@@ -12,11 +12,14 @@ kotlin { jvmToolchain(21) }
 dependencies {
   implementation(projects.shared)
   implementation(compose.desktop.currentOs)
-  implementation(libs.bundles.compose.mp)
-  implementation(libs.bundles.lifecycle.mp)
-  implementation(libs.kotlinx.coroutines.swing)
-  implementation(libs.kotlinx.serialization.json)
-  implementation(libs.jna.platform)
+  implementation(appkit.bundles.compose.mp)
+  implementation(appkit.compose.material3.adaptive.navigation.suite.mp)
+  implementation(appkit.bundles.lifecycle.mp)
+  implementation(appkit.bundles.navigation.mp)
+  implementation(appkit.navigationevent.compose)
+  implementation(appkit.kotlinx.coroutines.swing)
+  implementation(appkit.kotlinx.serialization.json)
+  implementation(appkit.jna.platform)
   implementation(appkit.bundles.appkit.desktop)
 }
 

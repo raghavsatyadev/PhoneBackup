@@ -1,21 +1,21 @@
 plugins {
-  alias(libs.plugins.android.application) apply false
-  alias(libs.plugins.android.test) apply false
-  alias(libs.plugins.baselineprofile) apply false
-  alias(libs.plugins.kotlin.multiplatform) apply false
-  alias(libs.plugins.kotlin.jvm) apply false
-  alias(libs.plugins.kotlin.multiplatform.library) apply false
-  alias(libs.plugins.compose.multiplatform) apply false
-  alias(libs.plugins.compose.compiler) apply false
-  alias(libs.plugins.hotswan.compiler) apply false
-  alias(libs.plugins.kotlin.serialization) apply false
+  alias(appkit.plugins.android.application) apply false
+  alias(appkit.plugins.android.test) apply false
+  alias(appkit.plugins.baselineprofile) apply false
+  alias(appkit.plugins.kotlin.multiplatform) apply false
+  alias(appkit.plugins.kotlin.jvm) apply false
+  alias(appkit.plugins.kotlin.multiplatform.library) apply false
+  alias(appkit.plugins.compose.multiplatform) apply false
+  alias(appkit.plugins.compose.compiler) apply false
+  alias(appkit.plugins.hotswan.compiler) apply false
+  alias(appkit.plugins.kotlin.serialization) apply false
 }
 
 // The androidx tooling libs (compose-ui) run ahead of Compose Multiplatform, which maps animation,
 // foundation, runtime and ui to an older androidx release on Android. Mixed Compose versions crash
 // R8 builds at runtime (NoClassDefFoundError: ComposeUiFlags), so Android pins every androidx
 // Compose core group to compose-ui. Desktop (desktop*/jvm*/common*/metadata*) stays on CMP.
-val composeUi: String = libs.versions.compose.ui.get()
+val composeUi: String = appkit.versions.compose.ui.get()
 val alignedComposeGroups =
   setOf("androidx.compose.animation", "androidx.compose.foundation", "androidx.compose.runtime", "androidx.compose.ui")
 
