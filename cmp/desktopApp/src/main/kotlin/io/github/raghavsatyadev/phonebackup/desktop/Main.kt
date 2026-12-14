@@ -14,6 +14,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
+import io.github.raghavsatyadev.diagnostics.DesktopDiagnosticsPlatform
+import io.github.raghavsatyadev.diagnostics.DiagnosticsConfig
+import io.github.raghavsatyadev.diagnostics.DiagnosticsManager
 import io.github.raghavsatyadev.phonebackup.desktop.server.PairingDialog
 import io.github.raghavsatyadev.phonebackup.desktop.server.PairingRequests
 import io.github.raghavsatyadev.phonebackup.desktop.server.ServerProcess
@@ -56,6 +59,12 @@ fun main() {
   val visible = MutableStateFlow(true)
   val flyoutAnchor = MutableStateFlow<TrayFlyoutAnchor?>(null)
   if (!SingleInstance.claim { visible.value = true }) exitProcess(0)
+  // jpackage sets the version in the installed app; a Gradle run has none.
+  val version = System.getProperty("jpackage.app-version") ?: "dev"
+  DiagnosticsManager.initialize(
+    DiagnosticsConfig("PhoneBackup", version, "raghavsatyadev/PhoneBackup"),
+    DesktopDiagnosticsPlatform("PhoneBackup"),
+  )
   val server = ServerProcess()
   if (!server.start()) System.err.println("The PhoneBackup server did not start; see ${server.logFile}")
   StartAtSignIn.removeOldEntry()

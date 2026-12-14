@@ -7,6 +7,9 @@ import android.net.nsd.NsdManager
 import android.os.Build
 import android.provider.Settings
 import android.os.Bundle
+import io.github.raghavsatyadev.diagnostics.AndroidDiagnosticsPlatform
+import io.github.raghavsatyadev.diagnostics.DiagnosticsConfig
+import io.github.raghavsatyadev.diagnostics.DiagnosticsManager
 import io.github.raghavsatyadev.phonebackup.discovery.LocalNetworkAccess
 import io.github.raghavsatyadev.phonebackup.discovery.NsdDiscovery
 import io.github.raghavsatyadev.phonebackup.shared.appModule
@@ -48,6 +51,14 @@ class PhoneBackupApp : Application(), KoinComponent {
     super.onCreate()
     localNetwork = LocalNetworkAccess(this)
     val sample = AndroidSampleMode(this)
+    // Early, so an opted-in crash in the start-up below is kept. Sample mode never prompts, nor do
+    // the profile and benchmark builds, whose UI journeys the dialog would block.
+    val automated = listOf("benchmark", "nonMinified").any { BuildConfig.BUILD_TYPE.startsWith(it) }
+    DiagnosticsManager.initialize(
+      DiagnosticsConfig("PhoneBackup", BuildConfig.VERSION_NAME, "raghavsatyadev/PhoneBackup"),
+      AndroidDiagnosticsPlatform(this),
+      promptOnFirstRun = !sample.active && !automated,
+    )
     if (BuildConfig.SELF_UPDATE_ENABLED && !sample.active) updater = GitHubUpdater(this)
     startKoin { modules(if (sample.active) sampleModule(sample) else realModule(sample)) }
     importer = AndroidPhotoImporter(this, if (sample.active) AndroidSampleMode.INCOMING_FOLDER else "incoming")

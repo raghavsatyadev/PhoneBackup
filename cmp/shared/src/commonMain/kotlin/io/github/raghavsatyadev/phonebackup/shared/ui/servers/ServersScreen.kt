@@ -41,6 +41,8 @@ import androidx.compose.ui.tooling.preview.AndroidUiModes
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.raghavsatyadev.diagnostics.DiagnosticsManager
+import io.github.raghavsatyadev.diagnostics.ui.DiagnosticsSettingsSection
 import io.github.raghavsatyadev.phonebackup.shared.data.FoundServer
 import io.github.raghavsatyadev.phonebackup.shared.nav.NEW_SERVER_CONTAINER_KEY
 import io.github.raghavsatyadev.phonebackup.shared.nav.NewServerCorner
@@ -103,6 +105,7 @@ fun ServersRoute(
     themeMode = theme,
     onThemeMode = viewModel::pickTheme,
     onCheckForUpdates = if (updater.available) updater::checkNow else null,
+    diagnostics = if (DiagnosticsManager.currentConfig() != null) ({ DiagnosticsSettingsSection() }) else null,
   )
 }
 
@@ -122,6 +125,8 @@ fun ServersContent(
   onThemeMode: (ThemeMode) -> Unit = {},
   /** Null hides "Check for updates" (builds that don't update themselves). */
   onCheckForUpdates: (() -> Unit)? = null,
+  /** Local crash logs and bug reports; null in previews. */
+  diagnostics: (@Composable () -> Unit)? = null,
 ) {
   Scaffold(
     modifier = modifier,
@@ -181,6 +186,7 @@ fun ServersContent(
       }
       if (showSampleEntry) item { SampleModeEntryContent(onStartSample) }
       item { ThemeSection(themeMode, onThemeMode) }
+      diagnostics?.let { item { it() } }
       item { AboutSection(onCheckForUpdates = onCheckForUpdates) }
     }
   }

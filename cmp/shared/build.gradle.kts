@@ -35,6 +35,9 @@ kotlin {
       // Sample mode: an in-memory fake PC behind the same HTTP client (no network).
       implementation(libs.ktor.client.mock)
       api(libs.koin.core)
+      // Local, opt-in crash and bug reports; api so the app modules can initialize and host it.
+      api(libs.diagnostics.core)
+      api(libs.diagnostics.ui)
       implementation(libs.koin.compose)
       implementation(libs.koin.compose.viewmodel)
       implementation(libs.koin.compose.navigation3)

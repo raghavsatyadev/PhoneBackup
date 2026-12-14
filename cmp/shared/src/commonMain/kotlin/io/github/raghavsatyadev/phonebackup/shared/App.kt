@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.statusBars
+import io.github.raghavsatyadev.diagnostics.ui.DiagnosticsHost
 import io.github.raghavsatyadev.phonebackup.shared.sample.SampleMode
 import io.github.raghavsatyadev.phonebackup.shared.sample.SampleModeBannerContent
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -133,7 +134,10 @@ private fun SavedTheme(onDarkChange: (Boolean) -> Unit = {}, content: @Composabl
       ThemeToggle(dark) { toDark -> settings.setThemeMode(if (toDark) ThemeMode.DARK else ThemeMode.LIGHT) }
     }
   ThemeRevealHost(themeKey = dark) {
-    AppTheme(dark = dark) { CompositionLocalProvider(LocalThemeToggle provides toggle, content = content) }
+    AppTheme(dark = dark) {
+      CompositionLocalProvider(LocalThemeToggle provides toggle, content = content)
+      DiagnosticsHost()
+    }
   }
 }
 
