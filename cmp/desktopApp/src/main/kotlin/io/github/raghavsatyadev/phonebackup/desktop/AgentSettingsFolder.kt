@@ -1,5 +1,6 @@
 package io.github.raghavsatyadev.phonebackup.desktop
 
+import io.github.raghavsatyadev.appkit.settings.AgentSettingsFolder as DropFolder
 import io.github.raghavsatyadev.phonebackup.shared.data.ServerConfig
 import io.github.raghavsatyadev.phonebackup.shared.data.SettingsStore
 import io.github.raghavsatyadev.phonebackup.shared.data.SettingsTransfer
@@ -7,10 +8,6 @@ import io.github.raghavsatyadev.phonebackup.shared.data.UploadClient
 import io.github.raghavsatyadev.phonebackup.shared.data.UploadDirSetting
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
-import kotlinx.coroutines.launch
 
 /**
  * Lets an AI agent read and set every setting of the PC app through files in the PhoneBackup
@@ -26,31 +23,10 @@ class AgentSettingsFolder(settings: SettingsStore, client: UploadClient) {
   private val dir = configDir()?.let { File(it, "phonebackup") }
   private val transfer = SettingsTransfer(settings, ServerFolder(client))
 
+  /** Watches the drop folder through AppKit's [DropFolder]; nothing where there is no config dir. */
   fun start(scope: CoroutineScope) {
     val dir = dir ?: return
-    scope.launch(Dispatchers.IO) {
-      writeCurrent(dir)
-      while (isActive) {
-        val drop = File(dir, IMPORT)
-        if (drop.isFile) {
-          val result = runCatching { transfer.importJson(drop.readText()) }
-            .getOrElse { "{\"ok\": false, \"applied\": [], \"ignored\": [], \"errors\": [\"${it.message.orEmpty().replace("\"", "'")}\"]}" }
-          File(dir, RESULT).writeText(result)
-          val applied = File(dir, APPLIED)
-          applied.delete()
-          if (!drop.renameTo(applied)) drop.delete()
-          writeCurrent(dir)
-        }
-        delay(POLL_MS)
-      }
-    }
-  }
-
-  private suspend fun writeCurrent(dir: File) {
-    runCatching {
-      dir.mkdirs()
-      File(dir, CURRENT).writeText(transfer.exportJson())
-    }
+    DropFolder(dir, exportJson = { transfer.exportJson() }, importJson = { transfer.importJson(it) }).start(scope)
   }
 
   /** The photo folder, through the server on this PC (it only takes the change from this PC). */
@@ -65,13 +41,5 @@ class AgentSettingsFolder(settings: SettingsStore, client: UploadClient) {
         ?.let { runCatching { it.readText().trim() }.getOrNull() }.orEmpty()
       return ServerConfig("127.0.0.1:${ServerConfig.DEFAULT_PORT}", token)
     }
-  }
-
-  private companion object {
-    const val IMPORT = "settings-import.json"
-    const val APPLIED = "settings-import.applied.json"
-    const val RESULT = "settings-import.result.json"
-    const val CURRENT = "settings.current.json"
-    const val POLL_MS = 3_000L
   }
 }

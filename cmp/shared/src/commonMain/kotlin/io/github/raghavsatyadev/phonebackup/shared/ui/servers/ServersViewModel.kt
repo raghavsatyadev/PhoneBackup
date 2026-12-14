@@ -6,7 +6,7 @@ import androidx.lifecycle.viewModelScope
 import io.github.raghavsatyadev.phonebackup.shared.data.FoundServer
 import io.github.raghavsatyadev.phonebackup.shared.data.ServerList
 import io.github.raghavsatyadev.phonebackup.shared.data.SettingsStore
-import io.github.raghavsatyadev.phonebackup.shared.data.ThemeMode
+import io.github.raghavsatyadev.appkit.theme.AppThemeMode
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
@@ -50,9 +50,9 @@ class ServersViewModel(
     combine(settings.servers, found) { list, net -> toState(list, net, canSearch) }
       .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), toState(settings.servers.value, found.value, canSearch))
 
-  val themeMode: StateFlow<ThemeMode> = settings.themeMode
+  val themeMode: StateFlow<AppThemeMode> = settings.themeMode
 
-  fun pickTheme(mode: ThemeMode) = settings.setThemeMode(mode)
+  fun pickTheme(mode: AppThemeMode) = settings.setThemeMode(mode)
 
   fun onEvent(event: ServersEvent) {
     when (event) {

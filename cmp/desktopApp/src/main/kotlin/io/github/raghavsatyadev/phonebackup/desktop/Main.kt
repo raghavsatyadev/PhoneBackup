@@ -1,6 +1,5 @@
 package io.github.raghavsatyadev.phonebackup.desktop
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -14,19 +13,22 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
-import io.github.raghavsatyadev.diagnostics.DesktopDiagnosticsPlatform
-import io.github.raghavsatyadev.diagnostics.DiagnosticsConfig
-import io.github.raghavsatyadev.diagnostics.DiagnosticsManager
+import io.github.raghavsatyadev.appkit.diagnostics.DesktopDiagnosticsPlatform
+import io.github.raghavsatyadev.appkit.diagnostics.DiagnosticsConfig
+import io.github.raghavsatyadev.appkit.diagnostics.DiagnosticsManager
 import io.github.raghavsatyadev.phonebackup.desktop.server.PairingDialog
 import io.github.raghavsatyadev.phonebackup.desktop.server.PairingRequests
 import io.github.raghavsatyadev.phonebackup.desktop.server.ServerProcess
-import io.github.raghavsatyadev.phonebackup.desktop.system.SingleInstance
-import io.github.raghavsatyadev.phonebackup.desktop.system.StartAtSignIn
-import io.github.raghavsatyadev.phonebackup.desktop.system.TrayFlyoutAnchor
-import io.github.raghavsatyadev.phonebackup.desktop.system.TrayFlyoutWindow
-import io.github.raghavsatyadev.phonebackup.desktop.system.TrayIcon
-import io.github.raghavsatyadev.phonebackup.desktop.system.enableWindowsDarkAppMode
-import io.github.raghavsatyadev.phonebackup.desktop.ui.AppWindowFrame
+import io.github.raghavsatyadev.appkit.desktop.tray.TrayFlyoutIcons
+import io.github.raghavsatyadev.appkit.desktop.tray.TrayFlyoutWindow
+import io.github.raghavsatyadev.appkit.desktop.tray.TrayIcon
+import io.github.raghavsatyadev.appkit.desktop.tray.TrayMenuItem
+import io.github.raghavsatyadev.appkit.desktop.tray.enableWindowsDarkAppMode
+import io.github.raghavsatyadev.appkit.desktop.window.AppWindowFrame
+import io.github.raghavsatyadev.appkit.desktop.window.SingleInstance
+import io.github.raghavsatyadev.appkit.desktop.window.StartAtSignIn
+import io.github.raghavsatyadev.appkit.desktop.window.StartupLog
+import io.github.raghavsatyadev.phonebackup.desktop.server.dataDir
 import io.github.raghavsatyadev.phonebackup.shared.ViewerApp
 import io.github.raghavsatyadev.phonebackup.shared.appModule
 import io.github.raghavsatyadev.phonebackup.shared.backup.backupModule
@@ -57,8 +59,9 @@ import org.koin.core.context.startKoin
 fun main() {
   enableWindowsDarkAppMode()
   val visible = MutableStateFlow(true)
-  val flyoutAnchor = MutableStateFlow<TrayFlyoutAnchor?>(null)
-  if (!SingleInstance.claim { visible.value = true }) exitProcess(0)
+  // PHONEBACKUP_INSTANCE_DIR lets a dev build run beside the installed app.
+  val instanceDir = System.getenv("PHONEBACKUP_INSTANCE_DIR")?.let(::File) ?: File(dataDir(), "instance")
+  if (!SingleInstance(instanceDir).acquire(onShow = { visible.value = true })) exitProcess(0)
   // jpackage sets the version in the installed app; a Gradle run has none.
   val version = System.getProperty("jpackage.app-version") ?: "dev"
   DiagnosticsManager.initialize(
@@ -67,7 +70,7 @@ fun main() {
   )
   val server = ServerProcess()
   if (!server.start()) System.err.println("The PhoneBackup server did not start; see ${server.logFile}")
-  StartAtSignIn.removeOldEntry()
+  StartAtSignIn("PhoneBackup").removeOldEntry()
 
   val host = runCatching { java.net.InetAddress.getLocalHost().hostName }.getOrNull() ?: System.getProperty("user.name").orEmpty()
   val settings = SettingsStore(DesktopKeyValueStore())
@@ -86,18 +89,20 @@ fun main() {
   val tray =
     TrayIcon.create(
       tooltip = "PhoneBackup",
-      onContextMenu = { xPx, yPx -> flyoutAnchor.value = TrayFlyoutAnchor(xPx, yPx) },
-      onOpen = {
-        flyoutAnchor.value = null
-        visible.value = true
-      },
+      menu =
+        listOf(
+          TrayMenuItem("Open PhoneBackup", TrayFlyoutIcons.OpenWindow) { visible.value = true },
+          TrayMenuItem("Quit", TrayFlyoutIcons.Quit, dividerBefore = true) { quits.tryEmit(Unit) },
+        ),
+      windowClass = "phonebackup.tray",
+      onOpen = { visible.value = true },
     )
   if (!tray.available) visible.value = true
   val icon = appIcon()
   try {
     application(exitProcessOnExit = false) {
       val shown by visible.collectAsState()
-      val activeFlyout by flyoutAnchor.collectAsState()
+      val menuRequest by tray.menuRequests.collectAsState()
       var toldAboutTray by remember { mutableStateOf(false) }
       LaunchedEffect(Unit) { quits.collect { exitApplication() } }
       LaunchedEffect(Unit) {
@@ -113,12 +118,14 @@ fun main() {
         }
       }
 
-      activeFlyout?.let { anchor ->
+      val themeMode by settings.themeMode.collectAsState()
+      menuRequest?.let { request ->
         TrayFlyoutWindow(
-          anchor = anchor,
-          onDismiss = { flyoutAnchor.value = null },
-          onOpenWindow = { visible.value = true },
-          onQuit = { quits.tryEmit(Unit) },
+          request = request,
+          items = tray.menuItems,
+          onDismiss = tray::dismissMenu,
+          title = "PhoneBackup",
+          theme = { content -> AppTheme(dark = themeMode.isDark, content = content) },
         )
       }
 
@@ -139,7 +146,7 @@ fun main() {
         icon = icon,
         state = rememberWindowState(width = 1280.dp, height = 840.dp),
       ) {
-        LaunchedEffect(Unit) { StartupLog.firstContentComposed() }
+        LaunchedEffect(Unit) { StartupLog.firstContentDrawn() }
         LaunchedEffect(shown) {
           if (shown) {
             window.isMinimized = false
@@ -149,8 +156,7 @@ fun main() {
             window.requestFocus()
           }
         }
-        val themeMode by settings.themeMode.collectAsState()
-        val dark = themeMode.isDark(isSystemInDarkTheme())
+        val dark = themeMode.isDark
         AppWindowFrame(title = "PhoneBackup", icon = icon, dark = dark) {
           ViewerApp()
           AppTheme(dark = dark) { PairingDialog(pairing) }

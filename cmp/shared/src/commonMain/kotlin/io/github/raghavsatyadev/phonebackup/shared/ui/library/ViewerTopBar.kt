@@ -54,7 +54,7 @@ import io.github.raghavsatyadev.phonebackup.shared.resources.ic_more_vert
 import io.github.raghavsatyadev.phonebackup.shared.resources.ic_zoom_in
 import io.github.raghavsatyadev.phonebackup.shared.resources.ic_zoom_out
 import io.github.raghavsatyadev.phonebackup.shared.resources.photo_action_failed
-import io.github.raghavsatyadev.phonebackup.shared.ui.IconTooltip
+import io.github.raghavsatyadev.appkit.components.IconTooltip
 import io.github.raghavsatyadev.phonebackup.shared.ui.PreviewTheme
 import io.ktor.client.HttpClient
 import kotlinx.coroutines.CancellationException

@@ -27,8 +27,8 @@ import kotlinx.coroutines.SupervisorJob
 import org.koin.core.module.dsl.viewModel
 import org.koin.core.qualifier.named
 import org.koin.dsl.module
-import io.github.raghavsatyadev.phonebackup.shared.update.AppUpdater
-import io.github.raghavsatyadev.phonebackup.shared.update.NoAppUpdater
+import io.github.raghavsatyadev.appkit.updater.AppUpdates
+import io.github.raghavsatyadev.appkit.updater.NoOpAppUpdates
 
 /**
  * [name] is what the PC shows when this device asks to pair; [canSearch] is false on the desktop
@@ -50,7 +50,7 @@ fun appModule(
   deviceName: String = "",
   pickFolder: (suspend (String) -> String?)? = null,
   sample: SampleMode = NoSampleMode,
-  updater: AppUpdater = NoAppUpdater,
+  updater: AppUpdates = NoOpAppUpdates(""),
   httpClient: () -> HttpClient = ::createHttpClient,
 ) =
   module {

@@ -53,7 +53,7 @@ import io.github.raghavsatyadev.phonebackup.shared.nav.NEW_SERVER_CONTAINER_KEY
 import io.github.raghavsatyadev.phonebackup.shared.nav.NewServerCorner
 import io.github.raghavsatyadev.phonebackup.shared.nav.serverContainerKey
 import io.github.raghavsatyadev.phonebackup.shared.nav.sharedContainer
-import io.github.raghavsatyadev.phonebackup.shared.ui.IconTooltip
+import io.github.raghavsatyadev.appkit.components.IconTooltip
 import io.github.raghavsatyadev.phonebackup.shared.ui.PreviewTheme
 import io.github.raghavsatyadev.phonebackup.shared.resources.Res
 import io.github.raghavsatyadev.phonebackup.shared.resources.action_add_by_address

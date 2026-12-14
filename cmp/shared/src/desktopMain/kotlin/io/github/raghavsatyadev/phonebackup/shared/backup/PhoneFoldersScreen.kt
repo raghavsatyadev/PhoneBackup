@@ -38,7 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.raghavsatyadev.phonebackup.shared.backup.data.RemoteEntry
 import io.github.raghavsatyadev.phonebackup.shared.resources.*
-import io.github.raghavsatyadev.phonebackup.shared.ui.IconTooltip
+import io.github.raghavsatyadev.appkit.components.IconTooltip
 import io.github.raghavsatyadev.phonebackup.shared.ui.PreviewTheme
 import io.github.raghavsatyadev.phonebackup.shared.ui.theme.DelayedLoadingIndicator
 import kotlinx.collections.immutable.persistentListOf

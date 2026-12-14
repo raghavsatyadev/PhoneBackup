@@ -7,10 +7,11 @@ import android.net.nsd.NsdManager
 import android.os.Build
 import android.provider.Settings
 import android.os.Bundle
-import io.github.raghavsatyadev.diagnostics.AndroidDiagnosticsPlatform
-import io.github.raghavsatyadev.diagnostics.DiagnosticsConfig
-import io.github.raghavsatyadev.diagnostics.DiagnosticsManager
-import io.github.raghavsatyadev.phonebackup.discovery.LocalNetworkAccess
+import io.github.raghavsatyadev.appkit.diagnostics.AndroidDiagnosticsPlatform
+import io.github.raghavsatyadev.appkit.settings.AgentSettingsDrop
+import io.github.raghavsatyadev.appkit.diagnostics.DiagnosticsConfig
+import io.github.raghavsatyadev.appkit.diagnostics.DiagnosticsManager
+import io.github.raghavsatyadev.appkit.lan.LocalNetworkAccess
 import io.github.raghavsatyadev.phonebackup.discovery.NsdDiscovery
 import io.github.raghavsatyadev.phonebackup.shared.appModule
 import io.github.raghavsatyadev.phonebackup.shared.sample.sampleAppModule
@@ -27,8 +28,10 @@ import io.github.raghavsatyadev.phonebackup.shared.data.SettingsStore
 import io.github.raghavsatyadev.phonebackup.shared.data.SettingsTransfer
 import io.github.raghavsatyadev.phonebackup.transfer.TransferNotifications
 import io.github.raghavsatyadev.phonebackup.transfer.TransferService
-import io.github.raghavsatyadev.phonebackup.update.GitHubUpdater
-import io.github.raghavsatyadev.phonebackup.shared.update.NoAppUpdater
+import io.github.raghavsatyadev.appkit.updater.AppUpdates
+import io.github.raghavsatyadev.appkit.updater.NoOpAppUpdates
+import io.github.raghavsatyadev.phonebackup.update.createAppUpdates
+import java.lang.ref.WeakReference
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -41,8 +44,11 @@ class PhoneBackupApp : Application(), KoinComponent {
     private set
 
   /** Null in the Play build and in sample mode (which never touches the network). */
-  var updater: GitHubUpdater? = null
+  var updater: AppUpdates? = null
     private set
+
+  /** The resumed activity, for the package installer's confirmation screen. */
+  private var resumed: WeakReference<Activity>? = null
 
   private lateinit var importer: AndroidPhotoImporter
   private var startedActivities = 0
@@ -59,7 +65,7 @@ class PhoneBackupApp : Application(), KoinComponent {
       AndroidDiagnosticsPlatform(this),
       promptOnFirstRun = !sample.active && !automated,
     )
-    if (BuildConfig.SELF_UPDATE_ENABLED && !sample.active) updater = GitHubUpdater(this)
+    if (BuildConfig.SELF_UPDATE_ENABLED && !sample.active) updater = createAppUpdates(this) { resumed?.get() }
     startKoin { modules(if (sample.active) sampleModule(sample) else realModule(sample)) }
     importer = AndroidPhotoImporter(this, if (sample.active) AndroidSampleMode.INCOMING_FOLDER else "incoming")
     TransferNotifications.createChannels(this)
@@ -89,7 +95,7 @@ class PhoneBackupApp : Application(), KoinComponent {
       discovery = NsdDiscovery(getSystemService(NsdManager::class.java), localNetwork),
       deviceName = deviceName(),
       sample = sample,
-      updater = updater ?: NoAppUpdater,
+      updater = updater ?: NoOpAppUpdates(BuildConfig.VERSION_NAME),
     )
 
   /** The made-up PC: no network at all (see SampleServer). */
@@ -115,9 +121,13 @@ class PhoneBackupApp : Application(), KoinComponent {
 
     override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {}
 
-    override fun onActivityResumed(activity: Activity) {}
+    override fun onActivityResumed(activity: Activity) {
+      resumed = WeakReference(activity)
+    }
 
-    override fun onActivityPaused(activity: Activity) {}
+    override fun onActivityPaused(activity: Activity) {
+      if (resumed?.get() === activity) resumed = null
+    }
 
     override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) {}
 

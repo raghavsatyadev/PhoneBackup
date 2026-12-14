@@ -17,6 +17,7 @@ dependencies {
   implementation(libs.kotlinx.coroutines.swing)
   implementation(libs.kotlinx.serialization.json)
   implementation(libs.jna.platform)
+  implementation(appkit.bundles.appkit.desktop)
 }
 
 // The Go server (the backup engine) rides along in the app's resources (server/), so the app can
@@ -78,7 +79,7 @@ compose.desktop {
       targetFormats(TargetFormat.Msi, TargetFormat.Exe, TargetFormat.Dmg, TargetFormat.Deb)
       packageName = if (isDevVariant) "PhoneBackup [D]" else "PhoneBackup"
       packageVersion = "1.1.1"
-      // java.management: the startup-time log (StartupLog.kt).
+      // java.management: the startup-time log (AppKit StartupLog).
       modules("java.management")
       appResourcesRootDir.set(serverResources)
       macOS {

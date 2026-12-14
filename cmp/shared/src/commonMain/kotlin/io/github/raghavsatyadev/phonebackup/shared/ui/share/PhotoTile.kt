@@ -1,6 +1,8 @@
-@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 
 package io.github.raghavsatyadev.phonebackup.shared.ui.share
+
+import androidx.compose.material3.ExperimentalMaterial3Api
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -57,7 +59,7 @@ import io.github.raghavsatyadev.phonebackup.shared.resources.status_done
 import io.github.raghavsatyadev.phonebackup.shared.resources.status_failed_short
 import io.github.raghavsatyadev.phonebackup.shared.resources.status_skipped
 import io.github.raghavsatyadev.phonebackup.shared.resources.status_uploading
-import io.github.raghavsatyadev.phonebackup.shared.ui.IconTooltip
+import io.github.raghavsatyadev.appkit.components.IconTooltip
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource

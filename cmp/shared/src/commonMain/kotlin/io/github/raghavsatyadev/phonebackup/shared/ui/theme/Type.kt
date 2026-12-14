@@ -2,42 +2,15 @@ package io.github.raghavsatyadev.phonebackup.shared.ui.theme
 
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontStyle
-import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.em
-import io.github.raghavsatyadev.phonebackup.shared.resources.Res
-import io.github.raghavsatyadev.phonebackup.shared.resources.gflex_variable
-import org.jetbrains.compose.resources.Font as ResourceFont
+import io.github.raghavsatyadev.appkit.theme.ui.flexFontFamily
 
 private const val TABULAR_FIGURES = "tnum"
 
 /** Monospace family reserved strictly for file paths, serials, and pairing codes. */
 val AppMonoFontFamily: FontFamily = FontFamily.Monospace
-
-@Composable
-private fun gflexFont(
-  weight: FontWeight,
-  opsz: Float,
-  rond: Float,
-  wdth: Float = 100f,
-  grad: Float = 0f,
-): Font =
-  ResourceFont(
-    resource = Res.font.gflex_variable,
-    weight = weight,
-    style = FontStyle.Normal,
-    variationSettings =
-      FontVariation.Settings(
-        FontVariation.weight(weight.weight),
-        FontVariation.width(wdth),
-        FontVariation.Setting("opsz", opsz),
-        FontVariation.Setting("ROND", rond),
-        FontVariation.Setting("GRAD", grad),
-      ),
-  )
 
 /**
  * `Google Sans Flex` variable typography across Android and Desktop with optical sizing, rounded
@@ -49,30 +22,10 @@ fun appTypography(darkTheme: Boolean): Typography {
   val bodyGrade = if (darkTheme) -25f else 0f
   val displayGrade = if (darkTheme) -12f else 0f
 
-  val displayFamily =
-    FontFamily(
-      gflexFont(FontWeight.SemiBold, opsz = 84f, rond = 50f, wdth = 105f, grad = displayGrade),
-      gflexFont(FontWeight.Bold, opsz = 84f, rond = 50f, wdth = 105f, grad = displayGrade),
-    )
-  val headlineFamily =
-    FontFamily(
-      gflexFont(FontWeight.Medium, opsz = 48f, rond = 50f, wdth = 104f, grad = displayGrade),
-      gflexFont(FontWeight.SemiBold, opsz = 48f, rond = 50f, wdth = 104f, grad = displayGrade),
-      gflexFont(FontWeight.Bold, opsz = 48f, rond = 50f, wdth = 104f, grad = displayGrade),
-    )
-  val titleBodyFamily =
-    FontFamily(
-      gflexFont(FontWeight.Normal, opsz = 18f, rond = 15f, wdth = 100f, grad = bodyGrade),
-      gflexFont(FontWeight.Medium, opsz = 18f, rond = 15f, wdth = 100f, grad = bodyGrade),
-      gflexFont(FontWeight.SemiBold, opsz = 18f, rond = 15f, wdth = 100f, grad = bodyGrade),
-      gflexFont(FontWeight.Bold, opsz = 18f, rond = 15f, wdth = 100f, grad = bodyGrade),
-    )
-  val compactFamily =
-    FontFamily(
-      gflexFont(FontWeight.Normal, opsz = 14f, rond = 15f, wdth = 100f, grad = bodyGrade),
-      gflexFont(FontWeight.Medium, opsz = 14f, rond = 15f, wdth = 100f, grad = bodyGrade),
-      gflexFont(FontWeight.SemiBold, opsz = 14f, rond = 15f, wdth = 100f, grad = bodyGrade),
-    )
+  val displayFamily = flexFontFamily(opsz = 84f, wdth = 105f, rond = 50f, grad = displayGrade)
+  val headlineFamily = flexFontFamily(opsz = 48f, wdth = 104f, rond = 50f, grad = displayGrade)
+  val titleBodyFamily = flexFontFamily(opsz = 18f, wdth = 100f, rond = 15f, grad = bodyGrade)
+  val compactFamily = flexFontFamily(opsz = 14f, wdth = 100f, rond = 15f, grad = bodyGrade)
 
   val baseline = Typography()
   return Typography(

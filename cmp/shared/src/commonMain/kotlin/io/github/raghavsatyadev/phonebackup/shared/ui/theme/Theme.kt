@@ -2,7 +2,6 @@
 
 package io.github.raghavsatyadev.phonebackup.shared.ui.theme
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -26,7 +25,7 @@ private val appShapes =
 @Composable expect fun dynamicColorScheme(dark: Boolean): ColorScheme?
 
 @Composable
-fun AppTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
+fun AppTheme(dark: Boolean, content: @Composable () -> Unit) {
   val colors = dynamicColorScheme(dark) ?: if (dark) BrandDarkScheme else BrandLightScheme
   val semantics = if (dark) DarkBackupSemantics else LightBackupSemantics
   CompositionLocalProvider(LocalBackupSemanticColors provides semantics) {

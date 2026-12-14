@@ -4,6 +4,7 @@ import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
 import android.os.Build
 import androidx.annotation.RequiresApi
+import io.github.raghavsatyadev.appkit.lan.LocalNetworkAccess
 import io.github.raghavsatyadev.phonebackup.shared.data.FoundServer
 import io.github.raghavsatyadev.phonebackup.shared.data.ServerDiscovery
 import java.net.Inet4Address

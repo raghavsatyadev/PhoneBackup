@@ -125,4 +125,8 @@ dependencies {
   debugImplementation(libs.compose.ui.tooling)
   // Every build type, release included, keeps foundation on the same version as ui (ComposeUiFlags).
   implementation("androidx.compose.foundation:foundation:${libs.versions.compose.ui.get()}")
+  implementation(appkit.appkit.lan.discovery)
+  // GitHub self-update installer: Dev and Git flavors only, never a Play (Prod) build.
+  "DevImplementation"(appkit.appkit.updater.android.installer)
+  "GitImplementation"(appkit.appkit.updater.android.installer)
 }

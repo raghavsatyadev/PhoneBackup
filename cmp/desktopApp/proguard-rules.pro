@@ -4,6 +4,8 @@
 
 # --- Our code: Koin and kotlinx.serialization reach parts of it by name. ---
 -keep class io.github.raghavsatyadev.phonebackup.** { *; }
+# AppKit (diagnostics, settings, desktop window/tray): JNA Win32 structures and callbacks by reflection.
+-keep class io.github.raghavsatyadev.appkit.** { *; }
 
 # --- Native code calls back into these. JNA maps interfaces to DLL functions by reflection. ---
 -keep class com.sun.jna.** { *; }

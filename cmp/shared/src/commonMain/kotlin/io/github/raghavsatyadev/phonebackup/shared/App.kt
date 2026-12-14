@@ -4,7 +4,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.statusBars
-import io.github.raghavsatyadev.diagnostics.ui.DiagnosticsHost
+import io.github.raghavsatyadev.appkit.diagnostics.ui.DiagnosticsHost
 import io.github.raghavsatyadev.phonebackup.shared.sample.SampleMode
 import io.github.raghavsatyadev.phonebackup.shared.sample.SampleModeBannerContent
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -55,16 +55,14 @@ import io.github.raghavsatyadev.phonebackup.shared.ui.share.ShareContent
 import io.github.raghavsatyadev.phonebackup.shared.ui.share.ShareViewModel
 import io.github.raghavsatyadev.phonebackup.shared.ui.theme.AppTheme
 import io.github.raghavsatyadev.phonebackup.shared.ui.theme.LocalThemeToggle
-import io.github.raghavsatyadev.phonebackup.shared.ui.theme.ThemeRevealHost
+import io.github.raghavsatyadev.appkit.theme.ThemeRevealHost
 import io.github.raghavsatyadev.phonebackup.shared.ui.theme.ThemeToggle
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.tooling.preview.AndroidUiModes
 import androidx.compose.ui.tooling.preview.Preview
 import io.github.raghavsatyadev.phonebackup.shared.data.NetworkServers
 import io.github.raghavsatyadev.phonebackup.shared.data.SettingsStore
-import io.github.raghavsatyadev.phonebackup.shared.data.ThemeMode
 import io.github.raghavsatyadev.phonebackup.shared.data.ShareQueue
 import kotlinx.coroutines.flow.drop
 import androidx.compose.runtime.CompositionLocalProvider
@@ -126,14 +124,12 @@ fun App(
 @Composable
 private fun SavedTheme(onDarkChange: (Boolean) -> Unit = {}, content: @Composable () -> Unit) {
   val mode by koinInject<SettingsStore>().themeMode.collectAsStateWithLifecycle()
-  val dark = mode.isDark(isSystemInDarkTheme())
+  val dark = mode.isDark
   LaunchedEffect(dark) { onDarkChange(dark) }
   val settings = koinInject<SettingsStore>()
   val toggle =
-    remember(dark, settings) {
-      ThemeToggle(dark) { toDark -> settings.setThemeMode(if (toDark) ThemeMode.DARK else ThemeMode.LIGHT) }
-    }
-  ThemeRevealHost(themeKey = dark) {
+    remember(mode, settings) { ThemeToggle(mode, settings::setThemeMode) }
+  ThemeRevealHost(themeKey = mode) {
     AppTheme(dark = dark) {
       CompositionLocalProvider(LocalThemeToggle provides toggle, content = content)
       DiagnosticsHost()

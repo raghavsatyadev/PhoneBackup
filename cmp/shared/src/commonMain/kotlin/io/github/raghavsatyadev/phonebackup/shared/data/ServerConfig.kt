@@ -1,5 +1,6 @@
 package io.github.raghavsatyadev.phonebackup.shared.data
 
+import io.github.raghavsatyadev.appkit.theme.AppThemeMode
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -52,14 +53,14 @@ class SettingsStore(private val kv: KeyValueStore) {
   /** The PC photos go to. */
   val config: StateFlow<ServerConfig> = active.asStateFlow()
 
-  private val theme = MutableStateFlow(kv.get(KEY_THEME)?.let { saved -> ThemeMode.entries.find { it.name == saved } } ?: ThemeMode.SYSTEM)
+  private val theme = MutableStateFlow(AppThemeMode.fromStorage(kv.get(KEY_THEME)))
 
-  /** Light, dark or follow the system; the whole app uses it. */
-  val themeMode: StateFlow<ThemeMode> = theme.asStateFlow()
+  /** Light or dark; the whole app uses it. */
+  val themeMode: StateFlow<AppThemeMode> = theme.asStateFlow()
 
-  fun setThemeMode(mode: ThemeMode) {
+  fun setThemeMode(mode: AppThemeMode) {
     theme.value = mode
-    kv.put(mapOf(KEY_THEME to mode.name))
+    kv.put(mapOf(KEY_THEME to mode.toStorage()))
   }
 
   fun update(change: (ServerList) -> ServerList) {

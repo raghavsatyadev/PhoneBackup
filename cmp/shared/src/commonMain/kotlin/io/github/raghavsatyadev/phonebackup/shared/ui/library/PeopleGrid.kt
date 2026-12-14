@@ -1,6 +1,8 @@
-@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 
 package io.github.raghavsatyadev.phonebackup.shared.ui.library
+
+import androidx.compose.material3.ExperimentalMaterial3Api
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.BorderStroke
@@ -79,7 +81,7 @@ import io.github.raghavsatyadev.phonebackup.shared.resources.rename_failed
 import io.github.raghavsatyadev.phonebackup.shared.resources.rename_person_hint
 import io.github.raghavsatyadev.phonebackup.shared.resources.rename_person_label
 import io.github.raghavsatyadev.phonebackup.shared.resources.rename_person_title
-import io.github.raghavsatyadev.phonebackup.shared.ui.IconTooltip
+import io.github.raghavsatyadev.appkit.components.IconTooltip
 import io.github.raghavsatyadev.phonebackup.shared.ui.PreviewTheme
 import io.github.raghavsatyadev.phonebackup.shared.ui.previewLibraryState
 import io.github.raghavsatyadev.phonebackup.shared.ui.theme.LuminousContactSheetHero

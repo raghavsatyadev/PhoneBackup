@@ -41,8 +41,8 @@ import androidx.compose.ui.tooling.preview.AndroidUiModes
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import io.github.raghavsatyadev.diagnostics.DiagnosticsManager
-import io.github.raghavsatyadev.diagnostics.ui.DiagnosticsSettingsSection
+import io.github.raghavsatyadev.appkit.diagnostics.DiagnosticsManager
+import io.github.raghavsatyadev.appkit.diagnostics.ui.DiagnosticsSettingsSection
 import io.github.raghavsatyadev.phonebackup.shared.data.FoundServer
 import io.github.raghavsatyadev.phonebackup.shared.nav.NEW_SERVER_CONTAINER_KEY
 import io.github.raghavsatyadev.phonebackup.shared.nav.NewServerCorner
@@ -70,14 +70,17 @@ import io.github.raghavsatyadev.phonebackup.shared.resources.servers_searching
 import io.github.raghavsatyadev.phonebackup.shared.resources.servers_title
 import io.github.raghavsatyadev.phonebackup.shared.sample.SampleMode
 import io.github.raghavsatyadev.phonebackup.shared.sample.SampleModeEntryContent
-import io.github.raghavsatyadev.phonebackup.shared.ui.IconTooltip
+import io.github.raghavsatyadev.appkit.components.IconTooltip
 import io.github.raghavsatyadev.phonebackup.shared.ui.PreviewTheme
 import io.github.raghavsatyadev.phonebackup.shared.ui.theme.LuminousContactSheetHero
 import io.github.raghavsatyadev.phonebackup.shared.ui.theme.LuminousPulseStrip
-import io.github.raghavsatyadev.phonebackup.shared.update.AppUpdater
+import io.github.raghavsatyadev.appkit.updater.AppUpdates
 import kotlinx.collections.immutable.persistentListOf
 import org.koin.compose.koinInject
-import io.github.raghavsatyadev.phonebackup.shared.data.ThemeMode
+import io.github.raghavsatyadev.appkit.theme.AppThemeMode
+import io.github.raghavsatyadev.appkit.theme.ui.ExpressiveThemeSwitchRow
+import io.github.raghavsatyadev.phonebackup.shared.resources.theme_dark
+import io.github.raghavsatyadev.phonebackup.shared.resources.theme_light
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -91,7 +94,7 @@ fun ServersRoute(
 ) {
   val state by viewModel.state.collectAsStateWithLifecycle()
   val sample = koinInject<SampleMode>()
-  val updater = koinInject<AppUpdater>()
+  val updater = koinInject<AppUpdates>()
   val theme by viewModel.themeMode.collectAsStateWithLifecycle()
   ServersContent(
     state = state,
@@ -104,7 +107,7 @@ fun ServersRoute(
     onStartSample = sample::start,
     themeMode = theme,
     onThemeMode = viewModel::pickTheme,
-    onCheckForUpdates = if (updater.available) updater::checkNow else null,
+    onCheckForUpdates = if (updater.isEnabled) ({ updater.check(manual = true) }) else null,
     diagnostics = if (DiagnosticsManager.currentConfig() != null) ({ DiagnosticsSettingsSection() }) else null,
   )
 }
@@ -121,8 +124,8 @@ fun ServersContent(
   modifier: Modifier = Modifier,
   showSampleEntry: Boolean = false,
   onStartSample: () -> Unit = {},
-  themeMode: ThemeMode = ThemeMode.SYSTEM,
-  onThemeMode: (ThemeMode) -> Unit = {},
+  themeMode: AppThemeMode = AppThemeMode.DARK,
+  onThemeMode: (AppThemeMode) -> Unit = {},
   /** Null hides "Check for updates" (builds that don't update themselves). */
   onCheckForUpdates: (() -> Unit)? = null,
   /** Local crash logs and bug reports; null in previews. */
@@ -185,7 +188,14 @@ fun ServersContent(
         )
       }
       if (showSampleEntry) item { SampleModeEntryContent(onStartSample) }
-      item { ThemeSection(themeMode, onThemeMode) }
+      item {
+        ExpressiveThemeSwitchRow(
+          themeMode,
+          onThemeMode,
+          lightLabel = stringResource(Res.string.theme_light),
+          darkLabel = stringResource(Res.string.theme_dark),
+        )
+      }
       diagnostics?.let { item { it() } }
       item { AboutSection(onCheckForUpdates = onCheckForUpdates) }
     }
