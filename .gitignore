@@ -57,6 +57,10 @@ cmp/.gradle/
 cmp/.kotlin/
 cmp/**/build/
 cmp/local.properties
+secret.properties
+cmp/secret.properties
+*.jks
+*.keystore
 
 # Local agent skill links (junctions to another project on this machine)
 .claude/skills/

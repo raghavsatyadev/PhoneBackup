@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
   alias(libs.plugins.android.application)
   alias(libs.plugins.baselineprofile)
@@ -46,15 +48,29 @@ android {
       buildConfigField("boolean", "SELF_UPDATE_ENABLED", "true")
     }
   }
-  // Release key lives outside the repo; its path and passwords come from ~/.gradle/gradle.properties.
-  val storeFilePath = providers.gradleProperty("PHONEBACKUP_STORE_FILE").orNull
+  // Release key lives outside the repo; read from secret.properties (local) or ~/.gradle/gradle.properties (CI).
+  val secretProps = Properties().apply {
+    val secretFile =
+      listOf(rootProject.file("secret.properties"), rootProject.file("../secret.properties"))
+        .firstOrNull { it.isFile }
+    if (secretFile != null) secretFile.inputStream().use(::load)
+  }
+  val storeFilePath =
+    secretProps.getProperty("storeFile")?.takeIf { it.isNotBlank() }
+      ?: providers.gradleProperty("PHONEBACKUP_STORE_FILE").orNull
   if (storeFilePath != null) {
     signingConfigs {
       create("release") {
         storeFile = file(storeFilePath)
-        storePassword = providers.gradleProperty("PHONEBACKUP_STORE_PASSWORD").get()
-        keyAlias = providers.gradleProperty("PHONEBACKUP_KEY_ALIAS").get()
-        keyPassword = providers.gradleProperty("PHONEBACKUP_KEY_PASSWORD").get()
+        storePassword =
+          secretProps.getProperty("storePassword")
+            ?: providers.gradleProperty("PHONEBACKUP_STORE_PASSWORD").get()
+        keyAlias =
+          secretProps.getProperty("keyAlias")
+            ?: providers.gradleProperty("PHONEBACKUP_KEY_ALIAS").get()
+        keyPassword =
+          secretProps.getProperty("keyPassword")
+            ?: providers.gradleProperty("PHONEBACKUP_KEY_PASSWORD").get()
       }
     }
     buildTypes { getByName("release") { signingConfig = signingConfigs.getByName("release") } }
