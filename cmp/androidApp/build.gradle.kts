@@ -30,11 +30,20 @@ android {
       dimension = "isPlayStoreVersion"
       applicationId = libs.versions.appId.get()
       resValue("string", "app_name", libs.versions.appName.get())
+      buildConfigField("boolean", "SELF_UPDATE_ENABLED", "false")
+    }
+    // The GitHub Releases APK: same app as Prod, plus the self-updater (never goes to Play).
+    create("Git") {
+      dimension = "isPlayStoreVersion"
+      applicationId = libs.versions.appId.get()
+      resValue("string", "app_name", libs.versions.appName.get())
+      buildConfigField("boolean", "SELF_UPDATE_ENABLED", "true")
     }
     create("Dev") {
       dimension = "isPlayStoreVersion"
       applicationId = "${libs.versions.appId.get()}.debug"
       resValue("string", "app_name", "${libs.versions.appName.get()} [D]")
+      buildConfigField("boolean", "SELF_UPDATE_ENABLED", "true")
     }
   }
   // Release key lives outside the repo; its path and passwords come from ~/.gradle/gradle.properties.
@@ -57,15 +66,21 @@ android {
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
     }
   }
-  buildFeatures { resValues = true }
+  buildFeatures {
+    buildConfig = true
+    resValues = true
+  }
   packaging { resources { excludes += "/META-INF/{AL2.0,LGPL2.1,INDEX.LIST}" } }
 }
 
 androidComponents {
+  // CI's profile run (managed device) profiles Prod only; Git is the same code.
+  val profilingOnCi = providers.gradleProperty("baselineprofile.managedDevice").isPresent
   beforeVariants { variant ->
     if (
       (variant.flavorName == "Dev" && variant.buildType != "debug") ||
-        (variant.flavorName == "Prod" && variant.buildType == "debug")
+        (variant.flavorName == "Prod" && variant.buildType == "debug") ||
+        (variant.flavorName == "Git" && (variant.buildType == "debug" || profilingOnCi))
     ) {
       variant.enable = false
     }

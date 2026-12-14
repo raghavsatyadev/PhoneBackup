@@ -23,6 +23,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.core.content.IntentCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import io.github.raghavsatyadev.phonebackup.shared.App
+import io.github.raghavsatyadev.phonebackup.update.UpdateDialog
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import io.github.raghavsatyadev.phonebackup.discovery.LocalNetworkAccess
@@ -53,6 +54,7 @@ class MainActivity : ComponentActivity() {
     // On recreation the share was already imported; a relaunch from Recents replays the old intent.
     val fromHistory = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
     if (savedInstanceState == null && !fromHistory) handleShare(intent)
+    app.updater?.autoCheck()
     setContent {
       // Tells the system when the first screen is up, so cold-start time to full display is measured.
       var firstContentLoaded by remember { mutableStateOf(false) }
@@ -65,6 +67,7 @@ class MainActivity : ComponentActivity() {
           val bars = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark }
           enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
         },
+        overlay = { app.updater?.let { UpdateDialog(it) } },
       )
     }
   }

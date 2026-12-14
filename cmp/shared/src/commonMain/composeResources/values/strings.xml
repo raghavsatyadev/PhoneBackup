@@ -153,6 +153,7 @@
   <string name="theme_light">Light</string>
   <string name="theme_dark">Dark</string>
   <string name="about_title">About</string>
+  <string name="check_updates">Check for updates</string>
   <string name="privacy_policy">Privacy policy</string>
   <string name="privacy_policy_hint">Photos go only to the PCs you pair. No accounts, ads or analytics.</string>
   <string name="tag_empty">No photos on the PC have this tag yet. Type the tag when you next upload from the Share tab.</string>

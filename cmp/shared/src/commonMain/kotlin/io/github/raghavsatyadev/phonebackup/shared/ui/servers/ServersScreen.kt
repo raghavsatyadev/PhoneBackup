@@ -72,6 +72,7 @@ import io.github.raghavsatyadev.phonebackup.shared.ui.IconTooltip
 import io.github.raghavsatyadev.phonebackup.shared.ui.PreviewTheme
 import io.github.raghavsatyadev.phonebackup.shared.ui.theme.LuminousContactSheetHero
 import io.github.raghavsatyadev.phonebackup.shared.ui.theme.LuminousPulseStrip
+import io.github.raghavsatyadev.phonebackup.shared.update.AppUpdater
 import kotlinx.collections.immutable.persistentListOf
 import org.koin.compose.koinInject
 import io.github.raghavsatyadev.phonebackup.shared.data.ThemeMode
@@ -88,6 +89,7 @@ fun ServersRoute(
 ) {
   val state by viewModel.state.collectAsStateWithLifecycle()
   val sample = koinInject<SampleMode>()
+  val updater = koinInject<AppUpdater>()
   val theme by viewModel.themeMode.collectAsStateWithLifecycle()
   ServersContent(
     state = state,
@@ -100,6 +102,7 @@ fun ServersRoute(
     onStartSample = sample::start,
     themeMode = theme,
     onThemeMode = viewModel::pickTheme,
+    onCheckForUpdates = if (updater.available) updater::checkNow else null,
   )
 }
 
@@ -117,6 +120,8 @@ fun ServersContent(
   onStartSample: () -> Unit = {},
   themeMode: ThemeMode = ThemeMode.SYSTEM,
   onThemeMode: (ThemeMode) -> Unit = {},
+  /** Null hides "Check for updates" (builds that don't update themselves). */
+  onCheckForUpdates: (() -> Unit)? = null,
 ) {
   Scaffold(
     modifier = modifier,
@@ -176,7 +181,7 @@ fun ServersContent(
       }
       if (showSampleEntry) item { SampleModeEntryContent(onStartSample) }
       item { ThemeSection(themeMode, onThemeMode) }
-      item { AboutSection() }
+      item { AboutSection(onCheckForUpdates = onCheckForUpdates) }
     }
   }
 }

@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Photos downloaded from the PC to share or copy (cacheDir/shared). -->
+<!-- Photos downloaded from the PC to share or copy (cacheDir/shared), and the self-updater's
+     release APK (cacheDir/updates). -->
 <paths>
   <cache-path name="shared" path="shared/" />
+  <cache-path name="updates" path="updates/" />
 </paths>

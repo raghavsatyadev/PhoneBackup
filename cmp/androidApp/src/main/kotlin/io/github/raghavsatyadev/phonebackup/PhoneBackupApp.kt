@@ -24,6 +24,8 @@ import io.github.raghavsatyadev.phonebackup.shared.data.SettingsStore
 import io.github.raghavsatyadev.phonebackup.shared.data.SettingsTransfer
 import io.github.raghavsatyadev.phonebackup.transfer.TransferNotifications
 import io.github.raghavsatyadev.phonebackup.transfer.TransferService
+import io.github.raghavsatyadev.phonebackup.update.GitHubUpdater
+import io.github.raghavsatyadev.phonebackup.shared.update.NoAppUpdater
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -35,6 +37,10 @@ class PhoneBackupApp : Application(), KoinComponent {
   lateinit var localNetwork: LocalNetworkAccess
     private set
 
+  /** Null in the Play build and in sample mode (which never touches the network). */
+  var updater: GitHubUpdater? = null
+    private set
+
   private lateinit var importer: AndroidPhotoImporter
   private var startedActivities = 0
 
@@ -42,6 +48,7 @@ class PhoneBackupApp : Application(), KoinComponent {
     super.onCreate()
     localNetwork = LocalNetworkAccess(this)
     val sample = AndroidSampleMode(this)
+    if (BuildConfig.SELF_UPDATE_ENABLED && !sample.active) updater = GitHubUpdater(this)
     startKoin { modules(if (sample.active) sampleModule(sample) else realModule(sample)) }
     importer = AndroidPhotoImporter(this, if (sample.active) AndroidSampleMode.INCOMING_FOLDER else "incoming")
     TransferNotifications.createChannels(this)
@@ -71,6 +78,7 @@ class PhoneBackupApp : Application(), KoinComponent {
       discovery = NsdDiscovery(getSystemService(NsdManager::class.java), localNetwork),
       deviceName = deviceName(),
       sample = sample,
+      updater = updater ?: NoAppUpdater,
     )
 
   /** The made-up PC: no network at all (see SampleServer). */

@@ -17,6 +17,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.ui.unit.dp
 import io.github.raghavsatyadev.phonebackup.shared.resources.Res
 import io.github.raghavsatyadev.phonebackup.shared.resources.about_title
+import io.github.raghavsatyadev.phonebackup.shared.resources.check_updates
 import io.github.raghavsatyadev.phonebackup.shared.resources.privacy_policy
 import io.github.raghavsatyadev.phonebackup.shared.resources.privacy_policy_hint
 import org.jetbrains.compose.resources.stringResource
@@ -24,9 +25,12 @@ import org.jetbrains.compose.resources.stringResource
 /** The public privacy policy (also linked from the store listing). */
 const val PRIVACY_POLICY_URL = "https://raghavsatyadev.github.io/projects/phonebackup/privacy/"
 
-/** "About" at the bottom of the PC list: the privacy policy link. */
+/**
+ * "About" at the bottom of the PC list: the privacy policy link and, in builds that update
+ * themselves, "Check for updates".
+ */
 @Composable
-fun AboutSection(modifier: Modifier = Modifier) {
+fun AboutSection(modifier: Modifier = Modifier, onCheckForUpdates: (() -> Unit)? = null) {
   val uri = LocalUriHandler.current
   Text(
     stringResource(Res.string.about_title),
@@ -40,4 +44,11 @@ fun AboutSection(modifier: Modifier = Modifier) {
     modifier = Modifier.fillMaxWidth().clickable(role = Role.Button) { uri.openUri(PRIVACY_POLICY_URL) },
     colors = ListItemDefaults.colors(containerColor = Color.Transparent),
   )
+  if (onCheckForUpdates != null) {
+    ListItem(
+      headlineContent = { Text(stringResource(Res.string.check_updates)) },
+      modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onCheckForUpdates),
+      colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+    )
+  }
 }

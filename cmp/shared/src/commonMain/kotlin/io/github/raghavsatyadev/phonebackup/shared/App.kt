@@ -85,8 +85,11 @@ fun App(
   onDarkChange: (Boolean) -> Unit = {},
   /** Called once the first screen is composed; Android reports the app as fully drawn here. */
   onFirstContent: () -> Unit = {},
+  /** Platform dialogs drawn over the app, inside its theme (Android's update dialog). */
+  overlay: @Composable () -> Unit = {},
 ) {
   SavedTheme(onDarkChange) {
+    overlay()
     AppImageLoader()
     // Created here, not per entry, so switching tabs keeps the form and the loaded library.
     val share = koinViewModel<ShareViewModel>()

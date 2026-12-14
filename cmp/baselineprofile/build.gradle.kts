@@ -25,6 +25,7 @@ android {
   flavorDimensions += "isPlayStoreVersion"
   productFlavors {
     create("Prod") { dimension = "isPlayStoreVersion" }
+    create("Git") { dimension = "isPlayStoreVersion" }
     create("Dev") { dimension = "isPlayStoreVersion" }
   }
 
@@ -60,6 +61,8 @@ dependencies {
 }
 
 androidComponents {
+  // Matches :androidApp, which drops Git from CI's profile run.
+  beforeVariants { v -> if (useManagedDevice && v.flavorName == "Git") v.enable = false }
   onVariants { v ->
     val artifactsLoader = v.artifacts.getBuiltArtifactsLoader()
     val targetAppIdProvider =

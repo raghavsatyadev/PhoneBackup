@@ -1,7 +1,7 @@
 name: Android .apk
 
-# Manual, or called by release.yml on a version tag. Builds the signed release APK (the Play Store
-# .aab is built locally). Signing comes from the ANDROID_KEYSTORE_BASE64 and ANDROID_SECRET_PROPERTIES
+# Manual, or called by release.yml on a version tag. Builds the signed GitRelease APK, which updates
+# itself from GitHub Releases (the Play Store .aab is ProdRelease, built locally). Signing comes from the ANDROID_KEYSTORE_BASE64 and ANDROID_SECRET_PROPERTIES
 # repository secrets: the keystore and the signing properties, minus storeFile, that the build reads.
 on:
   workflow_dispatch:
@@ -47,7 +47,7 @@ jobs:
           { printf "%s\n" "$SECRET_PROPERTIES"; echo "PHONEBACKUP_STORE_FILE=$RUNNER_TEMP/release.jks"; } >> ~/.gradle/gradle.properties
 
       - name: Build the .apk
-        run: chmod +x gradlew && ./gradlew :androidApp:assembleProdRelease --console=plain
+        run: chmod +x gradlew && ./gradlew :androidApp:assembleGitRelease --console=plain
 
       - name: Upload the .apk
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

@@ -14,4 +14,20 @@
   <string name="notif_failed_text">%1$d failed. Open the app to retry.</string>
   <string name="notif_stopped_title">Upload stopped</string>
   <string name="notif_stopped_text">%1$d sent. The rest are still waiting.</string>
+  <string name="update_checking">Checking for updates…</string>
+  <string name="update_current_title">You\'re up to date</string>
+  <string name="update_current_text">PhoneBackup %1$s is the latest version.</string>
+  <string name="update_available_title">Update available</string>
+  <string name="update_available_text">PhoneBackup %1$s is ready to download. You have %2$s.</string>
+  <string name="update_downloading_title">Downloading update</string>
+  <string name="update_ready_title">Ready to install</string>
+  <string name="update_ready_text">PhoneBackup %1$s is downloaded. If Android asks, allow PhoneBackup to install apps, then tap Install again.</string>
+  <string name="update_failed_title">Update failed</string>
+  <string name="update_failed_text">Check your internet connection and try again.</string>
+  <string name="update_download">Download</string>
+  <string name="update_install">Install</string>
+  <string name="update_later">Later</string>
+  <string name="update_cancel">Cancel</string>
+  <string name="update_retry">Try again</string>
+  <string name="update_ok">OK</string>
 </resources>
