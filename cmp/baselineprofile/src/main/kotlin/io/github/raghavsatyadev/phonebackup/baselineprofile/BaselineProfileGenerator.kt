@@ -44,8 +44,8 @@ class BaselineProfileGenerator {
     rule.collect(
       packageName = packageName,
       includeInStartupProfile = true,
-      maxIterations = 5,
-      stableIterations = 3,
+      maxIterations = 1,
+      stableIterations = 1,
     ) {
       grantPermissions(packageName)
       coldStart(packageName)
@@ -60,8 +60,8 @@ class BaselineProfileGenerator {
     rule.collect(
       packageName = packageName,
       includeInStartupProfile = false,
-      maxIterations = 5,
-      stableIterations = 3,
+      maxIterations = 1,
+      stableIterations = 1,
     ) {
       grantPermissions(packageName)
       coldStart(packageName)
