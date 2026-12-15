@@ -124,7 +124,7 @@ fun BackupContent(
               Text(stringResource(Res.string.backup_import))
             }
           }
-          ThemeToggleButton()
+          ThemeToggleButton(Modifier.padding(end = 8.dp))
         },
       )
     },
