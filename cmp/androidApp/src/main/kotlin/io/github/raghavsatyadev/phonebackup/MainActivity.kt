@@ -23,6 +23,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.core.content.IntentCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import io.github.raghavsatyadev.phonebackup.shared.App
+import io.github.raghavsatyadev.phonebackup.shared.ui.onboarding.OnboardingPermissions
 import io.github.raghavsatyadev.appkit.updater.ui.UpdateDialog
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
@@ -38,17 +39,25 @@ class MainActivity : ComponentActivity() {
   private val picker =
     registerForActivityResult(OpenMultipleDocuments()) { uris -> app.importPhotos(uris.take(MAX_PICK)) }
 
-  private val notificationPermission = registerForActivityResult(RequestPermission()) {}
+  private var notificationsGranted by mutableStateOf(true)
+  private var localNetworkGranted by mutableStateOf(true)
+
+  private val notificationPermission =
+    registerForActivityResult(RequestPermission()) { granted -> notificationsGranted = granted }
 
   // Either answer lets the search start; it only runs when granted.
   private val localNetworkPermission =
-    registerForActivityResult(RequestPermission()) { app.localNetwork.onAnswered() }
+    registerForActivityResult(RequestPermission()) { granted ->
+      localNetworkGranted = granted || !app.localNetwork.needed
+      app.localNetwork.onAnswered()
+    }
 
   override fun onCreate(savedInstanceState: Bundle?) {
     // Before anything else: plays the animated splash, then swaps in the app theme.
     installSplashScreen()
     enableEdgeToEdge()
     super.onCreate(savedInstanceState)
+    refreshPermissionStates()
     askForNotificationsOnFirstTransfer()
     askForLocalNetwork(firstStart = savedInstanceState == null)
     // On recreation the share was already imported; a relaunch from Recents replays the old intent.
@@ -62,6 +71,13 @@ class MainActivity : ComponentActivity() {
       App(
         onFirstContent = { firstContentLoaded = true },
         onPickPhotos = { picker.launch(arrayOf("image/*")) },
+        onboardingPermissions =
+          OnboardingPermissions(
+            notificationsGranted = notificationsGranted,
+            localNetworkGranted = localNetworkGranted,
+            onRequestNotifications = ::requestNotificationsNow,
+            onRequestLocalNetwork = ::requestLocalNetworkNow,
+          ),
         // Status and navigation bar icons follow the app's own light/dark choice.
         onDarkChange = { dark ->
           val bars = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark }
@@ -70,6 +86,37 @@ class MainActivity : ComponentActivity() {
         overlay = { app.updater?.let { UpdateDialog(it) } },
       )
     }
+  }
+
+  override fun onResume() {
+    super.onResume()
+    refreshPermissionStates()
+  }
+
+  private fun refreshPermissionStates() {
+    notificationsGranted =
+      Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+        ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) ==
+          PackageManager.PERMISSION_GRANTED
+    localNetworkGranted = !app.localNetwork.needed || app.localNetwork.granted()
+  }
+
+  private fun requestNotificationsNow() {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+      notificationsGranted = true
+      return
+    }
+    notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+  }
+
+  private fun requestLocalNetworkNow() {
+    val access = app.localNetwork
+    if (!access.needed || access.granted()) {
+      localNetworkGranted = true
+      access.onAnswered()
+      return
+    }
+    localNetworkPermission.launch(LocalNetworkAccess.PERMISSION)
   }
 
   override fun onNewIntent(intent: Intent) {

@@ -59,6 +59,7 @@ import io.github.raghavsatyadev.phonebackup.shared.resources.ic_arrow_back
 import io.github.raghavsatyadev.phonebackup.shared.resources.ic_computer
 import io.github.raghavsatyadev.phonebackup.shared.resources.ic_delete
 import io.github.raghavsatyadev.phonebackup.shared.resources.ic_edit
+import io.github.raghavsatyadev.phonebackup.shared.resources.ic_play
 import io.github.raghavsatyadev.phonebackup.shared.resources.servers_active
 import io.github.raghavsatyadev.phonebackup.shared.resources.servers_found
 import io.github.raghavsatyadev.phonebackup.shared.resources.servers_needs_pairing
@@ -91,6 +92,7 @@ fun ServersRoute(
   onAdd: () -> Unit,
   onEdit: (localId: String) -> Unit,
   onPair: (address: String, name: String) -> Unit,
+  onReplayOnboarding: (() -> Unit)? = null,
 ) {
   val state by viewModel.state.collectAsStateWithLifecycle()
   val sample = koinInject<SampleMode>()
@@ -108,6 +110,7 @@ fun ServersRoute(
     themeMode = theme,
     onThemeMode = viewModel::pickTheme,
     onCheckForUpdates = if (updater.isEnabled) ({ updater.check(manual = true) }) else null,
+    onReplayOnboarding = onReplayOnboarding,
     diagnostics = if (DiagnosticsManager.currentConfig() != null) ({ DiagnosticsSettingsSection() }) else null,
   )
 }
@@ -128,6 +131,8 @@ fun ServersContent(
   onThemeMode: (AppThemeMode) -> Unit = {},
   /** Null hides "Check for updates" (builds that don't update themselves). */
   onCheckForUpdates: (() -> Unit)? = null,
+  /** Opens the adaptive setup guide again from Settings. */
+  onReplayOnboarding: (() -> Unit)? = null,
   /** Local crash logs and bug reports; null in previews. */
   diagnostics: (@Composable () -> Unit)? = null,
 ) {
@@ -188,6 +193,23 @@ fun ServersContent(
         )
       }
       if (showSampleEntry) item { SampleModeEntryContent(onStartSample) }
+      if (onReplayOnboarding != null) {
+        item {
+          Card(
+            onClick = onReplayOnboarding,
+            shape = MaterialTheme.shapes.large,
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+          ) {
+            ListItem(
+              headlineContent = { Text("Re-run Setup Guide") },
+              supportingContent = { Text("Configure device role, PC pairing, and backup preferences") },
+              leadingContent = { Icon(painterResource(Res.drawable.ic_play), null, tint = MaterialTheme.colorScheme.primary) },
+              colors = ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
+            )
+          }
+        }
+      }
       item {
         ExpressiveThemeSwitchRow(
           themeMode,

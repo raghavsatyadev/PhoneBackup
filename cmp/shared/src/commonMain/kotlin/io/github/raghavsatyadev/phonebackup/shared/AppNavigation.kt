@@ -8,7 +8,9 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
+import io.github.raghavsatyadev.phonebackup.shared.nav.BackupKey
 import io.github.raghavsatyadev.phonebackup.shared.nav.LibraryKey
+import io.github.raghavsatyadev.phonebackup.shared.nav.OnboardingKey
 import io.github.raghavsatyadev.phonebackup.shared.nav.PairKey
 import io.github.raghavsatyadev.phonebackup.shared.nav.PersonKey
 import io.github.raghavsatyadev.phonebackup.shared.nav.TagKey
@@ -17,7 +19,11 @@ import io.github.raghavsatyadev.phonebackup.shared.nav.ServersKey
 import io.github.raghavsatyadev.phonebackup.shared.nav.ShareKey
 import io.github.raghavsatyadev.phonebackup.shared.nav.open
 import io.github.raghavsatyadev.phonebackup.shared.nav.personContainerKey
+import io.github.raghavsatyadev.phonebackup.shared.nav.selectTab
 import io.github.raghavsatyadev.phonebackup.shared.nav.sharedContainer
+import io.github.raghavsatyadev.phonebackup.shared.ui.onboarding.OnboardingPermissions
+import io.github.raghavsatyadev.phonebackup.shared.ui.onboarding.OnboardingRole
+import io.github.raghavsatyadev.phonebackup.shared.ui.onboarding.PhoneBackupOnboardingRoute
 import io.github.raghavsatyadev.phonebackup.shared.ui.library.LibraryRoute
 import io.github.raghavsatyadev.phonebackup.shared.ui.library.LibraryViewModel
 import io.github.raghavsatyadev.phonebackup.shared.ui.library.PersonRoute
@@ -54,6 +60,8 @@ class AppNav(
   val library: LibraryViewModel,
   val share: ShareViewModel?,
   val onPickPhotos: () -> Unit,
+  val isDesktop: Boolean = false,
+  val onboardingPermissions: OnboardingPermissions = OnboardingPermissions(),
 )
 
 val LocalAppNav = staticCompositionLocalOf<AppNav> { error("No AppNav") }
@@ -64,6 +72,25 @@ private fun NavBackStack<NavKey>.back() {
 
 /** Every screen, one Koin `navigation` entry per key; [AppNavDisplay] shows them. */
 val navigationModule = module {
+  navigation<OnboardingKey> {
+    val nav = LocalAppNav.current
+    PhoneBackupOnboardingRoute(
+      isDesktop = nav.isDesktop,
+      permissions = nav.onboardingPermissions,
+      onOpenServers = { nav.backStack.open(ServersKey) },
+      onPairDiscovered = { address, name -> nav.backStack.open(PairKey(address, name)) },
+      onEditActiveServer = { localId -> nav.backStack.open(ServerEditKey(localId)) },
+      onFinished = { role ->
+        if (nav.isDesktop) {
+          val target = if (role == OnboardingRole.RESTORE) LibraryKey else BackupKey
+          nav.backStack.selectTab(target, home = BackupKey)
+        } else {
+          val target = if (role == OnboardingRole.RESTORE) LibraryKey else ShareKey
+          nav.backStack.selectTab(target, home = ShareKey)
+        }
+      },
+    )
+  }
   navigation<ShareKey> {
     val nav = LocalAppNav.current
     nav.share?.let { share ->
@@ -115,6 +142,7 @@ val navigationModule = module {
       onAdd = { backStack.open(ServerEditKey()) },
       onEdit = { backStack.open(ServerEditKey(it)) },
       onPair = { address, name -> backStack.open(PairKey(address, name)) },
+      onReplayOnboarding = { backStack.open(OnboardingKey) },
     )
   }
   navigation<ServerEditKey> { key ->

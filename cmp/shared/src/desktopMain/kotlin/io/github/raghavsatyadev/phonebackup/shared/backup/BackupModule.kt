@@ -9,6 +9,7 @@ import io.github.raghavsatyadev.phonebackup.shared.backup.data.BackupApi
 import io.github.raghavsatyadev.phonebackup.shared.backup.data.TransferFeed
 import io.github.raghavsatyadev.phonebackup.shared.nav.BackupKey
 import io.github.raghavsatyadev.phonebackup.shared.nav.PhoneFoldersKey
+import io.github.raghavsatyadev.phonebackup.shared.nav.ServersKey
 import io.github.raghavsatyadev.phonebackup.shared.nav.TransferKey
 import io.github.raghavsatyadev.phonebackup.shared.nav.open
 import io.github.raghavsatyadev.phonebackup.shared.nav.sharedContainer
@@ -41,6 +42,7 @@ fun backupModule(pickFolder: (suspend (String) -> String?)?, pickStatusFile: (su
       BackupNav(
         onBrowsePhone = { backStack.open(PhoneFoldersKey(it)) },
         onOpenTransfer = { backStack.open(TransferKey(it)) },
+        onOpenSettings = { backStack.open(ServersKey) },
       ),
     )
   }

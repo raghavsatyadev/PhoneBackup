@@ -35,6 +35,9 @@ import kotlinx.serialization.modules.polymorphic
 /** Picks folders on the phone [serial] to back up. */
 @Serializable data class PhoneFoldersKey(val serial: String) : NavKey
 
+/** Adaptive branching onboarding journey (first run or replayed from Settings). */
+@Serializable data object OnboardingKey : NavKey
+
 /** One backup's progress, speed, activity and failed files. */
 @Serializable data class TransferKey(val id: String) : NavKey
 
@@ -42,6 +45,7 @@ import kotlinx.serialization.modules.polymorphic
 val NavConfig = SavedStateConfiguration {
   serializersModule = SerializersModule {
     polymorphic(NavKey::class) {
+      subclass(OnboardingKey::class, OnboardingKey.serializer())
       subclass(ShareKey::class, ShareKey.serializer())
       subclass(LibraryKey::class, LibraryKey.serializer())
       subclass(TagKey::class, TagKey.serializer())

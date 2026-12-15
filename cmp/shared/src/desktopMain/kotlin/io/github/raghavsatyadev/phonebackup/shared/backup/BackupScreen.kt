@@ -4,12 +4,12 @@ package io.github.raghavsatyadev.phonebackup.shared.backup
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -17,17 +17,20 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Button
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -35,10 +38,14 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.AndroidUiModes
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -46,6 +53,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
+import io.github.raghavsatyadev.appkit.components.IconTooltip
 import io.github.raghavsatyadev.phonebackup.shared.backup.data.AdbDevice
 import io.github.raghavsatyadev.phonebackup.shared.backup.data.Transfer
 import io.github.raghavsatyadev.phonebackup.shared.nav.sharedContainer
@@ -58,8 +66,12 @@ import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
-/** What the Backup tab opens: the phone folder browser and a backup's detail screen. */
-class BackupNav(val onBrowsePhone: (String) -> Unit, val onOpenTransfer: (String) -> Unit)
+/** What the Backup tab opens: the phone folder browser, a backup's detail screen, and settings. */
+class BackupNav(
+  val onBrowsePhone: (String) -> Unit,
+  val onOpenTransfer: (String) -> Unit,
+  val onOpenSettings: () -> Unit = {},
+)
 
 @Composable
 fun BackupRoute(viewModel: BackupViewModel, nav: BackupNav) {
@@ -80,6 +92,7 @@ fun BackupRoute(viewModel: BackupViewModel, nav: BackupNav) {
     onEvent = viewModel::onEvent,
     onBrowsePhone = nav.onBrowsePhone,
     onOpenTransfer = nav.onOpenTransfer,
+    onOpenSettings = nav.onOpenSettings,
     snackbar = snackbar,
   )
 }
@@ -96,7 +109,7 @@ fun rememberTransferActions(onEvent: (BackupEvent) -> Unit): TransferActions =
     )
   }
 
-/** Stateless Backup screen: setup cards, transfers list, and Wi-Fi / mismatch / cancel dialogs. */
+/** Stateless Backup screen: focused hero card, collapsible rules, transfers list, and dialogs. */
 @Composable
 fun BackupContent(
   state: BackupUiState,
@@ -106,9 +119,11 @@ fun BackupContent(
   onBrowsePhone: (String) -> Unit,
   onOpenTransfer: (String) -> Unit,
   modifier: Modifier = Modifier,
+  onOpenSettings: () -> Unit = {},
   snackbar: SnackbarHostState = remember { SnackbarHostState() },
 ) {
   val actions = rememberConfirmingActions(rememberTransferActions(onEvent))
+  var showRules by rememberSaveable { mutableStateOf(!state.canStart) }
   Scaffold(
     modifier = modifier,
     containerColor = MaterialTheme.colorScheme.background,
@@ -124,7 +139,16 @@ fun BackupContent(
               Text(stringResource(Res.string.backup_import))
             }
           }
-          ThemeToggleButton(Modifier.padding(end = 8.dp))
+          ThemeToggleButton()
+          IconTooltip(stringResource(Res.string.action_settings)) {
+            IconButton(
+              onClick = onOpenSettings,
+              shapes = IconButtonDefaults.shapes(),
+              modifier = Modifier.padding(end = 4.dp),
+            ) {
+              Icon(painterResource(Res.drawable.ic_settings), stringResource(Res.string.action_settings))
+            }
+          }
         },
       )
     },
@@ -132,13 +156,13 @@ fun BackupContent(
   ) { padding ->
     BoxWithConstraints(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
       if (maxWidth >= 840.dp) {
-        // Wide window: the setup pane on the left, the active/recent backups on the right, each scrolling independently.
+        // Wide window: hero + collapsible rules on the left, live/recent transfers on the right.
         Row(
           Modifier.widthIn(max = 1360.dp).fillMaxSize(),
           horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
           LazyColumn(Modifier.weight(1f), contentPadding = LIST_PADDING, verticalArrangement = SPACING) {
-            setup(state, canBrowse, onBrowsePhone, onEvent)
+            setup(state, showRules, onToggleRules = { showRules = !showRules }, canBrowse, onBrowsePhone, onEvent)
           }
           LazyColumn(Modifier.weight(1f), contentPadding = LIST_PADDING, verticalArrangement = SPACING) {
             transfers(state.transfers, actions, onOpenTransfer)
@@ -150,7 +174,7 @@ fun BackupContent(
           contentPadding = LIST_PADDING,
           verticalArrangement = SPACING,
         ) {
-          setup(state, canBrowse, onBrowsePhone, onEvent)
+          setup(state, showRules, onToggleRules = { showRules = !showRules }, canBrowse, onBrowsePhone, onEvent)
           transfers(state.transfers, actions, onOpenTransfer)
         }
       }
@@ -292,28 +316,58 @@ private val SPACING = Arrangement.spacedBy(12.dp)
 
 private fun LazyListScope.setup(
   state: BackupUiState,
+  showRules: Boolean,
+  onToggleRules: () -> Unit,
   canBrowse: Boolean,
   onBrowsePhone: (String) -> Unit,
   onEvent: (BackupEvent) -> Unit,
 ) {
+  item(key = "hero", contentType = "hero") { BackupHeroCard(state, onEvent) }
   if (!state.connected) item(key = "offline", contentType = "banner") { OfflineBanner() }
-  item(key = "device", contentType = "card") { DeviceCard(state, onEvent) }
-  item(key = "sources", contentType = "card") { SourcesCard(state, onEvent, onBrowsePhone) }
-  item(key = "filter", contentType = "card") { FilterCard(state, onEvent) }
-  item(key = "destination", contentType = "card") { DestinationCard(state, canBrowse, onEvent) }
-  item(key = "start", contentType = "start") {
-    val height = ButtonDefaults.MediumContainerHeight
-    Button(
-      onClick = { onEvent(BackupEvent.Start) },
-      enabled = state.canStart,
-      shapes = ButtonDefaults.shapesFor(height),
-      contentPadding = ButtonDefaults.contentPaddingFor(height),
-      modifier = Modifier.fillMaxWidth().heightIn(min = height),
+  item(key = "rules-toggle", contentType = "toggle") {
+    Surface(
+      onClick = onToggleRules,
+      shape = RoundedCornerShape(18.dp),
+      color = MaterialTheme.colorScheme.surfaceContainer,
+      modifier = Modifier.fillMaxWidth(),
     ) {
-      Icon(painterResource(Res.drawable.ic_play), null, Modifier.size(ButtonDefaults.iconSizeFor(height)))
-      Spacer(Modifier.width(ButtonDefaults.iconSpacingFor(height)))
-      Text(stringResource(Res.string.backup_start), style = ButtonDefaults.textStyleFor(height))
+      Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+      ) {
+        Icon(
+          painterResource(Res.drawable.ic_folder),
+          contentDescription = null,
+          tint = MaterialTheme.colorScheme.primary,
+          modifier = Modifier.size(20.dp),
+        )
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+          Text(
+            text = if (showRules) "Hide backup rules & folders" else "Configure device, folders & destination",
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.Medium,
+          )
+          Text(
+            text = "${state.sources.size} folder(s) · ${state.destination.ifBlank { "No destination set" }}",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+          )
+        }
+        Icon(
+          painterResource(Res.drawable.ic_chevron_right),
+          contentDescription = null,
+          tint = MaterialTheme.colorScheme.onSurfaceVariant,
+          modifier = Modifier.size(20.dp),
+        )
+      }
     }
+  }
+  if (showRules) {
+    item(key = "device", contentType = "card") { DeviceCard(state, onEvent) }
+    item(key = "sources", contentType = "card") { SourcesCard(state, onEvent, onBrowsePhone) }
+    item(key = "filter", contentType = "card") { FilterCard(state, onEvent) }
+    item(key = "destination", contentType = "card") { DestinationCard(state, canBrowse, onEvent) }
   }
 }
 

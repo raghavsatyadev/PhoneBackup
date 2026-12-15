@@ -34,9 +34,10 @@ import io.github.raghavsatyadev.phonebackup.shared.nav.AppNavDisplay
 import io.github.raghavsatyadev.phonebackup.shared.nav.BackupKey
 import io.github.raghavsatyadev.phonebackup.shared.nav.LibraryKey
 import io.github.raghavsatyadev.phonebackup.shared.nav.NavConfig
-import io.github.raghavsatyadev.phonebackup.shared.nav.ServersKey
+import io.github.raghavsatyadev.phonebackup.shared.nav.OnboardingKey
 import io.github.raghavsatyadev.phonebackup.shared.nav.ShareKey
 import io.github.raghavsatyadev.phonebackup.shared.nav.selectTab
+import io.github.raghavsatyadev.phonebackup.shared.ui.onboarding.OnboardingPermissions
 import io.github.raghavsatyadev.phonebackup.shared.resources.Res
 import io.github.raghavsatyadev.phonebackup.shared.resources.ic_cloud_upload
 import io.github.raghavsatyadev.phonebackup.shared.resources.ic_photo_library
@@ -84,6 +85,8 @@ fun App(
   onDarkChange: (Boolean) -> Unit = {},
   /** Called once the first screen is composed; Android reports the app as fully drawn here. */
   onFirstContent: () -> Unit = {},
+  /** Live Android permission checks/prompts used inside the adaptive onboarding flow. */
+  onboardingPermissions: OnboardingPermissions = OnboardingPermissions(),
   /** Platform dialogs drawn over the app, inside its theme (Android's update dialog). */
   overlay: @Composable () -> Unit = {},
 ) {
@@ -111,7 +114,16 @@ fun App(
       onSelectTab = { backStack.selectTab(it, ShareKey) },
       onExitSample = sample::exit,
     ) {
-      AppNavDisplay(AppNav(backStack, library, share, onPickPhotos))
+      AppNavDisplay(
+        AppNav(
+          backStack = backStack,
+          library = library,
+          share = share,
+          onPickPhotos = onPickPhotos,
+          isDesktop = false,
+          onboardingPermissions = onboardingPermissions,
+        )
+      )
       LaunchedEffect(Unit) { onFirstContent() }
     }
   }
@@ -242,12 +254,17 @@ fun ViewerApp() {
   SavedTheme {
     AppImageLoader()
     val library = libraryViewModel()
-    val backStack = rememberStartStack(LibraryKey)
+    val backStack = rememberStartStack(BackupKey)
     WatchNetwork()
-    // The rail stays on every screen; Backup's own screens keep the Backup item lit.
+    val top = backStack.lastOrNull()
     val inBackup = BackupKey in backStack
-    ViewerAppContent(inBackup = inBackup, onSelectTab = { backStack.selectTab(it, LibraryKey) }) {
-      AppNavDisplay(AppNav(backStack, library, share = null, onPickPhotos = {}))
+    val appNav = AppNav(backStack, library, share = null, onPickPhotos = {}, isDesktop = true)
+    if (top == OnboardingKey) {
+      AppNavDisplay(appNav)
+    } else {
+      ViewerAppContent(inBackup = inBackup, onSelectTab = { backStack.selectTab(it, BackupKey) }) {
+        AppNavDisplay(appNav)
+      }
     }
   }
 }
@@ -298,13 +315,13 @@ private fun ViewerAppBackupDarkPreview() {
   }
 }
 
-/** Opens the PC list over [root] on first run, so Back from it lands on the main screen. */
+/** Opens the adaptive setup guide over [root] on first run, so Back/Skip lands on the hero screen. */
 @Composable
 private fun rememberStartStack(root: NavKey): NavBackStack<NavKey> {
-  // Decided once: pairing later must not swap in a fresh stack (Back would then leave the app).
+  // Decided once: completing onboarding later pops it cleanly without resetting the stack.
   val settings = koinInject<SettingsStore>()
-  val firstRun = rememberSaveable { !settings.config.value.isComplete }
-  return if (firstRun) rememberNavBackStack(NavConfig, root, ServersKey) else rememberNavBackStack(NavConfig, root)
+  val firstRun = rememberSaveable { !settings.onboardingCompleted.value }
+  return if (firstRun) rememberNavBackStack(NavConfig, root, OnboardingKey) else rememberNavBackStack(NavConfig, root)
 }
 
 /** Looks for PCs on the network while the app is on screen. */

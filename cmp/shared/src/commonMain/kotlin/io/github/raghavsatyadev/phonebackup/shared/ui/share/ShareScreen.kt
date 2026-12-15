@@ -3,9 +3,6 @@
 package io.github.raghavsatyadev.phonebackup.shared.ui.share
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.MutableTransitionState
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.scaleIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -19,21 +16,18 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.LinearWavyProgressIndicator
-import androidx.compose.material3.CardDefaults
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -44,38 +38,33 @@ import io.github.raghavsatyadev.phonebackup.shared.ui.theme.rememberHideOnScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.platform.LocalInspectionMode
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.AndroidUiModes
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.raghavsatyadev.phonebackup.shared.data.TransferPhase
-import io.github.raghavsatyadev.phonebackup.shared.ui.PreviewTheme
-import io.github.raghavsatyadev.phonebackup.shared.ui.previewShareQueueState
+import io.github.raghavsatyadev.phonebackup.shared.data.TransferProgress
 import io.github.raghavsatyadev.phonebackup.shared.model.UploadStatus
 import io.github.raghavsatyadev.phonebackup.shared.model.isFinished
 import io.github.raghavsatyadev.phonebackup.shared.resources.Res
-import io.github.raghavsatyadev.phonebackup.shared.resources.action_open_settings
-import io.github.raghavsatyadev.phonebackup.shared.resources.action_pick_photos
 import io.github.raghavsatyadev.phonebackup.shared.resources.action_settings
 import io.github.raghavsatyadev.phonebackup.shared.resources.app_title
-import io.github.raghavsatyadev.phonebackup.shared.resources.empty_body
-import io.github.raghavsatyadev.phonebackup.shared.resources.empty_title
 import io.github.raghavsatyadev.phonebackup.shared.resources.copying_photos
-import io.github.raghavsatyadev.phonebackup.shared.data.TransferProgress
-import io.github.raghavsatyadev.phonebackup.shared.resources.ic_add_photo_alternate
-import io.github.raghavsatyadev.phonebackup.shared.resources.ic_photo_library
+import io.github.raghavsatyadev.phonebackup.shared.resources.ic_chevron_right
+import io.github.raghavsatyadev.phonebackup.shared.resources.ic_sell
 import io.github.raghavsatyadev.phonebackup.shared.resources.ic_settings
-import io.github.raghavsatyadev.phonebackup.shared.resources.ic_wifi
 import io.github.raghavsatyadev.phonebackup.shared.resources.msg_upload_done
-import io.github.raghavsatyadev.phonebackup.shared.resources.setup_needed
-import io.github.raghavsatyadev.phonebackup.shared.ui.theme.DriftingShape
+import io.github.raghavsatyadev.phonebackup.shared.ui.PreviewTheme
+import io.github.raghavsatyadev.phonebackup.shared.ui.previewShareQueueState
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -114,6 +103,7 @@ fun ShareContent(
   // The top bar slides away while scrolling so the photos get the screen.
   val scroll = TopAppBarDefaults.enterAlwaysScrollBehavior()
   val bars = rememberHideOnScroll()
+  var showOrganize by rememberSaveable { mutableStateOf(false) }
   Scaffold(
     modifier = modifier.imePadding().nestedScroll(bars.connection).nestedScroll(scroll.nestedScrollConnection),
     topBar = {
@@ -132,32 +122,34 @@ fun ShareContent(
       )
     },
     snackbarHost = { SnackbarHost(snackbar) },
-    floatingActionButton = { UploadFab(state, onEvent, expanded = bars.visible) },
-    // Only while copying or uploading, so the progress can't scroll out of view.
+    // Only while copying or uploading when photos are scrolled off-screen.
     bottomBar = { if (state.photos.isNotEmpty()) UploadProgressBar(state) },
   ) { padding ->
-    // Photos are the point of the screen, so they get big tiles: two across on a phone, more on wider screens.
     LazyVerticalGrid(
       columns = GridCells.Adaptive(minSize = 150.dp),
       modifier = Modifier.fillMaxSize().padding(padding),
-      // Bottom room so the floating button never covers the last photos.
-      contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 96.dp),
+      contentPadding = PaddingValues(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 32.dp),
       horizontalArrangement = Arrangement.spacedBy(12.dp),
       verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-      if (!state.serverConfigured) {
-        item(key = "setup", span = { GridItemSpan(maxLineSpan) }) { SetupCard(onOpenSettings) }
+      item(key = "hero", span = { GridItemSpan(maxLineSpan) }) {
+        ShareHeroCard(
+          state = state,
+          onEvent = onEvent,
+          onPickPhotos = onPickPhotos,
+          onOpenSettings = onOpenSettings,
+        )
       }
-      if (state.photos.isEmpty()) {
-        // With photos on screen the progress sits in the upload bar instead, where it can't scroll away.
-        val copy = state.copying
-        if (copy != null) {
-          item(key = "copying", span = { GridItemSpan(maxLineSpan) }) { CopyingCard(copy) }
-        } else {
-          item(key = "empty", span = { GridItemSpan(maxLineSpan) }) { EmptyState(onPickPhotos) }
+      if (state.photos.isNotEmpty()) {
+        item(key = "organize", span = { GridItemSpan(maxLineSpan) }) {
+          OrganizeToggleSection(
+            state = state,
+            expanded = showOrganize,
+            onToggle = { showOrganize = !showOrganize },
+            onEvent = onEvent,
+            onPickPhotos = onPickPhotos,
+          )
         }
-      } else {
-        item(key = "form", span = { GridItemSpan(maxLineSpan) }) { GroupForm(state, onEvent, onPickPhotos) }
         items(state.photos, key = { it.id }) { photo ->
           PhotoTile(
             photo = photo,
@@ -254,73 +246,63 @@ private fun ShareAllDonePreview() {
 }
 
 @Composable
-private fun SetupCard(onOpenSettings: () -> Unit) {
-  Card(
-    shape = MaterialTheme.shapes.large,
-    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer),
-  ) {
-    Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-      Icon(
-        painterResource(Res.drawable.ic_wifi),
-        contentDescription = null,
-        tint = MaterialTheme.colorScheme.onTertiaryContainer,
-      )
-      Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(
-          stringResource(Res.string.setup_needed),
-          style = MaterialTheme.typography.bodyMedium,
-          color = MaterialTheme.colorScheme.onTertiaryContainer,
-        )
-        Button(onClick = onOpenSettings, shapes = ButtonDefaults.shapes()) {
-          Text(stringResource(Res.string.action_open_settings))
-        }
+private fun OrganizeToggleSection(
+  state: ShareUiState,
+  expanded: Boolean,
+  onToggle: () -> Unit,
+  onEvent: (ShareEvent) -> Unit,
+  onPickPhotos: () -> Unit,
+) {
+  val summary =
+    buildList {
+        if (state.album.isNotBlank()) add("Album: ${state.album}")
+        if (state.tags.isNotEmpty()) add("${state.tags.size} tag(s)")
       }
-    }
-  }
-}
+      .joinToString(" · ")
+      .ifBlank { "Optional album, tags & date" }
 
-@Composable
-private fun EmptyState(onPickPhotos: () -> Unit) {
-  val inspect = LocalInspectionMode.current
-  val appear = remember { MutableTransitionState(inspect).apply { targetState = true } }
-  AnimatedVisibility(
-    visibleState = appear,
-    enter =
-      fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()) +
-        scaleIn(MaterialTheme.motionScheme.defaultSpatialSpec(), initialScale = 0.92f),
-  ) {
-    Column(
-      modifier = Modifier.fillMaxWidth().padding(vertical = 40.dp),
-      horizontalAlignment = Alignment.CenterHorizontally,
-      verticalArrangement = Arrangement.spacedBy(16.dp),
+  Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Surface(
+      onClick = onToggle,
+      shape = RoundedCornerShape(18.dp),
+      color = MaterialTheme.colorScheme.surfaceContainer,
+      modifier = Modifier.fillMaxWidth(),
     ) {
-      DriftingShape {
+      Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+      ) {
         Icon(
-          painterResource(Res.drawable.ic_photo_library),
+          painterResource(Res.drawable.ic_sell),
           contentDescription = null,
-          tint = MaterialTheme.colorScheme.onPrimaryContainer,
-          modifier = Modifier.size(56.dp),
+          tint = MaterialTheme.colorScheme.primary,
+          modifier = Modifier.size(20.dp),
+        )
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+          Text(
+            text = "Organize photos",
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.Medium,
+          )
+          Text(
+            text = summary,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+          )
+        }
+        Icon(
+          painterResource(Res.drawable.ic_chevron_right),
+          contentDescription = null,
+          tint = MaterialTheme.colorScheme.onSurfaceVariant,
+          modifier = Modifier.size(20.dp),
         )
       }
-      Text(stringResource(Res.string.empty_title), style = MaterialTheme.typography.headlineSmall)
-      Text(
-        stringResource(Res.string.empty_body),
-        style = MaterialTheme.typography.bodyLarge,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        textAlign = TextAlign.Center,
-      )
-      FilledTonalButton(onClick = onPickPhotos, shapes = ButtonDefaults.shapes()) {
-        Icon(painterResource(Res.drawable.ic_add_photo_alternate), null, Modifier.size(ButtonDefaults.IconSize))
-        Text(stringResource(Res.string.action_pick_photos), Modifier.padding(start = ButtonDefaults.IconSpacing))
-      }
+    }
+    AnimatedVisibility(visible = expanded) {
+      GroupForm(state, onEvent, onPickPhotos)
     }
   }
-}
-
-/** Shared photos are copied into the app before they show up; this fills the gap. */
-@Composable
-private fun CopyingCard(copy: TransferProgress) {
-  Card(shape = MaterialTheme.shapes.large) { CopyingProgress(copy, Modifier.padding(16.dp)) }
 }
 
 @Composable
