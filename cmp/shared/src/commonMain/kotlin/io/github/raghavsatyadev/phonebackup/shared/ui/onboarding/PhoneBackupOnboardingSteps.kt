@@ -39,8 +39,10 @@ internal fun buildPhoneBackupSteps(
   state: PhoneBackupOnboardingState,
   wifiOnly: Boolean,
   restoreVerified: Boolean,
+  copiedLanAddress: Boolean,
   onToggleWifiOnly: (Boolean) -> Unit,
   onVerifyRestore: () -> Unit,
+  onCopyLanAddress: (String) -> Unit,
   onPairOrServers: () -> Unit,
   onConfigureVaultFolder: () -> Unit,
 ): List<OnboardingStep> {
@@ -51,7 +53,7 @@ internal fun buildPhoneBackupSteps(
       OnboardingRole.PHONE_BACKUP ->
         addAll(phoneBackupBranch(state, wifiOnly, onToggleWifiOnly, onPairOrServers))
       OnboardingRole.PC_SERVER ->
-        addAll(pcServerBranch(state, onPairOrServers, onConfigureVaultFolder))
+        addAll(pcServerBranch(state, copiedLanAddress, onCopyLanAddress, onPairOrServers, onConfigureVaultFolder))
       else ->
         add(restoreBranchStep(state, restoreVerified, onVerifyRestore, onPairOrServers))
     }
@@ -216,24 +218,43 @@ private fun phoneBackupBranch(
 
 private fun pcServerBranch(
   state: PhoneBackupOnboardingState,
+  copiedLanAddress: Boolean,
+  onCopyLanAddress: (String) -> Unit,
   onPairOrServers: () -> Unit,
   onConfigureVaultFolder: () -> Unit,
-): List<OnboardingStep> =
-  listOf(
+): List<OnboardingStep> {
+  val lanAddress =
+    state.localLanAddress
+      ?: state.pairedServerAddress?.takeUnless { it.startsWith("127.") || it.startsWith("localhost") }
+  val serverSubtitle =
+    when {
+      !lanAddress.isNullOrBlank() && state.isPaired ->
+        "Listening on $lanAddress (${state.pairedServerName}) — enter this on your phone if needed."
+      !lanAddress.isNullOrBlank() -> "Share $lanAddress with your phone on the same Wi-Fi to pair."
+      state.isPaired -> "Listening at ${state.pairedServerAddress} (${state.pairedServerName})"
+      else -> "Start or link the PhoneBackup server on this computer."
+    }
+  return listOf(
     OnboardingStep.SetupStep(
       id = STEP_PC_SETUP,
       eyebrow = "PC Vault setup",
       title = "Verify your PC backup server",
       subtitle = "Confirm the local LAN server is listening and choose where photos are stored.",
-      media = OnboardingMedia.Graphic { VaultLinkShieldGraphic(it) },
+      media =
+        OnboardingMedia.Interactive { mod ->
+          PcServerLanStage(
+            lanAddress = lanAddress,
+            copied = copiedLanAddress,
+            onCopyAddress = { lanAddress?.let(onCopyLanAddress) },
+            modifier = mod,
+          )
+        },
       items =
         listOf(
           OnboardingSetupItem(
             id = "lan_server",
             title = "Local LAN server",
-            subtitle =
-              if (state.isPaired) "Listening at ${state.pairedServerAddress} (${state.pairedServerName})"
-              else "Start or link the PhoneBackup server on this computer.",
+            subtitle = serverSubtitle,
             actionLabel = if (state.isPaired) "Manage" else "Configure",
             status = if (state.isPaired) OnboardingSetupStatus.Completed else OnboardingSetupStatus.Pending,
             icon = OnboardingIcons.Shield,
@@ -265,6 +286,7 @@ private fun pcServerBranch(
         ),
     ),
   )
+}
 
 private fun restoreBranchStep(
   state: PhoneBackupOnboardingState,

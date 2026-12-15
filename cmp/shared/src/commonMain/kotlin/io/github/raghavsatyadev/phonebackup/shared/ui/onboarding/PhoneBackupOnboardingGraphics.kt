@@ -6,16 +6,22 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -27,6 +33,9 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.AndroidUiModes
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -34,9 +43,14 @@ import io.github.raghavsatyadev.appkit.motion.animationsEnabled
 import io.github.raghavsatyadev.appkit.onboarding.DeviceLinkGraphic
 import io.github.raghavsatyadev.appkit.onboarding.OnboardingVideoSource
 import io.github.raghavsatyadev.appkit.onboarding.ShieldPulseGraphic
+import io.github.raghavsatyadev.phonebackup.shared.resources.Res
+import io.github.raghavsatyadev.phonebackup.shared.resources.ic_check
+import io.github.raghavsatyadev.phonebackup.shared.resources.ic_content_copy
+import io.github.raghavsatyadev.phonebackup.shared.resources.ic_wifi
 import io.github.raghavsatyadev.phonebackup.shared.ui.PreviewTheme
 import kotlin.math.PI
 import kotlin.math.sin
+import org.jetbrains.compose.resources.painterResource
 
 /** Storyboard/video metadata shown on the welcome step of PhoneBackup onboarding. */
 fun phoneBackupWelcomeVideoSource(): OnboardingVideoSource =
@@ -231,6 +245,93 @@ fun VaultLinkShieldGraphic(modifier: Modifier = Modifier) {
   }
 }
 
+/**
+ * Interactive Desktop PC Server stage combining [VaultLinkShieldGraphic] with a copyable LAN
+ * server address pill so users can immediately see and copy their PC's address while pairing.
+ */
+@Composable
+fun PcServerLanStage(
+  lanAddress: String?,
+  copied: Boolean,
+  onCopyAddress: () -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  Box(modifier = modifier.fillMaxSize()) {
+    VaultLinkShieldGraphic(
+      modifier = Modifier.fillMaxSize().padding(bottom = if (lanAddress != null) 44.dp else 0.dp),
+    )
+    if (!lanAddress.isNullOrBlank()) {
+      LanServerAddressPill(
+        address = lanAddress,
+        copied = copied,
+        onCopy = onCopyAddress,
+        modifier = Modifier.align(Alignment.BottomCenter).padding(horizontal = 8.dp, vertical = 4.dp),
+      )
+    }
+  }
+}
+
+@Composable
+private fun LanServerAddressPill(
+  address: String,
+  copied: Boolean,
+  onCopy: () -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  val colors = MaterialTheme.colorScheme
+  Surface(
+    onClick = onCopy,
+    modifier = modifier,
+    shape = RoundedCornerShape(999.dp),
+    color = if (copied) colors.primaryContainer else colors.surfaceContainerHigh,
+    border =
+      BorderStroke(
+        width = 1.dp,
+        color = if (copied) colors.primary.copy(alpha = 0.5f) else colors.outlineVariant,
+      ),
+    tonalElevation = 2.dp,
+  ) {
+    Row(
+      modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+      Icon(
+        painter = painterResource(Res.drawable.ic_wifi),
+        contentDescription = null,
+        tint = if (copied) colors.onPrimaryContainer else colors.primary,
+        modifier = Modifier.size(16.dp),
+      )
+      Text(
+        text = "LAN",
+        style = MaterialTheme.typography.labelSmall,
+        color = if (copied) colors.onPrimaryContainer else colors.onSurfaceVariant,
+      )
+      Text(
+        text = address,
+        style = MaterialTheme.typography.labelLarge,
+        fontFamily = FontFamily.Monospace,
+        fontWeight = FontWeight.SemiBold,
+        color = if (copied) colors.onPrimaryContainer else colors.onSurface,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+      )
+      Icon(
+        painter = painterResource(if (copied) Res.drawable.ic_check else Res.drawable.ic_content_copy),
+        contentDescription = if (copied) "Copied LAN address" else "Copy LAN address",
+        tint = if (copied) colors.primary else colors.onSurfaceVariant,
+        modifier = Modifier.size(16.dp),
+      )
+      Text(
+        text = if (copied) "Copied" else "Copy",
+        style = MaterialTheme.typography.labelMedium,
+        fontWeight = FontWeight.Medium,
+        color = if (copied) colors.primary else colors.onSurfaceVariant,
+      )
+    }
+  }
+}
+
 @Preview(name = "Encrypted Tunnel - Light", showBackground = true, widthDp = 360, heightDp = 240)
 @Composable
 private fun EncryptedTunnelLightPreview() {
@@ -259,7 +360,12 @@ private fun EncryptedTunnelDarkPreview() {
       verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
       EncryptedTunnelGraphic(Modifier.fillMaxWidth().height(170.dp))
-      VaultLinkShieldGraphic(Modifier.fillMaxWidth().height(160.dp))
+      PcServerLanStage(
+        lanAddress = "192.168.1.42:9877",
+        copied = false,
+        onCopyAddress = {},
+        modifier = Modifier.fillMaxWidth().height(180.dp),
+      )
     }
   }
 }

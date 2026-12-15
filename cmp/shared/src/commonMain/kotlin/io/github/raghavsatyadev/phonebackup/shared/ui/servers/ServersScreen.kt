@@ -2,6 +2,7 @@
 
 package io.github.raghavsatyadev.phonebackup.shared.ui.servers
 
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.animation.ExperimentalSharedTransitionApi
@@ -193,13 +194,22 @@ fun ServersContent(
         )
       }
       if (showSampleEntry) item { SampleModeEntryContent(onStartSample) }
+      item(key = "header-appearance") { Header("Appearance") }
+      item(key = "theme-switch") {
+        ExpressiveThemeSwitchRow(
+          themeMode,
+          onThemeMode,
+          lightLabel = stringResource(Res.string.theme_light),
+          darkLabel = stringResource(Res.string.theme_dark),
+        )
+      }
       if (onReplayOnboarding != null) {
-        item {
+        item(key = "replay-onboarding") {
           Card(
             onClick = onReplayOnboarding,
             shape = MaterialTheme.shapes.large,
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+            modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
           ) {
             ListItem(
               headlineContent = { Text("Re-run Setup Guide") },
@@ -210,16 +220,11 @@ fun ServersContent(
           }
         }
       }
-      item {
-        ExpressiveThemeSwitchRow(
-          themeMode,
-          onThemeMode,
-          lightLabel = stringResource(Res.string.theme_light),
-          darkLabel = stringResource(Res.string.theme_dark),
-        )
+      diagnostics?.let { section ->
+        item(key = "header-diagnostics") { Header("Diagnostics & Logs") }
+        item(key = "diagnostics") { section() }
       }
-      diagnostics?.let { item { it() } }
-      item { AboutSection(onCheckForUpdates = onCheckForUpdates) }
+      item(key = "about") { AboutSection(onCheckForUpdates = onCheckForUpdates) }
     }
   }
 }
@@ -320,7 +325,7 @@ private fun Header(text: String) {
     text,
     style = MaterialTheme.typography.titleSmall,
     color = MaterialTheme.colorScheme.primary,
-    modifier = Modifier.padding(top = 16.dp, bottom = 4.dp),
+    modifier = Modifier.padding(top = 16.dp, bottom = 4.dp).semantics { heading() },
   )
 }
 

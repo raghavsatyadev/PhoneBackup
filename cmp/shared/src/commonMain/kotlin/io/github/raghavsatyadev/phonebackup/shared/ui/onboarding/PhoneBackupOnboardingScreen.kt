@@ -21,12 +21,18 @@ import io.github.raghavsatyadev.appkit.onboarding.OnboardingFlowScaffold
 import io.github.raghavsatyadev.appkit.onboarding.rememberOnboardingFlowState
 import io.github.raghavsatyadev.phonebackup.shared.DeviceInfo
 import io.github.raghavsatyadev.phonebackup.shared.data.NetworkServers
+import io.github.raghavsatyadev.phonebackup.shared.data.ServerConfig
 import io.github.raghavsatyadev.phonebackup.shared.data.SettingsStore
 import io.github.raghavsatyadev.phonebackup.shared.data.UploadClient
 import io.github.raghavsatyadev.phonebackup.shared.ui.PreviewTheme
+import io.github.raghavsatyadev.phonebackup.shared.ui.localLanServerAddress
+import io.github.raghavsatyadev.phonebackup.shared.ui.rememberCopyToClipboard
 import io.github.raghavsatyadev.phonebackup.shared.ui.theme.ThemeToggleButton
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.koin.compose.koinInject
 
 object OnboardingRole {
@@ -53,6 +59,7 @@ data class PhoneBackupOnboardingState(
   val wifiOnlyBackup: Boolean = true,
   val pairedServerName: String? = null,
   val pairedServerAddress: String? = null,
+  val localLanAddress: String? = null,
   val discoveredCount: Int = 0,
   val firstDiscoveredName: String? = null,
   val firstDiscoveredAddress: String? = null,
@@ -83,8 +90,16 @@ fun PhoneBackupOnboardingRoute(
   val savedWifiOnly by settings.wifiOnlyBackup.collectAsStateWithLifecycle()
 
   var vaultFolder by remember { mutableStateOf<String?>(null) }
+  var localLanAddress by remember { mutableStateOf<String?>(null) }
+  val copyToClipboard = rememberCopyToClipboard()
   val scope = rememberCoroutineScope()
   val active = servers.active
+
+  LaunchedEffect(isDesktop) {
+    if (isDesktop) {
+      localLanAddress = withContext(Dispatchers.IO) { localLanServerAddress(ServerConfig.DEFAULT_PORT) }
+    }
+  }
 
   LaunchedEffect(active?.config) {
     val cfg = active?.config
@@ -104,6 +119,7 @@ fun PhoneBackupOnboardingRoute(
       wifiOnlyBackup = savedWifiOnly,
       pairedServerName = active?.takeIf { it.config.isComplete }?.label,
       pairedServerAddress = active?.takeIf { it.config.isComplete }?.address,
+      localLanAddress = localLanAddress,
       discoveredCount = found.size,
       firstDiscoveredName = firstFound?.name?.ifBlank { firstFound.address },
       firstDiscoveredAddress = firstFound?.address,
@@ -136,6 +152,7 @@ fun PhoneBackupOnboardingRoute(
         onEditActiveServer(active?.localId)
       }
     },
+    onCopyAddress = copyToClipboard,
     onComplete = { role, categories, wifiOnly ->
       settings.completeOnboarding(role = role, categories = categories, wifiOnly = wifiOnly)
       onFinished(role)
@@ -157,9 +174,18 @@ fun PhoneBackupOnboardingContent(
   onComplete: (role: String, categories: Set<String>, wifiOnly: Boolean) -> Unit,
   onSkip: () -> Unit,
   modifier: Modifier = Modifier,
+  onCopyAddress: (String) -> Boolean = { false },
 ) {
   var wifiOnly by remember(state.wifiOnlyBackup) { mutableStateOf(state.wifiOnlyBackup) }
   var restoreVerified by remember { mutableStateOf(false) }
+  var copiedLanAddress by remember { mutableStateOf(false) }
+
+  LaunchedEffect(copiedLanAddress) {
+    if (copiedLanAddress) {
+      delay(2_000L)
+      copiedLanAddress = false
+    }
+  }
 
   val initialAnswers =
     remember(state.defaultRole, state.initialCategories) {
@@ -182,8 +208,10 @@ fun PhoneBackupOnboardingContent(
         state = state,
         wifiOnly = wifiOnly,
         restoreVerified = restoreVerified,
+        copiedLanAddress = copiedLanAddress,
         onToggleWifiOnly = { wifiOnly = it },
         onVerifyRestore = { restoreVerified = true },
+        onCopyLanAddress = { address -> if (onCopyAddress(address)) copiedLanAddress = true },
         onPairOrServers = onPairOrServers,
         onConfigureVaultFolder = onConfigureVaultFolder,
       )
@@ -259,6 +287,7 @@ private fun PhoneBackupOnboardingDesktopDarkPreview() {
           isDesktop = true,
           pairedServerName = "Workstation",
           pairedServerAddress = "127.0.0.1",
+          localLanAddress = "192.168.1.42:9877",
           vaultFolderPath = "D:\\PhoneBackup\\Vault",
         ),
       onPairOrServers = {},
