@@ -7,6 +7,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -221,8 +222,8 @@ fun ServersContent(
         }
       }
       diagnostics?.let { section ->
-        item(key = "header-diagnostics") { Header("Diagnostics & Logs") }
-        item(key = "diagnostics") { section() }
+        // The section draws its own title.
+        item(key = "diagnostics") { Box(Modifier.padding(top = 12.dp)) { section() } }
       }
       item(key = "about") { AboutSection(onCheckForUpdates = onCheckForUpdates) }
     }

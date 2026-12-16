@@ -24,7 +24,7 @@
     - {action: wait_for_ui_text, value: "Connected"}
   visual_expectations:
     - "Home shows the 'Connected' status pill with the paired PC, before and after relaunch"
-    - "PCs screen marks one paired PC with 'Photos go here'"
+    - "Settings screen marks one paired PC with 'Photos go here'"
   forbidden_visuals:
     - "Blank white or black screen after launch"
     - "App crash dialog ('keeps stopping' / ANR)"

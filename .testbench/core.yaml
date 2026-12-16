@@ -63,7 +63,7 @@
     - {action: wait, value: "1.5"}
   visual_expectations:
     - "Home says 'Connect your PC vault' with a 'Connect to PC' button"
-    - "PCs screen shows the network search area, an empty saved list and 'Add by address'"
+    - "Settings screen shows the network search area, an empty saved list and 'Add by address'"
   forbidden_visuals:
     - "Blank white or black screen after launch"
     - "App crash dialog ('keeps stopping' / ANR)"

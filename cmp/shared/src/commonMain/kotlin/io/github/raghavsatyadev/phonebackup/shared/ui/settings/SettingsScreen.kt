@@ -209,7 +209,8 @@ fun SettingsContent(
       }
       OutlinedButton(
         onClick = { onEvent(SettingsEvent.Save) },
-        enabled = !state.saved,
+        // Without an address there is no PC to save.
+        enabled = !state.saved && state.address.isNotBlank(),
         shapes = ButtonDefaults.shapes(),
         modifier = Modifier.fillMaxWidth(),
       ) {

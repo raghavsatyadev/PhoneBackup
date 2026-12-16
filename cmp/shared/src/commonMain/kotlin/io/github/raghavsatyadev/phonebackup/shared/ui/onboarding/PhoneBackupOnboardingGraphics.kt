@@ -41,7 +41,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import io.github.raghavsatyadev.appkit.motion.animationsEnabled
 import io.github.raghavsatyadev.appkit.onboarding.DeviceLinkGraphic
-import io.github.raghavsatyadev.appkit.onboarding.OnboardingVideoSource
 import io.github.raghavsatyadev.appkit.onboarding.ShieldPulseGraphic
 import io.github.raghavsatyadev.phonebackup.shared.resources.Res
 import io.github.raghavsatyadev.phonebackup.shared.resources.ic_check
@@ -51,15 +50,6 @@ import io.github.raghavsatyadev.phonebackup.shared.ui.PreviewTheme
 import kotlin.math.PI
 import kotlin.math.sin
 import org.jetbrains.compose.resources.painterResource
-
-/** Storyboard/video metadata shown on the welcome step of PhoneBackup onboarding. */
-fun phoneBackupWelcomeVideoSource(): OnboardingVideoSource =
-  OnboardingVideoSource(
-    uri = "asset://onboarding/phone_to_pc_tunnel.mp4",
-    title = "Phone to PC over local Wi-Fi",
-    subtitle = "Direct LAN transfer straight to your folder — no cloud storage or subscriptions.",
-    durationLabel = "0:15",
-  )
 
 /**
  * Custom animated Canvas graphic illustrating a Phone connected through an encrypted local Wi-Fi

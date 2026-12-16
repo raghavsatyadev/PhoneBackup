@@ -106,7 +106,7 @@
   <string name="photo_copied_file">File copied</string>
   <string name="photo_action_failed">Couldn't get the photo: %1$s</string>
   <!-- PCs -->
-  <string name="servers_title">PCs</string>
+  <string name="servers_title">Settings</string>
   <string name="servers_found">On this Wi-Fi</string>
   <string name="servers_searching">Looking for PCs running PhoneBackup…</string>
   <string name="servers_none_found">No PC found yet. Start "phonebackup server" on the PC, or add it by address.</string>

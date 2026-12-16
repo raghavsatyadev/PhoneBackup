@@ -1,6 +1,7 @@
 package io.github.raghavsatyadev.phonebackup
 
 import android.Manifest
+import android.app.UiModeManager
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -82,6 +83,11 @@ class MainActivity : ComponentActivity() {
         onDarkChange = { dark ->
           val bars = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark }
           enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
+          // Later cold starts draw the splash in the saved theme, not the system's.
+          if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            val night = if (dark) UiModeManager.MODE_NIGHT_YES else UiModeManager.MODE_NIGHT_NO
+            getSystemService(UiModeManager::class.java).setApplicationNightMode(night)
+          }
         },
         overlay = { app.updater?.let { UpdateDialog(it) } },
       )

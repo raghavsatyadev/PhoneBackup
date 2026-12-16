@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.raghavsatyadev.appkit.onboarding.ChecklistSparkGraphic
+import io.github.raghavsatyadev.appkit.onboarding.DeviceLinkGraphic
 import io.github.raghavsatyadev.appkit.onboarding.OnboardingAnswers
 import io.github.raghavsatyadev.appkit.onboarding.OnboardingIcons
 import io.github.raghavsatyadev.appkit.onboarding.OnboardingMedia
@@ -38,10 +39,9 @@ internal fun buildPhoneBackupSteps(
   answers: OnboardingAnswers,
   state: PhoneBackupOnboardingState,
   wifiOnly: Boolean,
-  restoreVerified: Boolean,
   copiedLanAddress: Boolean,
   onToggleWifiOnly: (Boolean) -> Unit,
-  onVerifyRestore: () -> Unit,
+  onVerifyVault: () -> Unit,
   onCopyLanAddress: (String) -> Unit,
   onPairOrServers: () -> Unit,
   onConfigureVaultFolder: () -> Unit,
@@ -55,7 +55,7 @@ internal fun buildPhoneBackupSteps(
       OnboardingRole.PC_SERVER ->
         addAll(pcServerBranch(state, copiedLanAddress, onCopyLanAddress, onPairOrServers, onConfigureVaultFolder))
       else ->
-        add(restoreBranchStep(state, restoreVerified, onVerifyRestore, onPairOrServers))
+        add(restoreBranchStep(state, onVerifyVault, onPairOrServers))
     }
     add(readyStep(role, answers, state, wifiOnly))
   }
@@ -67,12 +67,7 @@ private fun roleChoiceStep(state: PhoneBackupOnboardingState): OnboardingStep.Ch
     eyebrow = "PhoneBackup Setup",
     title = "What are you setting up right now?",
     subtitle = "We'll tailor your setup checklist and home screen to this device.",
-    media =
-      OnboardingMedia.Video(
-        source = phoneBackupWelcomeVideoSource(),
-        caption = "Private LAN tunnel between your phone and PC",
-        fallbackGraphic = { EncryptedTunnelGraphic(it) },
-      ),
+    media = OnboardingMedia.Graphic { EncryptedTunnelGraphic(it) },
     options =
       listOf(
         OnboardingOption(
@@ -118,7 +113,7 @@ private fun phoneBackupBranch(
       eyebrow = "In-flow setup",
       title = "Connect your phone to your PC",
       subtitle = "Grant access and pair right here so one-tap backup works immediately.",
-      media = OnboardingMedia.Graphic { EncryptedTunnelGraphic(it) },
+      media = OnboardingMedia.Graphic { DeviceLinkGraphic(it) },
       items =
         listOf(
           OnboardingSetupItem(
@@ -290,11 +285,12 @@ private fun pcServerBranch(
 
 private fun restoreBranchStep(
   state: PhoneBackupOnboardingState,
-  restoreVerified: Boolean,
-  onVerifyRestore: () -> Unit,
+  onVerifyVault: () -> Unit,
   onPairOrServers: () -> Unit,
-): OnboardingStep.SetupStep =
-  OnboardingStep.SetupStep(
+): OnboardingStep.SetupStep {
+  // Nothing can be verified before a PC is paired.
+  val check = if (state.isPaired) state.vaultCheck else VaultCheck.Idle
+  return OnboardingStep.SetupStep(
     id = STEP_RESTORE_SETUP,
     eyebrow = "Vault connection",
     title = "Connect to your backup vault",
@@ -317,17 +313,30 @@ private fun restoreBranchStep(
           id = "restore_verify",
           title = "Verify vault access",
           subtitle =
-            if (restoreVerified || state.isPaired) "Token verified — library and transfer history are ready."
-            else "Confirm your pairing token to browse and download backed-up media.",
-          actionLabel = if (restoreVerified || state.isPaired) "Verified" else "Verify",
+            when {
+              !state.isPaired -> "Pair with a PC first, then check that it accepts this device."
+              check == VaultCheck.Checking -> "Checking with ${state.pairedServerName}…"
+              check == VaultCheck.Verified -> "Token verified — library and transfer history are ready."
+              check == VaultCheck.Rejected -> "The PC refused this device's token. Pair with it again."
+              check == VaultCheck.Unreachable -> "Couldn't reach the PC. Check it is on and on the same Wi-Fi."
+              else -> "Check that the PC still accepts this device's pairing token."
+            },
+          actionLabel =
+            when {
+              !state.isPaired -> "Pair first"
+              check == VaultCheck.Checking -> "Checking…"
+              check == VaultCheck.Verified -> "Verified"
+              check == VaultCheck.Rejected || check == VaultCheck.Unreachable -> "Retry"
+              else -> "Verify"
+            },
           status =
-            if (restoreVerified || state.isPaired) OnboardingSetupStatus.Completed
-            else OnboardingSetupStatus.Pending,
+            if (check == VaultCheck.Verified) OnboardingSetupStatus.Completed else OnboardingSetupStatus.Pending,
           icon = OnboardingIcons.Check,
-          onAction = onVerifyRestore,
+          onAction = if (state.isPaired) onVerifyVault else onPairOrServers,
         ),
       ),
   )
+}
 
 private fun readyStep(
   role: String,
@@ -342,9 +351,10 @@ private fun readyStep(
       else -> "Phone to PC Backup"
     }
   val ctaLabel =
-    when (role) {
-      OnboardingRole.PC_SERVER -> "Open Backup Console"
-      OnboardingRole.RESTORE -> "Open Vault"
+    when {
+      role == OnboardingRole.PC_SERVER -> "Open Backup Console"
+      !state.isPaired -> "Finish setup"
+      role == OnboardingRole.RESTORE -> "Open Vault"
       else -> "Back Up Now"
     }
   val scopes = answers.selectedOptions(STEP_SCOPE).ifEmpty { setOf("photos") }
@@ -375,7 +385,12 @@ private fun readyStep(
   return OnboardingStep.ReadyStep(
     id = STEP_READY,
     eyebrow = "All set",
-    title = "Your vault is ready",
+    title =
+      when {
+        state.isPaired -> "Your vault is ready"
+        role == OnboardingRole.PC_SERVER -> "Finish setting up this PC"
+        else -> "Pair a PC to finish"
+      },
     subtitle = "You can re-run this setup guide anytime from Settings.",
     media = OnboardingMedia.Graphic { SparkFocusGraphic(it) },
     summaryItems = summary,

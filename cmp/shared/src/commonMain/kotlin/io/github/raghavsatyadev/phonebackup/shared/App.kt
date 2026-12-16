@@ -59,6 +59,7 @@ import io.github.raghavsatyadev.phonebackup.shared.ui.theme.LocalThemeToggle
 import io.github.raghavsatyadev.appkit.theme.ThemeRevealHost
 import io.github.raghavsatyadev.phonebackup.shared.ui.theme.ThemeToggle
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.movableContentOf
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.tooling.preview.AndroidUiModes
 import androidx.compose.ui.tooling.preview.Preview
@@ -259,11 +260,13 @@ fun ViewerApp() {
     val top = backStack.lastOrNull()
     val inBackup = BackupKey in backStack
     val appNav = AppNav(backStack, library, share = null, onPickPhotos = {}, isDesktop = true)
+    // Movable, so opening the PC list from the setup guide (which brings in the rail) keeps screen state.
+    val navDisplay = remember { movableContentOf<AppNav> { AppNavDisplay(it) } }
     if (top == OnboardingKey) {
-      AppNavDisplay(appNav)
+      navDisplay(appNav)
     } else {
       ViewerAppContent(inBackup = inBackup, onSelectTab = { backStack.selectTab(it, BackupKey) }) {
-        AppNavDisplay(appNav)
+        navDisplay(appNav)
       }
     }
   }

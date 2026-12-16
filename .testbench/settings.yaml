@@ -1,4 +1,4 @@
-# Settings is the PCs screen (ServersKey). There is no export/import UI in the apps.
+# Settings (ServersKey) also holds the saved PCs. There is no export/import UI in the apps.
 # Never tap Remove, Clear Logs, Open GitHub Issue, Privacy policy or Check for updates.
 
 - id: phonebackup_settings_theme_persistence
@@ -82,7 +82,7 @@
     - {action: wait_for_ui_text, value: "Your PCs"}
     - {action: wait, value: "1.5"}
   visual_expectations:
-    - "PCs screen and the Add by address form open and close with the same motion for both Back types"
+    - "Settings screen and the Add by address form open and close with the same motion for both Back types"
     - "Each Back returns exactly one screen"
   forbidden_visuals:
     - "Blank white or black screen after launch"
@@ -114,7 +114,7 @@
     - {action: tap_text, target: "Cancel"}
     - {action: wait_for_ui_text, value: "Local crash & diagnostic logs"}
   visual_expectations:
-    - "Diagnostics & Logs section with a local logs switch and a report button"
+    - "One Diagnostics & Logs title, with a local logs switch and a report button"
     - "Report dialog opens and Cancel closes it without leaving the app"
   forbidden_visuals:
     - "Blank white or black screen after launch"

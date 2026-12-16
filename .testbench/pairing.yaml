@@ -86,7 +86,7 @@
     - {action: wait_for_ui_text, value: "Your PCs"}
   visual_expectations:
     - "Pair screen shows a 6-digit code from the desktop server and waits for approval"
-    - "Back twice returns to the PCs screen"
+    - "Back twice returns to the Settings screen"
   forbidden_visuals:
     - "Blank white or black screen after launch"
     - "App crash dialog ('keeps stopping' / ANR)"

@@ -1,5 +1,6 @@
 # Adaptive setup guide (OnboardingKey). All flows clear app data: emulators only.
-# Step back uses the in-app "Back" arrow: system Back closes the whole guide.
+# System Back and the in-app "Back" arrow both step back one page (AppKit :onboarding 0.2.1).
+# These run unpaired, so the summary reads "Pair a PC to finish" / "Finish setup".
 
 - id: phonebackup_onboarding_phone_branch
   project_id: phonebackup
@@ -32,10 +33,10 @@
     - {action: scroll_to_text, target: "Wi-Fi only transfers"}
     - {action: wait, value: "1.5"}
     - {action: tap_text, target: "Continue"}
-    - {action: wait_for_ui_text, value: "Your vault is ready"}
+    - {action: wait_for_ui_text, value: "Pair a PC to finish"}
     - {action: scroll_to_text, target: "Phone to PC Backup"}
     - {action: wait, value: "1.5"}
-    - {action: tap_text, target: "Back Up Now"}
+    - {action: tap_text, target: "Finish setup"}
     - {action: wait_for_ui_text, value: "Connect your PC vault"}
     - {action: assert_ui_text, value: "PC not paired"}
     - {action: wait, value: "1.5"}
@@ -78,7 +79,7 @@
     - {action: wait_for_ui_text, value: "Approve phones with one click"}
     - {action: wait, value: "1.5"}
     - {action: tap_text, target: "Continue"}
-    - {action: wait_for_ui_text, value: "Your vault is ready"}
+    - {action: wait_for_ui_text, value: "Finish setting up this PC"}
     - {action: scroll_to_text, target: "PC Backup Server"}
     - {action: wait, value: "1.5"}
     - {action: tap_text, target: "Open Backup Console"}
@@ -123,22 +124,38 @@
     - {action: wait, value: "1.5"}
     - {action: tap_text, target: "Continue"}
     - {action: wait_for_ui_text, value: "Connect to your backup vault"}
-    - {action: scroll_to_text, target: "Select your PC vault"}
+    - {action: press_back}
+    - {action: wait_for_ui_text, value: "What are you setting up right now?"}
     - {action: tap_text, target: "Continue"}
-    - {action: wait_for_ui_text, value: "Your vault is ready"}
+    - {action: wait_for_ui_text, value: "Connect to your backup vault"}
+    - {action: scroll_to_text, target: "Verify vault access"}
+    - {action: assert_ui_text, value: "Pair first"}
+    - {action: assert_ui_not_text, value: "Token verified"}
     - {action: wait, value: "1.5"}
-    - {action: tap_text, target: "Open Vault"}
+    - {action: tap_text, target: "Pair first"}
+    - {action: wait_for_ui_text, value: "Your PCs"}
+    - {action: press_back}
+    - {action: wait_for_ui_text, value: "Connect to your backup vault"}
+    - {action: assert_ui_not_text, value: "Token verified"}
+    - {action: wait, value: "1.5"}
+    - {action: tap_text, target: "Continue"}
+    - {action: wait_for_ui_text, value: "Pair a PC to finish"}
+    - {action: wait, value: "1.5"}
+    - {action: tap_text, target: "Finish setup"}
     - {action: wait_for_ui_text, value: "No photos on the PC yet"}
-    - {action: assert_ui_not_text, value: "Your vault is ready"}
+    - {action: assert_ui_not_text, value: "Pair a PC to finish"}
     - {action: wait, value: "1.5"}
   visual_expectations:
-    - "In-app Back returns to the role question and the restore choice is kept"
-    - "Guide ends with 'Open Vault' and lands on the Library tab"
+    - "In-app Back and system Back return to the role question and the restore choice is kept"
+    - "Unpaired vault check offers 'Pair first' and never claims the token is verified"
+    - "Coming back from the PC list lands on the same guide step"
+    - "Guide ends with 'Finish setup' and lands on the Library tab"
   forbidden_visuals:
     - "Blank white or black screen after launch"
     - "App crash dialog ('keeps stopping' / ANR)"
     - "Unhandled error banner or stacktrace visible on screen"
-    - "In-app Back closing the whole setup guide"
+    - "Back closing the whole setup guide"
+    - "'Token verified' with no PC paired"
 
 - id: phonebackup_onboarding_skip_and_rerun
   project_id: phonebackup
