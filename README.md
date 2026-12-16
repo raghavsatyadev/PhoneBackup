@@ -49,9 +49,11 @@ Help me install and set up PhoneBackup: https://github.com/raghavsatyadev/PhoneB
 
 ### Manual install
 
-1. Open **[Releases](https://github.com/raghavsatyadev/PhoneBackup/releases/latest)** and download the installer for your computer (`.msi` on Windows, `.dmg` on macOS, or `.deb` on Linux). For your phone, download the `arm64-v8a` `.apk` (used by almost all modern Android phones).
+1. Open **[Releases](https://github.com/raghavsatyadev/PhoneBackup/releases/latest)** and download the installer for your computer (`.msi` on Windows, `.dmg` on macOS, or `.deb` on Linux). For your phone, download the `arm64-v8a` `.apk` (used by almost all modern Android phones; GitHub Release APKs include in-app update checks).
 2. For full folder backups over ADB, turn on **USB debugging** (or **Wireless debugging**) in your phone's Developer options: on Android, open **Settings > About phone**, tap **Build number** 7 times, then open **Settings > System > Developer options**.
-3. Launch **PhoneBackup** on your PC to copy folders, or open the Android app on the same Wi-Fi network and confirm the 6-digit code shown on your PC to send photos and browse your library.
+3. Launch **PhoneBackup** on your PC to run the Desktop Server and copy folders (onboarding shows a copyable LAN address pill for pairing), or open the Android Phone Client on the same Wi-Fi network and confirm the 6-digit pairing code — or explore with built-in sample photos first.
+
+**Permissions:** Android requests local Wi-Fi network access for LAN discovery and uploads, and Android's photo picker / media access when sharing photos into albums. No account or cloud permission is required. Opt-in local diagnostics stay on-device unless you choose to attach them to a GitHub issue.
 
 ---
 
@@ -60,12 +62,12 @@ Help me install and set up PhoneBackup: https://github.com/raghavsatyadev/PhoneB
 <table>
   <tr>
     <td width="50%">
-      <strong>Resumable Folder Backups</strong><br>
-      Copy camera rolls, music, WhatsApp media, and documents over USB or wireless ADB. Transfers show live MB/s charts, skip files already on disk, and let you pause, resume, or retry failed files.
+      <strong>Resumable Wi-Fi &amp; USB Folder Backups</strong><br>
+      Copy camera rolls, music, WhatsApp media, and documents from the Desktop Server over USB or wireless ADB. Transfers show live MB/s charts, skip files already on disk, support pause/resume/retry, and include Restore Verify checks.
     </td>
     <td width="50%">
-      <strong>Direct Wi-Fi Photo Sharing</strong><br>
-      Pair your Android phone and PC once with a 6-digit code, then share photos and videos from any gallery app straight into named albums with tags and original EXIF dates.
+      <strong>Private Photo Albums Over Wi-Fi</strong><br>
+      Pair your Android Phone Client and PC once with a 6-digit code, then share photos and videos from any gallery app straight into private albums with tags and original EXIF dates, and browse by All, Albums, Categories, or Events.
     </td>
   </tr>
   <tr>
@@ -74,13 +76,13 @@ Help me install and set up PhoneBackup: https://github.com/raghavsatyadev/PhoneB
       Connect a local Ollama vision model on your PC to caption photos, collapse near-duplicate burst shots, and group trips or family events without sending images off your machine.
     </td>
     <td>
-      <strong>Local Network Only</strong><br>
-      No accounts, analytics, or external servers. Everything stays between your phone and your own computer.
+      <strong>Adaptive Onboarding &amp; Local-Only Storage</strong><br>
+      First-launch onboarding adapts to your PC backup or phone photo-sharing setup (with sample mode on Android). No accounts, analytics, or external servers — everything stays on your own network.
     </td>
   </tr>
 </table>
 
-A sun/moon button in the top bar switches light or dark at once with a circular reveal, and photos, people and PC cards grow into the screens they open. On Windows, the desktop app caches its classes to speed up later launches.
+A sun/moon button in the top bar switches between light and dark themes with a circular reveal, and photos, people, and PC cards expand into the screens they open. On Windows, the desktop app caches its classes to speed up later launches.
 
 <details>
 <summary>Build from source and developer notes</summary>
