@@ -1,0 +1,124 @@
+# Pairing is a 6-digit code approved on the PC (there is no QR pairing).
+# 10.0.2.2 is the Android emulator's fixed alias for its host, so no LAN address is stored here.
+
+- id: phonebackup_pairing_sample_code_to_paired
+  project_id: phonebackup
+  name: "Pairing - Code screen to Paired against the built-in sample PC"
+  journey: pairing
+  driver: androidworld
+  tier: nightly
+  precondition: fresh_install
+  destructive: true
+  privacy_blur: true
+  timeout_sec: 240
+  component_tags: ["PhoneBackup", "TransferService", "PhotoImporter"]
+  steps:
+    - {action: grant_permission, value: "android.permission.ACCESS_LOCAL_NETWORK", screenshot: false}
+    - {action: grant_permission, value: "android.permission.POST_NOTIFICATIONS", screenshot: false}
+    - {action: launch}
+    - {action: tap_text_optional, target: "Allow", screenshot: false}
+    - {action: tap_text_optional, target: "Not now", screenshot: false}
+    - {action: tap_text, target: "Skip for now"}
+    - {action: tap_text, target: "Settings"}
+    - {action: scroll_to_text, target: "Try with sample data"}
+    - {action: tap_text, target: "Try with sample data"}
+    - {action: wait_for_ui_text, value: "Sample mode", timeout_sec: 30}
+    - {action: tap_text, target: "Skip for now"}
+    - {action: wait_for_ui_text, value: "Sample PC"}
+    - {action: tap_text, target: "Settings"}
+    - {action: wait_for_ui_text, value: "On this Wi-Fi"}
+    - {action: tap_text, target: "Add by address"}
+    - {action: wait_for_ui_text, value: "PC address"}
+    - {action: tap_text, target: "PC address"}
+    - {action: type, value: "10.0.2.2"}
+    - {action: tap_text, target: "Pair"}
+    - {action: wait_for_ui_text, value: "On the PC, check that|Paired with", timeout_sec: 20}
+    - {action: wait, value: "1.5"}
+    - {action: wait_for_ui_text, value: "Paired with", timeout_sec: 30}
+    - {action: wait, value: "1.5"}
+    - {action: tap_text, target: "Done"}
+    - {action: wait_for_ui_text, value: "Your PCs"}
+    - {action: tap_text, target: "Exit"}
+    - {action: wait_for_ui_text, value: "PC not paired", timeout_sec: 30}
+    - {action: wait, value: "1.5"}
+  visual_expectations:
+    - "Sample mode banner stays on top while pairing"
+    - "Pair screen shows a 6-digit code and waiting text, then a 'Paired with' success"
+    - "Exit restores the real, still unpaired app"
+  forbidden_visuals:
+    - "Blank white or black screen after launch"
+    - "App crash dialog ('keeps stopping' / ANR)"
+    - "'Could not reach the PC' or 'The PC said no.' on the pair screen"
+    - "Sample PC still listed after Exit"
+
+- id: phonebackup_pairing_desktop_code_request
+  project_id: phonebackup
+  name: "Pairing - Emulator asks the real desktop server for a code"
+  journey: pairing
+  driver: androidworld
+  tier: nightly
+  precondition: desktop_server_ready
+  target_surface: paired
+  # Saves a PC entry on the phone, so emulator only. The request is left to expire on the PC.
+  destructive: true
+  privacy_blur: true
+  timeout_sec: 240
+  component_tags: ["PhoneBackup", "TransferService", "PhotoImporter"]
+  steps:
+    - {action: grant_permission, value: "android.permission.ACCESS_LOCAL_NETWORK", screenshot: false}
+    - {action: grant_permission, value: "android.permission.POST_NOTIFICATIONS", screenshot: false}
+    - {action: launch}
+    - {action: tap_text_optional, target: "Allow", screenshot: false}
+    - {action: tap_text_optional, target: "Not now", screenshot: false}
+    - {action: tap_text_optional, target: "Skip for now", screenshot: false}
+    - {action: tap_text, target: "Settings"}
+    - {action: wait_for_ui_text, value: "Your PCs"}
+    - {action: tap_text, target: "Add by address"}
+    - {action: wait_for_ui_text, value: "PC address"}
+    - {action: tap_text, target: "PC address"}
+    - {action: type, value: "10.0.2.2"}
+    - {action: tap_text, target: "Pair"}
+    - {action: wait_for_ui_text, value: "On the PC, check that", timeout_sec: 20}
+    - {action: assert_ui_text, value: "Waiting for the PC to allow this phone"}
+    - {action: wait, value: "1.5"}
+    - {action: tap_text, target: "Back"}
+    - {action: tap_text, target: "Back"}
+    - {action: wait_for_ui_text, value: "Your PCs"}
+  visual_expectations:
+    - "Pair screen shows a 6-digit code from the desktop server and waits for approval"
+    - "Back twice returns to the PCs screen"
+  forbidden_visuals:
+    - "Blank white or black screen after launch"
+    - "App crash dialog ('keeps stopping' / ANR)"
+    - "'Could not reach the PC' error"
+
+- id: phonebackup_pairing_paired_connection_test
+  project_id: phonebackup
+  name: "Companion Sync Readiness - Test connection to the saved PC"
+  journey: pairing
+  driver: androidworld
+  tier: nightly
+  # Uses the token already stored on a paired device; fails on an unpaired one.
+  precondition: desktop_server_ready
+  target_surface: paired
+  privacy_blur: true
+  component_tags: ["PhoneBackup", "TransferService", "PhotoImporter"]
+  steps:
+    - {action: launch}
+    - {action: tap_text_optional, target: "Not now", screenshot: false}
+    - {action: tap_text, target: "Settings"}
+    - {action: wait_for_ui_text, value: "Your PCs"}
+    - {action: tap_text, target: "Edit"}
+    - {action: wait_for_ui_text, value: "Edit PC"}
+    - {action: scroll_to_text, target: "Test connection"}
+    - {action: tap_text, target: "Test connection"}
+    - {action: wait_for_ui_text, value: "Connected to", timeout_sec: 20}
+    - {action: wait, value: "1.5"}
+    - {action: tap_text, target: "Back"}
+    - {action: wait_for_ui_text, value: "Your PCs"}
+  visual_expectations:
+    - "Edit PC form reports 'Connected to' the PC and names its photo folder"
+  forbidden_visuals:
+    - "Blank white or black screen after launch"
+    - "App crash dialog ('keeps stopping' / ANR)"
+    - "'Could not connect' result under the form"

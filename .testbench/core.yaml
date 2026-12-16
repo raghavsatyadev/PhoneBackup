@@ -1,0 +1,126 @@
+# Primary value: Share home hero, Library browsing, and guidance while unpaired.
+# Never tap "Back Up Now" on a real home screen: it picks or uploads real photos.
+
+- id: phonebackup_core_home_and_tabs
+  project_id: phonebackup
+  name: "Core - Home hero, Library tab and Back to Share (paired or not)"
+  journey: core
+  driver: androidworld
+  tier: smoke
+  precondition: none
+  privacy_blur: true
+  component_tags: ["PhoneBackup", "TransferService", "PhotoImporter"]
+  steps:
+    - {action: launch}
+    - {action: tap_text_optional, target: "Allow", screenshot: false}
+    - {action: tap_text_optional, target: "Not now", screenshot: false}
+    - {action: tap_text_optional, target: "Skip for now", screenshot: false}
+    - {action: wait_for_ui_text, value: "PC not paired|Connected"}
+    - {action: wait, value: "1.5"}
+    - {action: tap_text, target: "Library"}
+    - {action: wait_for_ui_text, value: "Hide similar|Albums|No photos on the PC yet|Could not load photos"}
+    - {action: wait, value: "1.5"}
+    - {action: press_back}
+    - {action: wait_for_ui_text, value: "PC not paired|Connected"}
+    - {action: assert_foreground}
+    - {action: wait, value: "1.5"}
+  visual_expectations:
+    - "Share home shows one hero card with a connection status pill and one primary action"
+    - "Share and Library tabs are present, and Back from Library returns to Share"
+  forbidden_visuals:
+    - "Blank white or black screen after launch"
+    - "App crash dialog ('keeps stopping' / ANR)"
+    - "Unhandled error banner or stacktrace visible on screen"
+    - "App closing on Back from the Library tab"
+
+- id: phonebackup_core_unpaired_guidance
+  project_id: phonebackup
+  name: "Core - Unpaired phone is guided to the PC list"
+  journey: core
+  driver: androidworld
+  tier: nightly
+  precondition: fresh_install
+  destructive: true
+  privacy_blur: true
+  component_tags: ["PhoneBackup", "TransferService", "PhotoImporter"]
+  steps:
+    - {action: grant_permission, value: "android.permission.ACCESS_LOCAL_NETWORK", screenshot: false}
+    - {action: grant_permission, value: "android.permission.POST_NOTIFICATIONS", screenshot: false}
+    - {action: launch}
+    - {action: tap_text_optional, target: "Allow", screenshot: false}
+    - {action: tap_text_optional, target: "Not now", screenshot: false}
+    - {action: tap_text, target: "Skip for now"}
+    - {action: wait_for_ui_text, value: "Connect your PC vault"}
+    - {action: assert_ui_text, value: "PC not paired"}
+    - {action: wait, value: "1.5"}
+    - {action: tap_text, target: "Connect to PC"}
+    - {action: wait_for_ui_text, value: "Your PCs"}
+    - {action: assert_ui_text, value: "On this Wi-Fi"}
+    - {action: assert_ui_text, value: "No PC added yet"}
+    - {action: wait, value: "1.5"}
+    - {action: tap_text, target: "Back"}
+    - {action: wait_for_ui_text, value: "Connect your PC vault"}
+    - {action: wait, value: "1.5"}
+  visual_expectations:
+    - "Home says 'Connect your PC vault' with a 'Connect to PC' button"
+    - "PCs screen shows the network search area, an empty saved list and 'Add by address'"
+  forbidden_visuals:
+    - "Blank white or black screen after launch"
+    - "App crash dialog ('keeps stopping' / ANR)"
+    - "Unhandled error banner or stacktrace visible on screen"
+    - "A 'Back Up Now' action while no PC is paired"
+
+- id: phonebackup_core_sample_library
+  project_id: phonebackup
+  name: "Core - Sample mode home, albums, photo viewer and nested Back"
+  journey: core
+  driver: androidworld
+  tier: nightly
+  precondition: fresh_install
+  destructive: true
+  privacy_blur: true
+  timeout_sec: 240
+  component_tags: ["PhoneBackup", "TransferService", "PhotoImporter"]
+  steps:
+    - {action: grant_permission, value: "android.permission.ACCESS_LOCAL_NETWORK", screenshot: false}
+    - {action: grant_permission, value: "android.permission.POST_NOTIFICATIONS", screenshot: false}
+    - {action: launch}
+    - {action: tap_text_optional, target: "Allow", screenshot: false}
+    - {action: tap_text_optional, target: "Not now", screenshot: false}
+    - {action: tap_text, target: "Skip for now"}
+    - {action: tap_text, target: "Settings"}
+    - {action: scroll_to_text, target: "Try with sample data"}
+    - {action: tap_text, target: "Try with sample data"}
+    - {action: wait_for_ui_text, value: "Sample mode", timeout_sec: 30}
+    - {action: tap_text, target: "Skip for now"}
+    - {action: wait_for_ui_text, value: "Sample PC"}
+    - {action: assert_ui_text, value: "Ready to back up"}
+    - {action: wait, value: "1.5"}
+    - {action: tap_text, target: "Library"}
+    - {action: wait_for_ui_text, value: "Hide similar"}
+    - {action: tap_text, target: "Albums"}
+    - {action: wait_for_ui_text, value: "Diwali 2026"}
+    - {action: wait, value: "1.5"}
+    - {action: tap_text, target: "Diwali 2026"}
+    - {action: wait_for_ui_text, value: "A colourful round rangoli"}
+    - {action: tap_text, target: "A colourful round rangoli"}
+    - {action: wait_for_ui_text, value: "Details"}
+    - {action: wait, value: "1.5"}
+    - {action: press_back}
+    - {action: wait_for_ui_text, value: "A colourful round rangoli"}
+    - {action: press_back}
+    - {action: wait_for_ui_text, value: "Birthdays"}
+    - {action: wait, value: "1.5"}
+    - {action: press_back}
+    - {action: wait_for_ui_text, value: "Ready to back up"}
+    - {action: tap_text, target: "Exit"}
+    - {action: wait_for_ui_text, value: "PC not paired", timeout_sec: 30}
+  visual_expectations:
+    - "Sample home shows 'Connected' to Sample PC and 'Ready to back up' under a sample banner"
+    - "Library shows drawn sample albums, an album grid and a full screen photo viewer"
+    - "Each Back steps out one level: viewer, album, Library tab"
+  forbidden_visuals:
+    - "Blank white or black screen after launch"
+    - "App crash dialog ('keeps stopping' / ANR)"
+    - "'Could not load photos' error in the Library"
+    - "Broken or empty photo tiles"

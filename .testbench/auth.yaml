@@ -1,0 +1,33 @@
+# Read-only paired-state check. Never sign out, remove a PC or clear data here.
+# Needs a device already paired with a PC; it fails on an unpaired emulator by design.
+
+- id: phonebackup_auth_paired_status
+  project_id: phonebackup
+  name: "Paired Status - Home and PCs keep the active PC across relaunch"
+  journey: auth
+  driver: androidworld
+  tier: nightly
+  precondition: logged_in
+  privacy_blur: true
+  component_tags: ["PhoneBackup", "TransferService", "PhotoImporter"]
+  steps:
+    - {action: launch}
+    - {action: tap_text_optional, target: "Not now", screenshot: false}
+    - {action: wait_for_ui_text, value: "Connected"}
+    - {action: wait, value: "1.5"}
+    - {action: relaunch}
+    - {action: wait_for_ui_text, value: "Connected"}
+    - {action: tap_text, target: "Settings"}
+    - {action: wait_for_ui_text, value: "Photos go here"}
+    - {action: wait, value: "1.5"}
+    - {action: press_back}
+    - {action: wait_for_ui_text, value: "Connected"}
+  visual_expectations:
+    - "Home shows the 'Connected' status pill with the paired PC, before and after relaunch"
+    - "PCs screen marks one paired PC with 'Photos go here'"
+  forbidden_visuals:
+    - "Blank white or black screen after launch"
+    - "App crash dialog ('keeps stopping' / ANR)"
+    - "Unhandled error banner or stacktrace visible on screen"
+    - "'PC not paired' on the home screen"
+    - "Setup guide shown to an already paired user"

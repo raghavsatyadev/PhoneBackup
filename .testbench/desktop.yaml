@@ -1,0 +1,26 @@
+# Compose Desktop may not expose UIA children on Windows, so this stays window level.
+# Closing the window only hides it to the tray; never quit it here (phones upload to it).
+
+- id: phonebackup_desktop_window_ready
+  project_id: phonebackup
+  name: "Desktop - PhoneBackup window is up and serving"
+  journey: core
+  driver: desktop_cua
+  tier: smoke
+  precondition: desktop_server_ready
+  target_surface: desktop
+  privacy_blur: true
+  component_tags: ["PhoneBackup"]
+  steps:
+    - {action: assert_window, target: "PhoneBackup"}
+    - {action: wait, value: "1.5"}
+    - {action: assert_window, target: "PhoneBackup"}
+  visual_expectations:
+    - "PhoneBackup desktop app window with a navigation rail showing Library and Backup, or its setup guide"
+    - "Window is painted and responsive"
+  forbidden_visuals:
+    - "Blank white or black window"
+    - "A console or terminal window instead of the app"
+    - "A File Explorer, browser or editor window instead of the app"
+    - "'Backup engine not running' message"
+    - "Java error or stacktrace dialog"

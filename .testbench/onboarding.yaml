@@ -1,0 +1,184 @@
+# Adaptive setup guide (OnboardingKey). All flows clear app data: emulators only.
+# Step back uses the in-app "Back" arrow: system Back closes the whole guide.
+
+- id: phonebackup_onboarding_phone_branch
+  project_id: phonebackup
+  name: "Setup Guide - Back Up this Phone branch, full walk"
+  journey: onboarding
+  driver: androidworld
+  tier: nightly
+  precondition: fresh_install
+  destructive: true
+  privacy_blur: true
+  timeout_sec: 240
+  component_tags: ["PhoneBackup", "TransferService", "PhotoImporter"]
+  steps:
+    - {action: grant_permission, value: "android.permission.ACCESS_LOCAL_NETWORK", screenshot: false}
+    - {action: grant_permission, value: "android.permission.POST_NOTIFICATIONS", screenshot: false}
+    - {action: launch}
+    - {action: tap_text_optional, target: "Allow", screenshot: false}
+    - {action: tap_text_optional, target: "Not now", screenshot: false}
+    - {action: wait_for_ui_text, value: "What are you setting up right now?"}
+    - {action: wait, value: "1.5"}
+    - {action: tap_text, target: "Continue"}
+    - {action: wait_for_ui_text, value: "Connect your phone to your PC"}
+    - {action: scroll_to_text, target: "Pair with your PC vault"}
+    - {action: wait, value: "1.5"}
+    - {action: tap_text, target: "Continue"}
+    - {action: wait_for_ui_text, value: "What should we back up first?"}
+    - {action: wait, value: "1.5"}
+    - {action: tap_text, target: "Continue"}
+    - {action: wait_for_ui_text, value: "Fast Wi-Fi transfers"}
+    - {action: scroll_to_text, target: "Wi-Fi only transfers"}
+    - {action: wait, value: "1.5"}
+    - {action: tap_text, target: "Continue"}
+    - {action: wait_for_ui_text, value: "Your vault is ready"}
+    - {action: scroll_to_text, target: "Phone to PC Backup"}
+    - {action: wait, value: "1.5"}
+    - {action: tap_text, target: "Back Up Now"}
+    - {action: wait_for_ui_text, value: "Connect your PC vault"}
+    - {action: assert_ui_text, value: "PC not paired"}
+    - {action: wait, value: "1.5"}
+  visual_expectations:
+    - "Role question with three option cards, the phone backup card marked Recommended"
+    - "Phone setup checklist, then backup scope choices, then the Wi-Fi only switch"
+    - "Summary step followed by the phone home with 'Connect your PC vault' and 'Connect to PC'"
+  forbidden_visuals:
+    - "Blank white or black screen after launch"
+    - "App crash dialog ('keeps stopping' / ANR)"
+    - "Unhandled error banner or stacktrace visible on screen"
+    - "PC server or restore steps shown during the phone backup branch"
+
+- id: phonebackup_onboarding_pc_server_branch
+  project_id: phonebackup
+  name: "Setup Guide - PC Backup Server branch"
+  journey: onboarding
+  driver: androidworld
+  tier: nightly
+  precondition: fresh_install
+  destructive: true
+  privacy_blur: true
+  timeout_sec: 240
+  component_tags: ["PhoneBackup", "TransferService", "PhotoImporter"]
+  steps:
+    - {action: grant_permission, value: "android.permission.ACCESS_LOCAL_NETWORK", screenshot: false}
+    - {action: grant_permission, value: "android.permission.POST_NOTIFICATIONS", screenshot: false}
+    - {action: launch}
+    - {action: tap_text_optional, target: "Allow", screenshot: false}
+    - {action: tap_text_optional, target: "Not now", screenshot: false}
+    - {action: wait_for_ui_text, value: "What are you setting up right now?"}
+    - {action: scroll_to_text, target: "Set up this PC as my Backup Server"}
+    - {action: tap_text, target: "Set up this PC as my Backup Server"}
+    - {action: wait, value: "1.5"}
+    - {action: tap_text, target: "Continue"}
+    - {action: wait_for_ui_text, value: "Verify your PC backup server"}
+    - {action: scroll_to_text, target: "Backup destination folder"}
+    - {action: wait, value: "1.5"}
+    - {action: tap_text, target: "Continue"}
+    - {action: wait_for_ui_text, value: "Approve phones with one click"}
+    - {action: wait, value: "1.5"}
+    - {action: tap_text, target: "Continue"}
+    - {action: wait_for_ui_text, value: "Your vault is ready"}
+    - {action: scroll_to_text, target: "PC Backup Server"}
+    - {action: wait, value: "1.5"}
+    - {action: tap_text, target: "Open Backup Console"}
+    - {action: wait_for_ui_text, value: "Connect your PC vault"}
+    - {action: wait, value: "1.5"}
+  visual_expectations:
+    - "Choosing the PC server card swaps the next steps to PC vault setup and instant pairing"
+    - "Summary names the path 'PC Backup Server' and the button reads 'Open Backup Console'"
+    - "On Android the guide ends on the phone home screen"
+  forbidden_visuals:
+    - "Blank white or black screen after launch"
+    - "App crash dialog ('keeps stopping' / ANR)"
+    - "Unhandled error banner or stacktrace visible on screen"
+    - "Backup scope or Wi-Fi only steps shown during the PC server branch"
+
+- id: phonebackup_onboarding_restore_branch_back
+  project_id: phonebackup
+  name: "Setup Guide - Browse or Restore branch with in-app step Back"
+  journey: onboarding
+  driver: androidworld
+  tier: nightly
+  precondition: fresh_install
+  destructive: true
+  privacy_blur: true
+  timeout_sec: 240
+  component_tags: ["PhoneBackup", "TransferService", "PhotoImporter"]
+  steps:
+    - {action: grant_permission, value: "android.permission.ACCESS_LOCAL_NETWORK", screenshot: false}
+    - {action: grant_permission, value: "android.permission.POST_NOTIFICATIONS", screenshot: false}
+    - {action: launch}
+    - {action: tap_text_optional, target: "Allow", screenshot: false}
+    - {action: tap_text_optional, target: "Not now", screenshot: false}
+    - {action: wait_for_ui_text, value: "What are you setting up right now?"}
+    - {action: scroll_to_text, target: "Browse or Restore an Existing Backup"}
+    - {action: tap_text, target: "Browse or Restore an Existing Backup"}
+    - {action: wait, value: "1.5"}
+    - {action: tap_text, target: "Continue"}
+    - {action: wait_for_ui_text, value: "Connect to your backup vault"}
+    - {action: wait, value: "1.5"}
+    - {action: tap_text, target: "Back"}
+    - {action: wait_for_ui_text, value: "What are you setting up right now?"}
+    - {action: wait, value: "1.5"}
+    - {action: tap_text, target: "Continue"}
+    - {action: wait_for_ui_text, value: "Connect to your backup vault"}
+    - {action: scroll_to_text, target: "Select your PC vault"}
+    - {action: tap_text, target: "Continue"}
+    - {action: wait_for_ui_text, value: "Your vault is ready"}
+    - {action: wait, value: "1.5"}
+    - {action: tap_text, target: "Open Vault"}
+    - {action: wait_for_ui_text, value: "No photos on the PC yet"}
+    - {action: assert_ui_not_text, value: "Your vault is ready"}
+    - {action: wait, value: "1.5"}
+  visual_expectations:
+    - "In-app Back returns to the role question and the restore choice is kept"
+    - "Guide ends with 'Open Vault' and lands on the Library tab"
+  forbidden_visuals:
+    - "Blank white or black screen after launch"
+    - "App crash dialog ('keeps stopping' / ANR)"
+    - "Unhandled error banner or stacktrace visible on screen"
+    - "In-app Back closing the whole setup guide"
+
+- id: phonebackup_onboarding_skip_and_rerun
+  project_id: phonebackup
+  name: "Setup Guide - Skip persists, then Re-run Setup Guide from Settings"
+  journey: onboarding
+  driver: androidworld
+  tier: nightly
+  precondition: fresh_install
+  destructive: true
+  privacy_blur: true
+  timeout_sec: 240
+  component_tags: ["PhoneBackup", "TransferService", "PhotoImporter"]
+  steps:
+    - {action: grant_permission, value: "android.permission.ACCESS_LOCAL_NETWORK", screenshot: false}
+    - {action: grant_permission, value: "android.permission.POST_NOTIFICATIONS", screenshot: false}
+    - {action: launch}
+    - {action: tap_text_optional, target: "Allow", screenshot: false}
+    - {action: tap_text_optional, target: "Not now", screenshot: false}
+    - {action: wait_for_ui_text, value: "What are you setting up right now?"}
+    - {action: tap_text, target: "Skip for now"}
+    - {action: wait_for_ui_text, value: "Connect your PC vault"}
+    - {action: relaunch}
+    - {action: wait_for_ui_text, value: "Connect your PC vault"}
+    - {action: assert_ui_not_text, value: "What are you setting up right now?"}
+    - {action: tap_text, target: "Settings"}
+    - {action: wait_for_ui_text, value: "Your PCs"}
+    - {action: scroll_to_text, target: "Re-run Setup Guide"}
+    - {action: wait, value: "1.5"}
+    - {action: tap_text, target: "Re-run Setup Guide"}
+    - {action: wait_for_ui_text, value: "What are you setting up right now?"}
+    - {action: wait, value: "1.5"}
+    - {action: tap_text, target: "Skip for now"}
+    - {action: wait_for_ui_text, value: "Connect your PC vault"}
+    - {action: wait, value: "1.5"}
+  visual_expectations:
+    - "Skip lands on the phone home and the guide stays dismissed after relaunch"
+    - "Re-run Setup Guide in Settings opens the role question again"
+    - "Skipping the re-run returns to the home screen, not to Settings"
+  forbidden_visuals:
+    - "Blank white or black screen after launch"
+    - "App crash dialog ('keeps stopping' / ANR)"
+    - "Unhandled error banner or stacktrace visible on screen"
+    - "Setup guide reappearing by itself after relaunch"

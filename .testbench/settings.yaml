@@ -1,0 +1,122 @@
+# Settings is the PCs screen (ServersKey). There is no export/import UI in the apps.
+# Never tap Remove, Clear Logs, Open GitHub Issue, Privacy policy or Check for updates.
+
+- id: phonebackup_settings_theme_persistence
+  project_id: phonebackup
+  name: "Settings - Dark default, Light toggle survives relaunch, row switches back"
+  journey: settings
+  driver: androidworld
+  tier: nightly
+  precondition: fresh_install
+  destructive: true
+  privacy_blur: true
+  timeout_sec: 240
+  component_tags: ["PhoneBackup", "TransferService", "PhotoImporter"]
+  steps:
+    - {action: grant_permission, value: "android.permission.ACCESS_LOCAL_NETWORK", screenshot: false}
+    - {action: grant_permission, value: "android.permission.POST_NOTIFICATIONS", screenshot: false}
+    - {action: launch}
+    - {action: tap_text_optional, target: "Allow", screenshot: false}
+    - {action: tap_text_optional, target: "Not now", screenshot: false}
+    - {action: tap_text, target: "Skip for now"}
+    - {action: wait_for_ui_text, value: "Switch to light theme"}
+    - {action: wait, value: "1.5"}
+    - {action: tap_text, target: "Switch to light theme"}
+    - {action: wait, value: "1.5"}
+    - {action: wait_for_ui_text, value: "Switch to dark theme"}
+    - {action: relaunch}
+    - {action: wait_for_ui_text, value: "Switch to dark theme"}
+    - {action: wait, value: "1.5"}
+    - {action: tap_text, target: "Settings"}
+    - {action: scroll_to_text, target: "Dark theme"}
+    - {action: wait, value: "1.5"}
+    - {action: tap_text, target: "Dark theme"}
+    - {action: wait, value: "1.5"}
+    - {action: tap_text, target: "Back"}
+    - {action: wait_for_ui_text, value: "Switch to light theme"}
+    - {action: wait, value: "1.5"}
+  visual_expectations:
+    - "App starts dark, turns light from the home toggle and is still light after relaunch"
+    - "The Settings 'Dark theme' row turns it dark again"
+    - "No 'Follow system' theme option anywhere"
+  forbidden_visuals:
+    - "Blank white or black screen after launch"
+    - "App crash dialog ('keeps stopping' / ANR)"
+    - "Unreadable or half applied theme colors after a switch"
+    - "Theme reverting after relaunch"
+
+- id: phonebackup_settings_back_parity
+  project_id: phonebackup
+  name: "Settings - In-app Back and system Back behave the same"
+  journey: settings
+  driver: androidworld
+  tier: smoke
+  precondition: none
+  privacy_blur: true
+  component_tags: ["PhoneBackup", "TransferService", "PhotoImporter"]
+  steps:
+    - {action: launch}
+    - {action: tap_text_optional, target: "Allow", screenshot: false}
+    - {action: tap_text_optional, target: "Not now", screenshot: false}
+    - {action: tap_text_optional, target: "Skip for now", screenshot: false}
+    - {action: tap_text, target: "Settings"}
+    - {action: wait_for_ui_text, value: "Your PCs"}
+    - {action: wait, value: "1.5"}
+    - {action: tap_text, target: "Back"}
+    - {action: wait_for_ui_text, value: "Switch to light theme|Switch to dark theme"}
+    - {action: assert_ui_not_text, value: "Your PCs"}
+    - {action: tap_text, target: "Settings"}
+    - {action: wait_for_ui_text, value: "Your PCs"}
+    - {action: press_back}
+    - {action: wait_for_ui_text, value: "Switch to light theme|Switch to dark theme"}
+    - {action: assert_ui_not_text, value: "Your PCs"}
+    - {action: tap_text, target: "Settings"}
+    - {action: tap_text, target: "Add by address"}
+    - {action: wait_for_ui_text, value: "Upload token"}
+    - {action: wait, value: "1.5"}
+    - {action: press_back}
+    - {action: wait_for_ui_text, value: "Your PCs"}
+    - {action: tap_text, target: "Add by address"}
+    - {action: wait_for_ui_text, value: "Upload token"}
+    - {action: tap_text, target: "Back"}
+    - {action: wait_for_ui_text, value: "Your PCs"}
+    - {action: wait, value: "1.5"}
+  visual_expectations:
+    - "PCs screen and the Add by address form open and close with the same motion for both Back types"
+    - "Each Back returns exactly one screen"
+  forbidden_visuals:
+    - "Blank white or black screen after launch"
+    - "App crash dialog ('keeps stopping' / ANR)"
+    - "Unhandled error banner or stacktrace visible on screen"
+    - "Back exiting the app from a settings screen"
+
+- id: phonebackup_settings_diagnostics
+  project_id: phonebackup
+  name: "Settings - Diagnostics & Logs section and bug report dialog"
+  journey: settings
+  driver: androidworld
+  tier: nightly
+  precondition: none
+  privacy_blur: true
+  component_tags: ["PhoneBackup", "TransferService", "PhotoImporter"]
+  steps:
+    - {action: launch}
+    - {action: tap_text_optional, target: "Allow", screenshot: false}
+    - {action: tap_text_optional, target: "Not now", screenshot: false}
+    - {action: tap_text_optional, target: "Skip for now", screenshot: false}
+    - {action: tap_text, target: "Settings"}
+    - {action: scroll_to_text, target: "Privacy policy", value: "10"}
+    - {action: assert_ui_text, value: "Local crash & diagnostic logs"}
+    - {action: wait, value: "1.5"}
+    - {action: tap_text, target: "Report Bug / Feedback"}
+    - {action: wait_for_ui_text, value: "Report Bug or Feedback"}
+    - {action: wait, value: "1.5"}
+    - {action: tap_text, target: "Cancel"}
+    - {action: wait_for_ui_text, value: "Local crash & diagnostic logs"}
+  visual_expectations:
+    - "Diagnostics & Logs section with a local logs switch and a report button"
+    - "Report dialog opens and Cancel closes it without leaving the app"
+  forbidden_visuals:
+    - "Blank white or black screen after launch"
+    - "App crash dialog ('keeps stopping' / ANR)"
+    - "A browser opening from the report dialog"

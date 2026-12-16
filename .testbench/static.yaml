@@ -1,0 +1,67 @@
+# Read-only source guards. Commands run in cmd.exe from the repo root.
+
+- id: phonebackup_static_play_safe_manifest
+  project_id: phonebackup
+  name: "Static - Play build stays free of install permissions and self-update installer"
+  journey: static
+  driver: static_cmd
+  tier: smoke
+  target_surface: host
+  command: >-
+    python -B -c "import pathlib,re,sys; a=pathlib.Path('cmp/androidApp');
+    m=(a/'src/main/AndroidManifest.xml').read_text(encoding='utf-8');
+    p=(a/'src/Prod/AndroidManifest.xml').read_text(encoding='utf-8');
+    g=(a/'build.gradle.kts').read_text(encoding='utf-8').splitlines();
+    perms=['REQUEST_INSTALL_PACKAGES','REQUEST_DELETE_PACKAGES'];
+    bad=['main manifest declares '+x for x in perms if x in m];
+    bad+=['Prod manifest does not remove '+x for x in perms if not re.search(x+r'\W+tools:node=\W+remove',p)];
+    u=[l.strip() for l in g if 'updater.android.installer' in l];
+    bad+=['installer wired outside Dev/Git: '+l for l in u if not re.match(r'\W*(Dev|Git)Implementation',l)];
+    bad+=[] if u else ['installer dependency line not found'];
+    print(bad or 'Play-safe'); sys.exit(1 if bad else 0)"
+
+- id: phonebackup_static_string_format_parity
+  project_id: phonebackup
+  name: "Static - String names are unique and format placeholders are positional and consistent"
+  journey: static
+  driver: static_cmd
+  tier: smoke
+  target_surface: host
+  command: >-
+    python -B -c "import pathlib,re,sys,collections,xml.etree.ElementTree as E;
+    ph=lambda t: sorted(set(re.findall(r'%[0-9]+[$][sd]',t or '')));
+    bad=[]; base={}; seen=collections.Counter();
+    files=sorted(pathlib.Path('cmp/shared/src/commonMain/composeResources').glob('values*/*.xml'))+sorted(pathlib.Path('cmp/androidApp/src/main/res').glob('values*/strings.xml'));
+    [seen.update([(f.parent.as_posix(),n.get('name'))]) for f in files for n in E.parse(f).getroot()];
+    bad+=['duplicate '+str(k) for k,v in seen.items() if v>1];
+    bad+=['unpositioned format in '+n.get('name') for f in files for n in E.parse(f).getroot() for t in n.itertext() if re.search(r'%[sd]',t)];
+    bad+=['plural placeholders differ in '+n.get('name') for f in files for n in E.parse(f).getroot() if n.tag=='plurals' and len(set(str(ph(i.text)) for i in n))>1];
+    [base.setdefault(n.get('name'),ph(n.text)) for f in files if f.parent.name=='values' for n in E.parse(f).getroot() if n.tag=='string'];
+    bad+=['translation mismatch '+n.get('name') for f in files if f.parent.name!='values' for n in E.parse(f).getroot() if n.tag=='string' and n.get('name') in base and ph(n.text)!=base[n.get('name')]];
+    bad+=[] if files else ['no string files found'];
+    print(bad or 'ok'); sys.exit(1 if bad else 0)"
+
+- id: phonebackup_static_no_follow_system_theme
+  project_id: phonebackup
+  name: "Static - Theme stays Light or Dark only"
+  journey: static
+  driver: static_cmd
+  tier: smoke
+  target_surface: host
+  command: >-
+    python -B -c "import pathlib,re,sys;
+    rx=re.compile(r'isSystemInDarkTheme|FOLLOW_SYSTEM|MODE_NIGHT_FOLLOW|Follow [Ss]ystem');
+    files=[f for d in ['cmp/shared/src','cmp/androidApp/src','cmp/desktopApp/src'] for f in pathlib.Path(d).rglob('*.kt')];
+    bad=[f.as_posix() for f in files if rx.search(f.read_text(encoding='utf-8'))];
+    bad+=[] if files else ['no Kotlin sources found'];
+    print(bad or 'ok'); sys.exit(1 if bad else 0)"
+
+- id: phonebackup_static_go_server_build
+  project_id: phonebackup
+  name: "Static - Go backup server compiles"
+  journey: static
+  driver: static_cmd
+  tier: smoke
+  target_surface: host
+  timeout_sec: 300
+  command: "cd server && go build -o NUL ."
