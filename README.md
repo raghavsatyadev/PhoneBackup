@@ -26,6 +26,10 @@ Copy Android folders to your PC over USB or local Wi-Fi with pause and resume, a
   <img src="docs/store/play/screenshots/04-pairing.png" width="23%" alt="6-digit Wi-Fi pairing confirmation">
 </p>
 
+<p align="center">
+  <img src="docs/media/demo.gif" width="260" alt="PhoneBackup Android app walkthrough showing photo sharing, library browsing, and paired PCs">
+</p>
+
 ---
 
 ## Install
