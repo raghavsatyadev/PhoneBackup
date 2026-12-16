@@ -18,6 +18,10 @@ import androidx.compose.ui.tooling.preview.AndroidUiModes
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import io.github.raghavsatyadev.phonebackup.shared.ui.theme.AppTheme
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.window.DialogProperties
 
 /** "Allow this phone to connect?" for the oldest waiting phone, with the code it shows. */
 @Composable
@@ -40,6 +44,8 @@ fun PairingDialogContent(
   onDismiss: () -> Unit = {},
 ) {
   AlertDialog(
+      modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).widthIn(max = 520.dp),
+      properties = DialogProperties(usePlatformDefaultWidth = false),
     onDismissRequest = onDismiss,
     title = { Text("Allow this phone to connect?") },
     text = {

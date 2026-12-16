@@ -24,11 +24,18 @@ import androidx.compose.ui.unit.dp
 import io.github.raghavsatyadev.phonebackup.shared.resources.*
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.window.DialogProperties
 
 /** Connects to a phone with wireless debugging on (address from its Developer options). */
 @Composable
 internal fun WifiDialog(state: BackupUiState, onEvent: (BackupEvent) -> Unit) {
   AlertDialog(
+      modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).widthIn(max = 520.dp),
+      properties = DialogProperties(usePlatformDefaultWidth = false),
     onDismissRequest = { onEvent(BackupEvent.CloseWifi) },
     icon = { Icon(painterResource(Res.drawable.ic_wifi), null) },
     title = { Text(stringResource(Res.string.backup_wifi_title)) },
@@ -69,6 +76,8 @@ internal fun WifiDialog(state: BackupUiState, onEvent: (BackupEvent) -> Unit) {
 @Composable
 internal fun MismatchDialog(mismatch: DeviceMismatch, onEvent: (BackupEvent) -> Unit) {
   AlertDialog(
+      modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).widthIn(max = 520.dp),
+      properties = DialogProperties(usePlatformDefaultWidth = false),
     onDismissRequest = { onEvent(BackupEvent.DismissMismatch) },
     icon = { Icon(painterResource(Res.drawable.ic_smartphone), null) },
     title = { Text(stringResource(Res.string.backup_mismatch_title)) },
@@ -95,6 +104,8 @@ internal fun rememberConfirmingActions(actions: TransferActions): TransferAction
   var pending by remember { mutableStateOf<String?>(null) }
   pending?.let { id ->
     AlertDialog(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).widthIn(max = 520.dp),
+        properties = DialogProperties(usePlatformDefaultWidth = false),
       onDismissRequest = { pending = null },
       icon = { Icon(painterResource(Res.drawable.ic_close), null) },
       title = { Text(stringResource(Res.string.backup_cancel_title)) },

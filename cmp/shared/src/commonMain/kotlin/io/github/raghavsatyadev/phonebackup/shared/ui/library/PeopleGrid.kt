@@ -92,6 +92,7 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
+import androidx.compose.ui.window.DialogProperties
 
 /** Editorial People contact sheet with hue-shifted luminous face-indexing banner and avatar grid. */
 @Composable
@@ -301,6 +302,8 @@ fun RenamePersonDialog(
 ) {
   var text by rememberSaveable(initialName) { mutableStateOf(initialName) }
   AlertDialog(
+      modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).widthIn(max = 520.dp),
+      properties = DialogProperties(usePlatformDefaultWidth = false),
     onDismissRequest = { if (!saving) onDismiss() },
     title = { Text(stringResource(Res.string.rename_person_title)) },
     text = {

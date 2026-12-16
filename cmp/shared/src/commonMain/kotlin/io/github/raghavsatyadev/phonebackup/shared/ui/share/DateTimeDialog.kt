@@ -30,6 +30,12 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.stringResource
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
 
 /** Date picker, then time picker. Material3 pickers work in UTC millis, so convert at the edges. */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalTime::class)
@@ -62,6 +68,8 @@ fun DateTimeDialog(initial: LocalDateTime, onDismiss: () -> Unit, onConfirm: (Lo
   } else {
     val timeState = rememberTimePickerState(initial.hour, initial.minute, is24Hour = false)
     AlertDialog(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).widthIn(max = 520.dp),
+        properties = DialogProperties(usePlatformDefaultWidth = false),
       onDismissRequest = onDismiss,
       title = { Text(stringResource(Res.string.date_dialog_title)) },
       text = { TimePicker(state = timeState) },
