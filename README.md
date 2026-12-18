@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="cmp/desktopApp/src/main/resources/icon.svg" alt="PhoneBackup logo" width="96">
+<img src="docs/store/play/icon-512.png" alt="PhoneBackup logo" width="96">
 
 # PhoneBackup
 
