@@ -41,7 +41,7 @@
   <string name="source_filename">from file name</string>
   <string name="source_filetime">from file time</string>
   <string name="source_manual">set by you</string>
-  <string name="source_unknown">unknown, please check</string>
+  <string name="source_unknown">check the date</string>
 
   <!-- Status -->
   <string name="status_pending">Ready</string>
@@ -119,10 +119,8 @@
   <string name="action_add_by_address">Add by address</string>
   <string name="action_edit">Edit</string>
   <string name="action_remove">Remove</string>
-  <string name="action_manage_pcs">Manage PCs</string>
   <string name="name_label">Name (optional)</string>
   <string name="send_to">Send to</string>
-  <string name="no_pc">No PC</string>
   <!-- Pairing -->
   <string name="pair_title">Pair with %1$s</string>
   <string name="pair_asking">Asking the PC…</string>

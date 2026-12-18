@@ -20,8 +20,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -31,10 +29,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.ui.input.nestedscroll.nestedScroll
-import io.github.raghavsatyadev.appkit.components.IconTooltip
-import io.github.raghavsatyadev.phonebackup.shared.ui.theme.ThemeToggleButton
-import io.github.raghavsatyadev.phonebackup.shared.ui.theme.rememberHideOnScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -45,6 +39,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.AndroidUiModes
@@ -56,15 +51,15 @@ import io.github.raghavsatyadev.phonebackup.shared.data.TransferProgress
 import io.github.raghavsatyadev.phonebackup.shared.model.UploadStatus
 import io.github.raghavsatyadev.phonebackup.shared.model.isFinished
 import io.github.raghavsatyadev.phonebackup.shared.resources.Res
-import io.github.raghavsatyadev.phonebackup.shared.resources.action_settings
 import io.github.raghavsatyadev.phonebackup.shared.resources.app_title
 import io.github.raghavsatyadev.phonebackup.shared.resources.copying_photos
 import io.github.raghavsatyadev.phonebackup.shared.resources.ic_chevron_right
 import io.github.raghavsatyadev.phonebackup.shared.resources.ic_sell
-import io.github.raghavsatyadev.phonebackup.shared.resources.ic_settings
 import io.github.raghavsatyadev.phonebackup.shared.resources.msg_upload_done
 import io.github.raghavsatyadev.phonebackup.shared.ui.PreviewTheme
 import io.github.raghavsatyadev.phonebackup.shared.ui.previewShareQueueState
+import io.github.raghavsatyadev.phonebackup.shared.ui.theme.ThemeToggleButton
+import io.github.raghavsatyadev.phonebackup.shared.ui.theme.rememberHideOnScroll
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -111,13 +106,8 @@ fun ShareContent(
         scrollBehavior = scroll,
         title = { Text(stringResource(Res.string.app_title)) },
         actions = {
-          if (state.showPcPicker) PcPicker(state, onEvent, onOpenSettings)
           ThemeToggleButton()
-          IconTooltip(stringResource(Res.string.action_settings)) {
-            IconButton(onClick = onOpenSettings, shapes = IconButtonDefaults.shapes()) {
-              Icon(painterResource(Res.drawable.ic_settings), stringResource(Res.string.action_settings))
-            }
-          }
+          ShareMenu(state, onEvent, onOpenSettings)
         },
       )
     },
