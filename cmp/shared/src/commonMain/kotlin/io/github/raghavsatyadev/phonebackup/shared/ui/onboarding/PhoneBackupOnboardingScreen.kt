@@ -4,7 +4,6 @@ package io.github.raghavsatyadev.phonebackup.shared.ui.onboarding
 
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -16,93 +15,66 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.AndroidUiModes
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import io.github.raghavsatyadev.appkit.onboarding.OnboardingAnswers
 import io.github.raghavsatyadev.appkit.onboarding.OnboardingFlowLabels
 import io.github.raghavsatyadev.appkit.onboarding.OnboardingFlowScaffold
+import io.github.raghavsatyadev.appkit.onboarding.OnboardingSetupStatus
 import io.github.raghavsatyadev.appkit.onboarding.rememberOnboardingFlowState
 import io.github.raghavsatyadev.phonebackup.shared.DeviceInfo
+import io.github.raghavsatyadev.phonebackup.shared.data.FoundServer
+import io.github.raghavsatyadev.phonebackup.shared.data.GalleryClient
 import io.github.raghavsatyadev.phonebackup.shared.data.NetworkServers
+import io.github.raghavsatyadev.phonebackup.shared.data.PairClient
 import io.github.raghavsatyadev.phonebackup.shared.data.ServerConfig
 import io.github.raghavsatyadev.phonebackup.shared.data.SettingsStore
 import io.github.raghavsatyadev.phonebackup.shared.data.UploadClient
-import io.github.raghavsatyadev.phonebackup.shared.data.UploadException
+import io.github.raghavsatyadev.phonebackup.shared.resources.Res
+import io.github.raghavsatyadev.phonebackup.shared.resources.onb_skip
 import io.github.raghavsatyadev.phonebackup.shared.ui.PreviewTheme
+import io.github.raghavsatyadev.phonebackup.shared.ui.folderFreeSpaceBytes
 import io.github.raghavsatyadev.phonebackup.shared.ui.localLanServerAddress
 import io.github.raghavsatyadev.phonebackup.shared.ui.rememberCopyToClipboard
+import io.github.raghavsatyadev.phonebackup.shared.ui.servers.savePaired
 import io.github.raghavsatyadev.phonebackup.shared.ui.theme.ThemeToggleButton
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeSource
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
-
-/** Outcome of the library access check against the paired PC. */
-enum class VaultCheck {
-  Idle,
-  Checking,
-  Verified,
-  Rejected,
-  Unreachable,
-}
-
-/** Platform permission hooks supplied by Android (`MainActivity`); desktop uses the ready default. */
-@Immutable
-data class OnboardingPermissions(
-  val notificationsGranted: Boolean = true,
-  val localNetworkGranted: Boolean = true,
-  val onRequestNotifications: () -> Unit = {},
-  val onRequestLocalNetwork: () -> Unit = {},
-)
-
-/** Live snapshot rendered by the stateless [PhoneBackupOnboardingContent]. */
-@Immutable
-data class PhoneBackupOnboardingState(
-  val isDesktop: Boolean = false,
-  val initialCategories: Set<String> = setOf("photos"),
-  val wifiOnlyBackup: Boolean = true,
-  val pairedServerName: String? = null,
-  val pairedServerAddress: String? = null,
-  val localLanAddress: String? = null,
-  val discoveredCount: Int = 0,
-  val firstDiscoveredName: String? = null,
-  val firstDiscoveredAddress: String? = null,
-  val vaultFolderPath: String? = null,
-  val vaultCheck: VaultCheck = VaultCheck.Idle,
-  val permissions: OnboardingPermissions = OnboardingPermissions(),
-) {
-  val isPaired: Boolean
-    get() = !pairedServerAddress.isNullOrBlank()
-}
 
 @Composable
 fun PhoneBackupOnboardingRoute(
   isDesktop: Boolean,
   permissions: OnboardingPermissions = OnboardingPermissions(),
-  onOpenServers: () -> Unit,
-  onPairDiscovered: (address: String, name: String) -> Unit,
-  onEditActiveServer: (localId: String?) -> Unit,
+  desktopPairing: DesktopPairingHost = DesktopPairingHost(),
   onFinished: () -> Unit,
 ) {
   val settings = koinInject<SettingsStore>()
   val network = koinInject<NetworkServers>()
   val deviceInfo = koinInject<DeviceInfo>()
   val uploads = koinInject<UploadClient>()
+  val gallery = koinInject<GalleryClient>()
+  val pairClient = koinInject<PairClient>()
   val servers by settings.servers.collectAsStateWithLifecycle()
   val found by network.found.collectAsStateWithLifecycle()
-  val savedCategories by settings.backupCategories.collectAsStateWithLifecycle()
-  val savedWifiOnly by settings.wifiOnlyBackup.collectAsStateWithLifecycle()
 
   var vaultFolder by rememberSaveable { mutableStateOf<String?>(null) }
+  var vaultFreeBytes by rememberSaveable { mutableStateOf<Long?>(null) }
+  var folderStatus by remember { mutableStateOf<FolderEditStatus>(FolderEditStatus.Idle) }
   var localLanAddress by remember { mutableStateOf<String?>(null) }
+  var pairSession by remember { mutableStateOf<PhonePairSession>(PhonePairSession.Idle) }
+  var pairJob by remember { mutableStateOf<Job?>(null) }
+  var liveCheck by remember { mutableStateOf(LiveCheckState()) }
+  var checkJob by remember { mutableStateOf<Job?>(null) }
+
   val copyToClipboard = rememberCopyToClipboard()
   val scope = rememberCoroutineScope()
-  val active = servers.active
-  // A check belongs to one PC and token, so re-pairing or switching PCs asks again.
-  val checkKey = active?.config?.takeIf { it.isComplete }?.hashCode()
-  var checkedKey by rememberSaveable { mutableStateOf<Int?>(null) }
-  var checkResult by rememberSaveable { mutableStateOf(VaultCheck.Idle) }
-  var checking by remember { mutableStateOf(false) }
+  val active = servers.active?.takeIf { it.config.isComplete }
 
   LaunchedEffect(isDesktop) {
     if (isDesktop) {
@@ -112,88 +84,185 @@ fun PhoneBackupOnboardingRoute(
 
   LaunchedEffect(active?.config) {
     val cfg = active?.config
-    if (isDesktop && cfg != null && cfg.isComplete) {
+    if (isDesktop && cfg != null) {
       runCatching { uploads.folder(cfg) }
-        .onSuccess { info -> vaultFolder = info.path }
+        .onSuccess { info ->
+          vaultFolder = info.path
+          vaultFreeBytes = withContext(Dispatchers.IO) { folderFreeSpaceBytes(info.path) }
+        }
         .onFailure { if (it is CancellationException) throw it }
     }
   }
 
-  val firstFound = found.firstOrNull()
+  fun startPair(address: String, name: String) {
+    val cleanAddress = address.trim()
+    if (cleanAddress.isEmpty()) return
+    val displayName = name.trim().ifBlank { cleanAddress }
+    pairJob?.cancel()
+    pairSession = PhonePairSession.Asking(displayName, cleanAddress)
+    pairJob =
+      scope.launch {
+        val ticket =
+          try {
+            pairClient.request(cleanAddress, deviceInfo.name)
+          } catch (e: CancellationException) {
+            throw e
+          } catch (e: Exception) {
+            pairSession = PhonePairSession.Failed(displayName, cleanAddress, e.message ?: e.toString())
+            return@launch
+          }
+        pairSession = PhonePairSession.Waiting(displayName, cleanAddress, ticket.code)
+        val deadline = TimeSource.Monotonic.markNow() + ticket.expiresIn.seconds + 5.seconds
+        var failures = 0
+        while (deadline.hasNotPassedNow()) {
+          delay(1500.milliseconds)
+          val status =
+            try {
+              pairClient.status(cleanAddress, ticket.secret).also { failures = 0 }
+            } catch (e: CancellationException) {
+              throw e
+            } catch (e: Exception) {
+              if (++failures >= 5) {
+                pairSession = PhonePairSession.Failed(displayName, cleanAddress, e.message ?: e.toString())
+                return@launch
+              }
+              continue
+            }
+          when (status.status) {
+            "pending" -> Unit
+            "allowed" -> {
+              val label = status.host.ifBlank { displayName }
+              settings.update { savePaired(it, cleanAddress, label, status.serverId, status.token) }
+              pairSession = PhonePairSession.Idle
+              return@launch
+            }
+            "denied" -> {
+              pairSession = PhonePairSession.Denied(displayName, cleanAddress)
+              return@launch
+            }
+            else -> {
+              pairSession = PhonePairSession.Expired(displayName, cleanAddress)
+              return@launch
+            }
+          }
+        }
+        pairSession = PhonePairSession.Expired(displayName, cleanAddress)
+      }
+  }
+
+  fun runLiveCheck(force: Boolean) {
+    val cfg = active?.config ?: return
+    val hash = cfg.hashCode()
+    if (!force && liveCheck.configHash == hash && (liveCheck.isRunning || liveCheck.isDone)) return
+    checkJob?.cancel()
+    liveCheck =
+      LiveCheckState(
+        configHash = hash,
+        pingStatus = OnboardingSetupStatus.InProgress,
+        libraryStatus = OnboardingSetupStatus.Pending,
+      )
+    checkJob =
+      scope.launch {
+        try {
+          uploads.ping(cfg)
+          liveCheck =
+            liveCheck.copy(
+              pingStatus = OnboardingSetupStatus.Completed,
+              libraryStatus = OnboardingSetupStatus.InProgress,
+            )
+        } catch (e: CancellationException) {
+          throw e
+        } catch (e: Exception) {
+          liveCheck =
+            liveCheck.copy(
+              pingStatus = OnboardingSetupStatus.NeedsAttention(e.message ?: "Could not reach PC"),
+              libraryStatus = OnboardingSetupStatus.Pending,
+            )
+          return@launch
+        }
+
+        try {
+          uploads.folder(cfg)
+          val photos = gallery.photos(cfg)
+          liveCheck =
+            liveCheck.copy(
+              libraryStatus = OnboardingSetupStatus.Completed,
+              photoCount = photos.size,
+            )
+        } catch (e: CancellationException) {
+          throw e
+        } catch (e: Exception) {
+          liveCheck =
+            liveCheck.copy(
+              libraryStatus = OnboardingSetupStatus.NeedsAttention(e.message ?: "Could not read library"),
+            )
+        }
+      }
+  }
+
+  fun saveFolderPath(path: String) {
+    val cfg = active?.config ?: return
+    val clean = path.trim()
+    if (clean.isEmpty()) return
+    folderStatus = FolderEditStatus.Saving
+    scope.launch {
+      try {
+        val info = uploads.setFolder(cfg, clean)
+        vaultFolder = info.path
+        vaultFreeBytes = withContext(Dispatchers.IO) { folderFreeSpaceBytes(info.path) }
+        folderStatus = FolderEditStatus.Saved(info.path)
+      } catch (e: CancellationException) {
+        throw e
+      } catch (e: Exception) {
+        folderStatus = FolderEditStatus.Failed(e.message ?: e.toString())
+      }
+    }
+  }
+
   val uiState =
     PhoneBackupOnboardingState(
       isDesktop = isDesktop,
-      initialCategories = savedCategories.ifEmpty { setOf("photos") },
-      wifiOnlyBackup = savedWifiOnly,
-      pairedServerName = active?.takeIf { it.config.isComplete }?.label,
-      pairedServerAddress = active?.takeIf { it.config.isComplete }?.address,
+      pairedServerId = active?.serverId.orEmpty(),
+      pairedServerName = active?.label,
+      pairedServerAddress = active?.address,
       localLanAddress = localLanAddress,
-      discoveredCount = found.size,
-      firstDiscoveredName = firstFound?.name?.ifBlank { firstFound.address },
-      firstDiscoveredAddress = firstFound?.address,
+      foundServers = found,
+      pairSession = pairSession,
+      liveCheck = if (liveCheck.configHash == active?.config?.hashCode()) liveCheck else LiveCheckState(),
       vaultFolderPath = vaultFolder,
-      vaultCheck =
-        when {
-          checking -> VaultCheck.Checking
-          checkKey != null && checkKey == checkedKey -> checkResult
-          else -> VaultCheck.Idle
-        },
+      vaultFreeSpaceBytes = vaultFreeBytes,
+      folderStatus = folderStatus,
       permissions = permissions,
+      desktopPairing = desktopPairing,
     )
 
   PhoneBackupOnboardingContent(
     state = uiState,
-    onPairOrServers = {
-      if (firstFound != null && !uiState.isPaired) {
-        onPairDiscovered(firstFound.address, firstFound.name.ifBlank { firstFound.address })
-      } else {
-        onOpenServers()
+    onStartPair = ::startPair,
+    onCancelPair = {
+      pairJob?.cancel()
+      pairSession = PhonePairSession.Idle
+    },
+    onStartLiveCheck = { runLiveCheck(force = false) },
+    onRetryLiveCheck = { runLiveCheck(force = true) },
+    onBrowseFolder = {
+      val picker = deviceInfo.pickFolder ?: return@PhoneBackupOnboardingContent
+      scope.launch {
+        val picked = picker(vaultFolder.orEmpty())
+        if (!picked.isNullOrBlank()) saveFolderPath(picked)
       }
     },
-    onConfigureVaultFolder = {
-      val picker = deviceInfo.pickFolder
-      val cfg = active?.config
-      if (picker != null && cfg != null && cfg.isComplete) {
-        scope.launch {
-          val picked = picker(vaultFolder.orEmpty())
-          if (!picked.isNullOrBlank()) {
-            runCatching { uploads.setFolder(cfg, picked) }
-              .onSuccess { info -> vaultFolder = info.path }
-              .onFailure { if (it is CancellationException) throw it }
-          }
-        }
-      } else {
-        onEditActiveServer(active?.localId)
-      }
-    },
+    onSaveFolder = ::saveFolderPath,
     onCopyAddress = copyToClipboard,
-    onVerifyVault = {
-      val cfg = active?.config
-      if (cfg != null && cfg.isComplete && !checking) {
-        checking = true
-        scope.launch {
-          try {
-            uploads.folder(cfg)
-            checkResult = VaultCheck.Verified
-            checkedKey = cfg.hashCode()
-          } catch (e: CancellationException) {
-            throw e
-          } catch (e: Exception) {
-            val refused = e is UploadException && (e.message?.startsWith("HTTP 401") == true)
-            checkResult = if (refused) VaultCheck.Rejected else VaultCheck.Unreachable
-            checkedKey = cfg.hashCode()
-          } finally {
-            checking = false
-          }
-        }
-      }
-    },
-    onComplete = { categories, wifiOnly ->
-      settings.completeOnboarding(categories = categories, wifiOnly = wifiOnly)
+    onDecidePair = desktopPairing.onDecidePair,
+    onComplete = {
+      permissions.onLocalNetworkAnswered()
+      settings.completeOnboarding()
       onFinished()
     },
     onSkip = {
-      settings.completeOnboarding(categories = savedCategories, wifiOnly = savedWifiOnly)
+      permissions.onLocalNetworkAnswered()
+      settings.completeOnboarding()
       onFinished()
     },
   )
@@ -203,16 +272,18 @@ fun PhoneBackupOnboardingRoute(
 @Composable
 fun PhoneBackupOnboardingContent(
   state: PhoneBackupOnboardingState,
-  onPairOrServers: () -> Unit,
-  onConfigureVaultFolder: () -> Unit,
-  onComplete: (categories: Set<String>, wifiOnly: Boolean) -> Unit,
+  onStartPair: (address: String, name: String) -> Unit,
+  onCancelPair: () -> Unit,
+  onStartLiveCheck: () -> Unit,
+  onRetryLiveCheck: () -> Unit,
+  onBrowseFolder: () -> Unit,
+  onSaveFolder: (String) -> Unit,
+  onDecidePair: (id: String, allow: Boolean) -> Unit,
+  onComplete: () -> Unit,
   onSkip: () -> Unit,
   modifier: Modifier = Modifier,
   onCopyAddress: (String) -> Boolean = { false },
-  onVerifyVault: () -> Unit = {},
 ) {
-  // Saveable: the "Find PC" detour leaves the guide and comes back.
-  var wifiOnly by rememberSaveable(state.wifiOnlyBackup) { mutableStateOf(state.wifiOnlyBackup) }
   var copiedLanAddress by rememberSaveable { mutableStateOf(false) }
 
   LaunchedEffect(copiedLanAddress) {
@@ -222,36 +293,35 @@ fun PhoneBackupOnboardingContent(
     }
   }
 
-  val initialAnswers =
-    remember(state.initialCategories) {
-      OnboardingAnswers().withOptions(STEP_SCOPE, state.initialCategories)
-    }
+  val pcLabel = state.pairedServerName ?: state.pairedServerAddress ?: "your PC"
+  val strings =
+    rememberOnboardingStrings(
+      pcLabel = pcLabel,
+      photoCount = state.liveCheck.photoCount,
+      pcAddress = state.pairedServerAddress.orEmpty(),
+    )
 
   val flowState =
-    rememberOnboardingFlowState(
-      initialAnswers = initialAnswers,
-      onComplete = { answers ->
-        val scopes = answers.selectedOptions(STEP_SCOPE).ifEmpty { setOf("photos") }
-        onComplete(scopes, wifiOnly)
-      },
-    ) { answers ->
+    rememberOnboardingFlowState(onComplete = { onComplete() }) {
       buildPhoneBackupSteps(
-        answers = answers,
         state = state,
-        wifiOnly = wifiOnly,
+        strings = strings,
         copiedLanAddress = copiedLanAddress,
-        onToggleWifiOnly = { wifiOnly = it },
-        onVerifyVault = onVerifyVault,
+        onStartPair = onStartPair,
+        onCancelPair = onCancelPair,
+        onStartLiveCheck = onStartLiveCheck,
+        onRetryLiveCheck = onRetryLiveCheck,
+        onBrowseFolder = onBrowseFolder,
+        onSaveFolder = onSaveFolder,
         onCopyLanAddress = { address -> if (onCopyAddress(address)) copiedLanAddress = true },
-        onPairOrServers = onPairOrServers,
-        onConfigureVaultFolder = onConfigureVaultFolder,
+        onDecidePair = onDecidePair,
       )
     }
 
   OnboardingFlowScaffold(
     state = flowState,
     modifier = modifier,
-    labels = OnboardingFlowLabels(skip = "Skip for now"),
+    labels = OnboardingFlowLabels(skip = stringResource(Res.string.onb_skip)),
     onSkip = onSkip,
     topBarTrailing = { ThemeToggleButton() },
   )
@@ -265,13 +335,17 @@ private fun PhoneBackupOnboardingPhoneLightPreview() {
       state =
         PhoneBackupOnboardingState(
           isDesktop = false,
-          discoveredCount = 1,
-          firstDiscoveredName = "Living Room PC",
-          firstDiscoveredAddress = "192.168.1.20",
+          foundServers = listOf(FoundServer("srv-1", "Living Room PC", listOf("192.168.1.20"), 9877)),
+          permissions = OnboardingPermissions(notificationsNeeded = true, notificationsGranted = false),
         ),
-      onPairOrServers = {},
-      onConfigureVaultFolder = {},
-      onComplete = { _, _ -> },
+      onStartPair = { _, _ -> },
+      onCancelPair = {},
+      onStartLiveCheck = {},
+      onRetryLiveCheck = {},
+      onBrowseFolder = {},
+      onSaveFolder = {},
+      onDecidePair = { _, _ -> },
+      onComplete = {},
       onSkip = {},
     )
   }
@@ -291,12 +365,45 @@ private fun PhoneBackupOnboardingPhoneDarkPreview() {
       state =
         PhoneBackupOnboardingState(
           isDesktop = false,
+          pairedServerId = "srv-1",
           pairedServerName = "Living Room PC",
           pairedServerAddress = "192.168.1.20",
         ),
-      onPairOrServers = {},
-      onConfigureVaultFolder = {},
-      onComplete = { _, _ -> },
+      onStartPair = { _, _ -> },
+      onCancelPair = {},
+      onStartLiveCheck = {},
+      onRetryLiveCheck = {},
+      onBrowseFolder = {},
+      onSaveFolder = {},
+      onDecidePair = { _, _ -> },
+      onComplete = {},
+      onSkip = {},
+    )
+  }
+}
+
+@Preview(name = "Onboarding Desktop - Light", showBackground = true, widthDp = 960, heightDp = 640)
+@Composable
+private fun PhoneBackupOnboardingDesktopLightPreview() {
+  PreviewTheme(dark = false) {
+    PhoneBackupOnboardingContent(
+      state =
+        PhoneBackupOnboardingState(
+          isDesktop = true,
+          pairedServerName = "This PC",
+          pairedServerAddress = "127.0.0.1:9877",
+          localLanAddress = "192.168.1.42:9877",
+          vaultFolderPath = "D:\\PhoneBackup\\Photos",
+          vaultFreeSpaceBytes = 248L * 1024 * 1024 * 1024,
+        ),
+      onStartPair = { _, _ -> },
+      onCancelPair = {},
+      onStartLiveCheck = {},
+      onRetryLiveCheck = {},
+      onBrowseFolder = {},
+      onSaveFolder = {},
+      onDecidePair = { _, _ -> },
+      onComplete = {},
       onSkip = {},
     )
   }
@@ -316,14 +423,20 @@ private fun PhoneBackupOnboardingDesktopDarkPreview() {
       state =
         PhoneBackupOnboardingState(
           isDesktop = true,
-          pairedServerName = "Workstation",
-          pairedServerAddress = "127.0.0.1",
+          pairedServerName = "This PC",
+          pairedServerAddress = "127.0.0.1:9877",
           localLanAddress = "192.168.1.42:9877",
-          vaultFolderPath = "D:\\PhoneBackup\\Vault",
+          vaultFolderPath = "D:\\PhoneBackup\\Photos",
+          vaultFreeSpaceBytes = 248L * 1024 * 1024 * 1024,
         ),
-      onPairOrServers = {},
-      onConfigureVaultFolder = {},
-      onComplete = { _, _ -> },
+      onStartPair = { _, _ -> },
+      onCancelPair = {},
+      onStartLiveCheck = {},
+      onRetryLiveCheck = {},
+      onBrowseFolder = {},
+      onSaveFolder = {},
+      onDecidePair = { _, _ -> },
+      onComplete = {},
       onSkip = {},
     )
   }

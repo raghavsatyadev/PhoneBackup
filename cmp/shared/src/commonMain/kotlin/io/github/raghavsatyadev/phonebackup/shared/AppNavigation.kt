@@ -21,6 +21,7 @@ import io.github.raghavsatyadev.phonebackup.shared.nav.open
 import io.github.raghavsatyadev.phonebackup.shared.nav.personContainerKey
 import io.github.raghavsatyadev.phonebackup.shared.nav.selectTab
 import io.github.raghavsatyadev.phonebackup.shared.nav.sharedContainer
+import io.github.raghavsatyadev.phonebackup.shared.ui.onboarding.DesktopPairingHost
 import io.github.raghavsatyadev.phonebackup.shared.ui.onboarding.OnboardingPermissions
 import io.github.raghavsatyadev.phonebackup.shared.ui.onboarding.PhoneBackupOnboardingRoute
 import io.github.raghavsatyadev.phonebackup.shared.ui.library.LibraryRoute
@@ -61,6 +62,7 @@ class AppNav(
   val onPickPhotos: () -> Unit,
   val isDesktop: Boolean = false,
   val onboardingPermissions: OnboardingPermissions = OnboardingPermissions(),
+  val desktopPairing: DesktopPairingHost = DesktopPairingHost(),
 )
 
 val LocalAppNav = staticCompositionLocalOf<AppNav> { error("No AppNav") }
@@ -76,9 +78,7 @@ val navigationModule = module {
     PhoneBackupOnboardingRoute(
       isDesktop = nav.isDesktop,
       permissions = nav.onboardingPermissions,
-      onOpenServers = { nav.backStack.open(ServersKey) },
-      onPairDiscovered = { address, name -> nav.backStack.open(PairKey(address, name)) },
-      onEditActiveServer = { localId -> nav.backStack.open(ServerEditKey(localId)) },
+      desktopPairing = nav.desktopPairing,
       onFinished = {
         val home = if (nav.isDesktop) BackupKey else ShareKey
         nav.backStack.selectTab(home, home = home)

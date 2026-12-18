@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import java.awt.Toolkit
 import java.awt.datatransfer.StringSelection
+import java.io.File
 import java.net.Inet4Address
 import java.net.NetworkInterface
 
@@ -37,3 +38,13 @@ actual fun rememberCopyToClipboard(): (String) -> Boolean =
         .isSuccess
     }
   }
+
+actual fun folderFreeSpaceBytes(path: String): Long? {
+  if (path.isBlank()) return null
+  return runCatching {
+      var dir: File? = File(path).absoluteFile
+      while (dir != null && !dir.exists()) dir = dir.parentFile
+      dir?.usableSpace?.takeIf { it > 0L }
+    }
+    .getOrNull()
+}

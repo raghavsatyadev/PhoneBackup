@@ -214,7 +214,7 @@ fun ServersContent(
           ) {
             ListItem(
               headlineContent = { Text("Re-run Setup Guide") },
-              supportingContent = { Text("Configure device role, PC pairing, and backup preferences") },
+              supportingContent = { Text("Walk through connection and setup for this device") },
               leadingContent = { Icon(painterResource(Res.drawable.ic_play), null, tint = MaterialTheme.colorScheme.primary) },
               colors = ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
             )

@@ -39,6 +39,10 @@ import kotlinx.coroutines.launch
 class PhoneBackupApp : Application(), KoinComponent {
   val queue: ShareQueue by inject()
   private val scope: CoroutineScope by inject()
+  private val settings: SettingsStore by inject()
+
+  val onboardingCompleted: Boolean
+    get() = settings.onboardingCompleted.value
 
   lateinit var localNetwork: LocalNetworkAccess
     private set

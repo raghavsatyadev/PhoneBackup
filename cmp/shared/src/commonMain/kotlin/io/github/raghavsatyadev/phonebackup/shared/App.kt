@@ -37,6 +37,7 @@ import io.github.raghavsatyadev.phonebackup.shared.nav.NavConfig
 import io.github.raghavsatyadev.phonebackup.shared.nav.OnboardingKey
 import io.github.raghavsatyadev.phonebackup.shared.nav.ShareKey
 import io.github.raghavsatyadev.phonebackup.shared.nav.selectTab
+import io.github.raghavsatyadev.phonebackup.shared.ui.onboarding.DesktopPairingHost
 import io.github.raghavsatyadev.phonebackup.shared.ui.onboarding.OnboardingPermissions
 import io.github.raghavsatyadev.phonebackup.shared.resources.Res
 import io.github.raghavsatyadev.phonebackup.shared.resources.ic_cloud_upload
@@ -251,7 +252,7 @@ private fun SampleBannerOver(
  * Backup tab, whose screens the desktop module registers.
  */
 @Composable
-fun ViewerApp() {
+fun ViewerApp(desktopPairing: DesktopPairingHost = DesktopPairingHost()) {
   SavedTheme {
     AppImageLoader()
     val library = libraryViewModel()
@@ -259,7 +260,7 @@ fun ViewerApp() {
     WatchNetwork()
     val top = backStack.lastOrNull()
     val inBackup = BackupKey in backStack
-    val appNav = AppNav(backStack, library, share = null, onPickPhotos = {}, isDesktop = true)
+    val appNav = AppNav(backStack, library, share = null, onPickPhotos = {}, isDesktop = true, desktopPairing = desktopPairing)
     // Movable, so opening the PC list from the setup guide (which brings in the rail) keeps screen state.
     val navDisplay = remember { movableContentOf<AppNav> { AppNavDisplay(it) } }
     if (top == OnboardingKey) {

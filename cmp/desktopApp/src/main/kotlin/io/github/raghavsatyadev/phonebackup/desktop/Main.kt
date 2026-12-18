@@ -30,6 +30,8 @@ import io.github.raghavsatyadev.appkit.desktop.window.StartAtSignIn
 import io.github.raghavsatyadev.appkit.desktop.window.StartupLog
 import io.github.raghavsatyadev.phonebackup.desktop.server.dataDir
 import io.github.raghavsatyadev.phonebackup.shared.ViewerApp
+import io.github.raghavsatyadev.phonebackup.shared.ui.onboarding.DesktopPairingHost
+import io.github.raghavsatyadev.phonebackup.shared.ui.onboarding.PairRequestInfo
 import io.github.raghavsatyadev.phonebackup.shared.appModule
 import io.github.raghavsatyadev.phonebackup.shared.backup.backupModule
 import io.github.raghavsatyadev.phonebackup.shared.data.DesktopKeyValueStore
@@ -157,8 +159,18 @@ fun main() {
           }
         }
         val dark = themeMode.isDark
+        val pendingPairs by pairing.pending.collectAsState()
+        val lastAllowedName by pairing.lastAllowedName.collectAsState()
+        val desktopPairing =
+          remember(pendingPairs, lastAllowedName) {
+            DesktopPairingHost(
+              pendingRequests = pendingPairs.map { PairRequestInfo(it.id, it.name, it.code, it.ip) },
+              lastPairedPhoneName = lastAllowedName,
+              onDecidePair = pairing::decide,
+            )
+          }
         AppWindowFrame(title = "PhoneBackup", icon = icon, dark = dark) {
-          ViewerApp()
+          ViewerApp(desktopPairing = desktopPairing)
           AppTheme(dark = dark) { PairingDialog(pairing) }
         }
       }

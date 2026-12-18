@@ -3,7 +3,6 @@
 package io.github.raghavsatyadev.phonebackup.shared.ui.theme
 
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MotionScheme
@@ -21,12 +20,9 @@ private val appShapes =
     extraLarge = RoundedCornerShape(32.dp),
   )
 
-/** The wallpaper colours where the platform has them (Android 12+), or null. */
-@Composable expect fun dynamicColorScheme(dark: Boolean): ColorScheme?
-
 @Composable
 fun AppTheme(dark: Boolean, content: @Composable () -> Unit) {
-  val colors = dynamicColorScheme(dark) ?: if (dark) BrandDarkScheme else BrandLightScheme
+  val colors = if (dark) BrandDarkScheme else BrandLightScheme
   val semantics = if (dark) DarkBackupSemantics else LightBackupSemantics
   CompositionLocalProvider(LocalBackupSemanticColors provides semantics) {
     MaterialExpressiveTheme(

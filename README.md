@@ -55,7 +55,7 @@ Help me install and set up PhoneBackup: https://github.com/raghavsatyadev/PhoneB
 
 1. Open **[Releases](https://github.com/raghavsatyadev/PhoneBackup/releases/latest)** and download the installer for your computer (`.msi` on Windows, `.dmg` on macOS, or `.deb` on Linux). For your phone, download the `arm64-v8a` `.apk` (used by almost all modern Android phones; GitHub Release APKs include in-app update checks).
 2. For full folder backups over ADB, turn on **USB debugging** (or **Wireless debugging**) in your phone's Developer options: on Android, open **Settings > About phone**, tap **Build number** 7 times, then open **Settings > System > Developer options**.
-3. Launch **PhoneBackup** on your PC to run the Desktop Server and copy folders (onboarding shows a copyable LAN address pill for pairing), or open the Android Phone Client on the same Wi-Fi network and confirm the 6-digit pairing code — or explore with built-in sample photos first.
+3. Launch **PhoneBackup** on your PC to pick your photo folder, view the copyable LAN address, and approve incoming phones (or copy folders over ADB), then open **PhoneBackup** on your phone on the same Wi-Fi network to pair in place with the 6-digit code or explore with built-in sample photos first.
 
 **Permissions:** Android requests local Wi-Fi network access for LAN discovery and uploads, and Android's photo picker / media access when sharing photos into albums. No account or cloud permission is required. Opt-in local diagnostics stay on-device unless you choose to attach them to a GitHub issue.
 

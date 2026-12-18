@@ -7,6 +7,7 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import android.graphics.Color
@@ -41,15 +42,21 @@ class MainActivity : ComponentActivity() {
     registerForActivityResult(OpenMultipleDocuments()) { uris -> app.importPhotos(uris.take(MAX_PICK)) }
 
   private var notificationsGranted by mutableStateOf(true)
+  private var notificationsDenied by mutableStateOf(false)
   private var localNetworkGranted by mutableStateOf(true)
+  private var localNetworkDenied by mutableStateOf(false)
 
   private val notificationPermission =
-    registerForActivityResult(RequestPermission()) { granted -> notificationsGranted = granted }
+    registerForActivityResult(RequestPermission()) { granted ->
+      notificationsGranted = granted
+      notificationsDenied = !granted
+    }
 
   // Either answer lets the search start; it only runs when granted.
   private val localNetworkPermission =
     registerForActivityResult(RequestPermission()) { granted ->
       localNetworkGranted = granted || !app.localNetwork.needed
+      localNetworkDenied = app.localNetwork.needed && !granted
       app.localNetwork.onAnswered()
     }
 
@@ -60,7 +67,8 @@ class MainActivity : ComponentActivity() {
     super.onCreate(savedInstanceState)
     refreshPermissionStates()
     askForNotificationsOnFirstTransfer()
-    askForLocalNetwork(firstStart = savedInstanceState == null)
+    // Ask in onCreate only for returning users; first-run asks inside the onboarding flow.
+    if (app.onboardingCompleted) askForLocalNetwork(firstStart = savedInstanceState == null)
     // On recreation the share was already imported; a relaunch from Recents replays the old intent.
     val fromHistory = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
     if (savedInstanceState == null && !fromHistory) handleShare(intent)
@@ -74,10 +82,16 @@ class MainActivity : ComponentActivity() {
         onPickPhotos = { picker.launch(arrayOf("image/*")) },
         onboardingPermissions =
           OnboardingPermissions(
+            notificationsNeeded = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU,
             notificationsGranted = notificationsGranted,
+            notificationsDenied = notificationsDenied,
+            localNetworkNeeded = app.localNetwork.needed,
             localNetworkGranted = localNetworkGranted,
+            localNetworkDenied = localNetworkDenied,
             onRequestNotifications = ::requestNotificationsNow,
             onRequestLocalNetwork = ::requestLocalNetworkNow,
+            onLocalNetworkAnswered = { app.localNetwork.onAnswered() },
+            onOpenAppSettings = ::openAppSettings,
           ),
         // Status and navigation bar icons follow the app's own light/dark choice.
         onDarkChange = { dark ->
@@ -104,7 +118,17 @@ class MainActivity : ComponentActivity() {
       Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
         ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) ==
           PackageManager.PERMISSION_GRANTED
+    if (notificationsGranted) notificationsDenied = false
     localNetworkGranted = !app.localNetwork.needed || app.localNetwork.granted()
+    if (localNetworkGranted) localNetworkDenied = false
+  }
+
+  private fun openAppSettings() {
+    startActivity(
+      Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+        data = Uri.fromParts("package", packageName, null)
+      }
+    )
   }
 
   private fun requestNotificationsNow() {

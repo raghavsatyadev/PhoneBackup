@@ -102,7 +102,7 @@ internal fun TransferMetricsBento(
 
   if (wide) {
     Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-      MetricTile(filesLabel, "$pct%", filesVal, tones.cobalt, Modifier.weight(1f))
+      MetricTile(filesLabel, "$pct%", filesVal, tones.teal, Modifier.weight(1f))
       MetricTile("Copied", bytesVal, bytesSub, tones.emerald, Modifier.weight(1f))
       MetricTile(speedLabel, liveSpeed, speedSubtitle, tones.amber, Modifier.weight(1f))
       MetricTile(healthLabel, healthVal, healthSub, healthTone, Modifier.weight(1f))
@@ -110,7 +110,7 @@ internal fun TransferMetricsBento(
   } else {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
       Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        MetricTile(filesLabel, "$pct%", filesVal, tones.cobalt, Modifier.weight(1f))
+        MetricTile(filesLabel, "$pct%", filesVal, tones.teal, Modifier.weight(1f))
         MetricTile("Copied", bytesVal, bytesSub, tones.emerald, Modifier.weight(1f))
       }
       Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {

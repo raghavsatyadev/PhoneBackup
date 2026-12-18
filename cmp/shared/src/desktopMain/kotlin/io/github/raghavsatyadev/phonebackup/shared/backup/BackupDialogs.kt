@@ -34,7 +34,7 @@ import androidx.compose.ui.window.DialogProperties
 @Composable
 internal fun WifiDialog(state: BackupUiState, onEvent: (BackupEvent) -> Unit) {
   AlertDialog(
-      modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).widthIn(max = 520.dp),
+      modifier = Modifier.padding(horizontal = 16.dp).widthIn(max = 520.dp).fillMaxWidth(),
       properties = DialogProperties(usePlatformDefaultWidth = false),
     onDismissRequest = { onEvent(BackupEvent.CloseWifi) },
     icon = { Icon(painterResource(Res.drawable.ic_wifi), null) },
@@ -76,7 +76,7 @@ internal fun WifiDialog(state: BackupUiState, onEvent: (BackupEvent) -> Unit) {
 @Composable
 internal fun MismatchDialog(mismatch: DeviceMismatch, onEvent: (BackupEvent) -> Unit) {
   AlertDialog(
-      modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).widthIn(max = 520.dp),
+      modifier = Modifier.padding(horizontal = 16.dp).widthIn(max = 520.dp).fillMaxWidth(),
       properties = DialogProperties(usePlatformDefaultWidth = false),
     onDismissRequest = { onEvent(BackupEvent.DismissMismatch) },
     icon = { Icon(painterResource(Res.drawable.ic_smartphone), null) },
@@ -104,7 +104,7 @@ internal fun rememberConfirmingActions(actions: TransferActions): TransferAction
   var pending by remember { mutableStateOf<String?>(null) }
   pending?.let { id ->
     AlertDialog(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).widthIn(max = 520.dp),
+        modifier = Modifier.padding(horizontal = 16.dp).widthIn(max = 520.dp).fillMaxWidth(),
         properties = DialogProperties(usePlatformDefaultWidth = false),
       onDismissRequest = { pending = null },
       icon = { Icon(painterResource(Res.drawable.ic_close), null) },

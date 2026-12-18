@@ -68,7 +68,7 @@ fun DateTimeDialog(initial: LocalDateTime, onDismiss: () -> Unit, onConfirm: (Lo
   } else {
     val timeState = rememberTimePickerState(initial.hour, initial.minute, is24Hour = false)
     AlertDialog(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).widthIn(max = 520.dp),
+        modifier = Modifier.padding(horizontal = 16.dp).widthIn(max = 520.dp).fillMaxWidth(),
         properties = DialogProperties(usePlatformDefaultWidth = false),
       onDismissRequest = onDismiss,
       title = { Text(stringResource(Res.string.date_dialog_title)) },

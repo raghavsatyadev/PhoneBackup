@@ -24,3 +24,5 @@ actual fun rememberCopyToClipboard(): (String) -> Boolean {
     }
   }
 }
+
+actual fun folderFreeSpaceBytes(path: String): Long? = null

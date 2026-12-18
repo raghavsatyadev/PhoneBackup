@@ -13,3 +13,6 @@ expect fun localLanServerAddress(port: Int): String?
 
 /** Returns a callback that copies plain text to the system clipboard, reporting whether it worked. */
 @Composable expect fun rememberCopyToClipboard(): (String) -> Boolean
+
+/** Available disk space in bytes on the volume holding [path], or null on mobile / unknown paths. */
+expect fun folderFreeSpaceBytes(path: String): Long?

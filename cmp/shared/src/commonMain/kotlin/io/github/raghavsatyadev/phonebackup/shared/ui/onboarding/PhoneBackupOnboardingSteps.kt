@@ -1,357 +1,301 @@
 package io.github.raghavsatyadev.phonebackup.shared.ui.onboarding
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
-import androidx.compose.material3.Text
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import io.github.raghavsatyadev.appkit.onboarding.ChecklistSparkGraphic
-import io.github.raghavsatyadev.appkit.onboarding.DeviceLinkGraphic
-import io.github.raghavsatyadev.appkit.onboarding.OnboardingAnswers
+import io.github.raghavsatyadev.appkit.onboarding.OnboardingFeature
 import io.github.raghavsatyadev.appkit.onboarding.OnboardingIcons
-import io.github.raghavsatyadev.appkit.onboarding.OnboardingMedia
-import io.github.raghavsatyadev.appkit.onboarding.OnboardingOption
-import io.github.raghavsatyadev.appkit.onboarding.OnboardingSetupItem
 import io.github.raghavsatyadev.appkit.onboarding.OnboardingSetupStatus
 import io.github.raghavsatyadev.appkit.onboarding.OnboardingStep
 import io.github.raghavsatyadev.appkit.onboarding.OnboardingSummaryHighlight
-import io.github.raghavsatyadev.appkit.onboarding.ShieldPulseGraphic
-import io.github.raghavsatyadev.appkit.onboarding.SparkFocusGraphic
+import io.github.raghavsatyadev.appkit.onboarding.OnboardingTask
+import io.github.raghavsatyadev.phonebackup.shared.data.ServerConfig
+import io.github.raghavsatyadev.phonebackup.shared.ui.folderFreeSpaceBytes
 
 private const val STEP_FEATURES = "features"
-internal const val STEP_SCOPE = "backup_scope"
-private const val STEP_PHONE_SETUP = "phone_setup"
-private const val STEP_WIFI_POLICY = "wifi_policy"
-private const val STEP_PC_SETUP = "pc_setup"
-private const val STEP_PC_PAIRING = "pc_pairing"
+private const val STEP_PHONE_PAIR = "phone_pair"
+private const val STEP_PERM_LAN = "perm_local_network"
+private const val STEP_PERM_NOTIF = "perm_notifications"
+private const val STEP_PHONE_CHECK = "phone_check"
+private const val STEP_PC_FOLDER = "pc_folder"
+private const val STEP_PC_CONNECT = "pc_connect"
 private const val STEP_READY = "ready"
 
-/** Setup steps for this device. Every feature is available to everyone; the first step only explains them. */
+/** Builds the platform-specific onboarding steps; the platform decides the flow, never the user. */
 internal fun buildPhoneBackupSteps(
-  answers: OnboardingAnswers,
   state: PhoneBackupOnboardingState,
-  wifiOnly: Boolean,
+  strings: OnboardingStrings,
   copiedLanAddress: Boolean,
-  onToggleWifiOnly: (Boolean) -> Unit,
-  onVerifyVault: () -> Unit,
+  onStartPair: (address: String, name: String) -> Unit,
+  onCancelPair: () -> Unit,
+  onStartLiveCheck: () -> Unit,
+  onRetryLiveCheck: () -> Unit,
+  onBrowseFolder: () -> Unit,
+  onSaveFolder: (String) -> Unit,
   onCopyLanAddress: (String) -> Unit,
-  onPairOrServers: () -> Unit,
-  onConfigureVaultFolder: () -> Unit,
+  onDecidePair: (id: String, allow: Boolean) -> Unit,
 ): List<OnboardingStep> = buildList {
-  add(featuresStep(state.isDesktop))
+  add(featuresStep(state.isDesktop, strings))
   if (state.isDesktop) {
-    addAll(pcServerSteps(state, copiedLanAddress, onCopyLanAddress, onPairOrServers, onConfigureVaultFolder))
+    addAll(pcSteps(state, strings, copiedLanAddress, onBrowseFolder, onSaveFolder, onCopyLanAddress, onDecidePair))
   } else {
-    addAll(phoneSteps(state, wifiOnly, onToggleWifiOnly, onVerifyVault, onPairOrServers))
+    addAll(phoneSteps(state, strings, onStartPair, onCancelPair, onStartLiveCheck, onRetryLiveCheck))
   }
-  add(readyStep(answers, state, wifiOnly))
+  add(readyStep(state, strings))
 }
 
-private fun featuresStep(isDesktop: Boolean): OnboardingStep.WalkthroughStep =
+private fun featuresStep(isDesktop: Boolean, strings: OnboardingStrings): OnboardingStep.WalkthroughStep =
   OnboardingStep.WalkthroughStep(
     id = STEP_FEATURES,
-    eyebrow = "PhoneBackup Setup",
-    title = if (isDesktop) "Your phone's photos, safe on this PC" else "Your photos, safe on your PC",
-    subtitle = "Everything below is included. Nothing leaves your home network.",
-    media = OnboardingMedia.Graphic { EncryptedTunnelGraphic(it) },
-    highlights =
+    eyebrow = strings.eyebrowSetup,
+    title = if (isDesktop) strings.pcFeaturesTitle else strings.phoneFeaturesTitle,
+    subtitle = if (isDesktop) strings.pcFeaturesSubtitle else strings.phoneFeaturesSubtitle,
+    features =
       if (isDesktop) {
         listOf(
-          "Receive: phones on your Wi-Fi send photos and folders to this PC.",
-          "Back up: copy whole phone folders over USB or Wi-Fi from the Backup tab.",
-          "Library: browse, search and restore everything you saved.",
+          OnboardingFeature(strings.pcFeatReceiveTitle, strings.pcFeatReceiveDesc, OnboardingIcons.Sparkle),
+          OnboardingFeature(strings.pcFeatBackupTitle, strings.pcFeatBackupDesc, OnboardingIcons.Shield),
+          OnboardingFeature(strings.pcFeatLibraryTitle, strings.pcFeatLibraryDesc, OnboardingIcons.Check),
         )
       } else {
         listOf(
-          "Back up: send photos and folders to your PC over Wi-Fi.",
-          "Library: browse albums, people and tags stored on your PC.",
-          "Restore: bring saved photos back to this phone at any time.",
+          OnboardingFeature(strings.phoneFeatBackupTitle, strings.phoneFeatBackupDesc, OnboardingIcons.Sparkle),
+          OnboardingFeature(strings.phoneFeatLibraryTitle, strings.phoneFeatLibraryDesc, OnboardingIcons.Check),
+          OnboardingFeature(strings.phoneFeatRestoreTitle, strings.phoneFeatRestoreDesc, OnboardingIcons.Shield),
         )
       },
   )
 
 private fun phoneSteps(
   state: PhoneBackupOnboardingState,
-  wifiOnly: Boolean,
-  onToggleWifiOnly: (Boolean) -> Unit,
-  onVerifyVault: () -> Unit,
-  onPairOrServers: () -> Unit,
-): List<OnboardingStep> {
-  val permsReady = state.permissions.localNetworkGranted && state.permissions.notificationsGranted
-  val pairSubtitle =
-    when {
-      state.isPaired -> "Connected to ${state.pairedServerName} (${state.pairedServerAddress})"
-      state.discoveredCount > 0 ->
-        "Found ${state.firstDiscoveredName} on your Wi-Fi — tap to pair with 6-digit code."
-      else -> "Open PhoneBackup on your PC on the same Wi-Fi, or add its IP address."
-    }
-  return listOf(
-    OnboardingStep.SetupStep(
-      id = STEP_PHONE_SETUP,
-      eyebrow = "In-flow setup",
-      title = "Connect your phone to your PC",
-      subtitle = "Grant access and pair once. Backup and your photo library both use this PC.",
-      media = OnboardingMedia.Graphic { DeviceLinkGraphic(it) },
-      items =
-        listOf(
-          OnboardingSetupItem(
-            id = "lan_access",
-            title = "Local Wi-Fi & transfer notifications",
-            subtitle =
-              if (permsReady) "Ready to discover PCs and show live upload progress."
-              else "Allows automatic PC discovery on your Wi-Fi and background transfer alerts.",
-            actionLabel = if (permsReady) "Ready" else "Grant access",
-            status = if (permsReady) OnboardingSetupStatus.Completed else OnboardingSetupStatus.Pending,
-            icon = OnboardingIcons.Shield,
-            onAction = {
-              if (!state.permissions.localNetworkGranted) state.permissions.onRequestLocalNetwork()
-              if (!state.permissions.notificationsGranted) state.permissions.onRequestNotifications()
-            },
+  strings: OnboardingStrings,
+  onStartPair: (address: String, name: String) -> Unit,
+  onCancelPair: () -> Unit,
+  onStartLiveCheck: () -> Unit,
+  onRetryLiveCheck: () -> Unit,
+): List<OnboardingStep> = buildList {
+  if (state.permissions.localNetworkNeeded) {
+    add(
+      OnboardingStep.PermissionStep(
+        id = STEP_PERM_LAN,
+        eyebrow = strings.eyebrowPermissions,
+        title = strings.permLanTitle,
+        subtitle = strings.permLanSubtitle,
+        granted = state.permissions.localNetworkGranted,
+        actionLabel = strings.permLanBtn,
+        onRequest = state.permissions.onRequestLocalNetwork,
+        reasons =
+          listOf(
+            OnboardingFeature(strings.permLanReason1Title, strings.permLanReason1Desc, OnboardingIcons.Sparkle),
+            OnboardingFeature(strings.permLanReason2Title, strings.permLanReason2Desc, OnboardingIcons.Shield),
           ),
-          OnboardingSetupItem(
-            id = "pair_pc",
-            title = "Pair with your PC vault",
-            subtitle = pairSubtitle,
-            actionLabel =
-              when {
-                state.isPaired -> "Switch PC"
-                state.discoveredCount > 0 -> "Pair now"
-                else -> "Find PC"
-              },
-            status = if (state.isPaired) OnboardingSetupStatus.Completed else OnboardingSetupStatus.Pending,
-            helperHint = if (!state.isPaired) "You can also pair anytime from Settings." else null,
-            icon = OnboardingIcons.Sparkle,
-            onAction = onPairOrServers,
-          ),
-          verifyVaultItem(state, onVerifyVault, onPairOrServers),
-        ),
-    ),
-    OnboardingStep.ChoiceStep(
-      id = STEP_SCOPE,
-      eyebrow = "Backup scope",
-      title = "What should we back up first?",
-      subtitle = "Pick one or more categories to prioritize on this device.",
-      multiSelect = true,
-      required = false,
-      media = OnboardingMedia.Graphic { ChecklistSparkGraphic(it) },
-      options =
-        listOf(
-          OnboardingOption(
-            id = "photos",
-            title = "Photos & Videos",
-            subtitle = "Camera roll (DCIM), Pictures, and original EXIF dates",
-            badge = "Default",
-          ),
-          OnboardingOption(
-            id = "documents",
-            title = "Documents & PDFs",
-            subtitle = "Receipts, notes, and office files",
-          ),
-          OnboardingOption(
-            id = "downloads",
-            title = "Downloads & WhatsApp Media",
-            subtitle = "Saved attachments and shared media folders",
-          ),
-        ),
-    ),
-    OnboardingStep.WalkthroughStep(
-      id = STEP_WIFI_POLICY,
-      eyebrow = "Local-first policy",
-      title = "Fast Wi-Fi transfers, zero cloud",
-      subtitle = "Photos stay on your home network and land directly in your chosen PC folder.",
-      media = OnboardingMedia.Graphic { ShieldPulseGraphic(it) },
-      highlights =
-        listOf(
-          "Share directly from any gallery app or tap Back Up Now on the home screen.",
-          "Duplicate files are skipped automatically so repeat backups stay fast.",
-        ),
-      interactiveDemo = { mod ->
-        Row(
-          modifier = mod.fillMaxWidth(),
-          verticalAlignment = Alignment.CenterVertically,
-          horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-          Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(
-              text = "Wi-Fi only transfers",
-              style = MaterialTheme.typography.titleSmall,
-              fontWeight = FontWeight.SemiBold,
-            )
-            Text(
-              text = "Avoid mobile data when syncing large photo batches.",
-              style = MaterialTheme.typography.bodySmall,
-              color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-          }
-          Switch(checked = wifiOnly, onCheckedChange = onToggleWifiOnly)
-        }
-      },
-    ),
-  )
-}
-
-private fun pcServerSteps(
-  state: PhoneBackupOnboardingState,
-  copiedLanAddress: Boolean,
-  onCopyLanAddress: (String) -> Unit,
-  onPairOrServers: () -> Unit,
-  onConfigureVaultFolder: () -> Unit,
-): List<OnboardingStep> {
-  val lanAddress =
-    state.localLanAddress
-      ?: state.pairedServerAddress?.takeUnless { it.startsWith("127.") || it.startsWith("localhost") }
-  val serverSubtitle =
-    when {
-      !lanAddress.isNullOrBlank() && state.isPaired ->
-        "Listening on $lanAddress (${state.pairedServerName}) — enter this on your phone if needed."
-      !lanAddress.isNullOrBlank() -> "Share $lanAddress with your phone on the same Wi-Fi to pair."
-      state.isPaired -> "Listening at ${state.pairedServerAddress} (${state.pairedServerName})"
-      else -> "Start or link the PhoneBackup server on this computer."
-    }
-  return listOf(
-    OnboardingStep.SetupStep(
-      id = STEP_PC_SETUP,
-      eyebrow = "PC Vault setup",
-      title = "Verify your PC backup server",
-      subtitle = "Confirm the local LAN server is listening and choose where photos are stored.",
-      media =
-        OnboardingMedia.Interactive { mod ->
-          PcServerLanStage(
-            lanAddress = lanAddress,
-            copied = copiedLanAddress,
-            onCopyAddress = { lanAddress?.let(onCopyLanAddress) },
-            modifier = mod,
-          )
-        },
-      items =
-        listOf(
-          OnboardingSetupItem(
-            id = "lan_server",
-            title = "Local LAN server",
-            subtitle = serverSubtitle,
-            actionLabel = if (state.isPaired) "Manage" else "Configure",
-            status = if (state.isPaired) OnboardingSetupStatus.Completed else OnboardingSetupStatus.Pending,
-            icon = OnboardingIcons.Shield,
-            onAction = onPairOrServers,
-          ),
-          OnboardingSetupItem(
-            id = "vault_folder",
-            title = "Backup destination folder",
-            subtitle = state.vaultFolderPath ?: "Choose the folder on this PC where phone photos will be saved.",
-            actionLabel = if (state.vaultFolderPath != null) "Change folder" else "Choose folder",
-            status =
-              if (!state.vaultFolderPath.isNullOrBlank()) OnboardingSetupStatus.Completed
-              else OnboardingSetupStatus.Pending,
-            icon = OnboardingIcons.Sparkle,
-            onAction = onConfigureVaultFolder,
-          ),
-        ),
-    ),
-    OnboardingStep.WalkthroughStep(
-      id = STEP_PC_PAIRING,
-      eyebrow = "Instant pairing",
-      title = "Approve phones with one click",
-      subtitle = "Phones on your Wi-Fi find this PC automatically — just confirm the 6-digit code.",
-      media = OnboardingMedia.Graphic { ShieldPulseGraphic(it) },
-      highlights =
-        listOf(
-          "Closing the window keeps PhoneBackup running quietly in your system tray.",
-          "Use the Backup tab anytime for full USB or wireless ADB folder backups.",
-        ),
-    ),
-  )
-}
-
-private fun verifyVaultItem(
-  state: PhoneBackupOnboardingState,
-  onVerifyVault: () -> Unit,
-  onPairOrServers: () -> Unit,
-): OnboardingSetupItem {
-  // Nothing can be verified before a PC is paired.
-  val check = if (state.isPaired) state.vaultCheck else VaultCheck.Idle
-  return OnboardingSetupItem(
-    id = "verify_vault",
-    title = "Check library access",
-    subtitle =
-      when {
-        !state.isPaired -> "Pair with a PC first, then check that it accepts this device."
-        check == VaultCheck.Checking -> "Checking with ${state.pairedServerName}…"
-        check == VaultCheck.Verified -> "Library and transfer history are ready."
-        check == VaultCheck.Rejected -> "The PC refused this device's token. Pair with it again."
-        check == VaultCheck.Unreachable -> "Couldn't reach the PC. Check it is on and on the same Wi-Fi."
-        else -> "Check that you can browse and restore photos saved on the PC."
-      },
-    actionLabel =
-      when {
-        !state.isPaired -> "Pair first"
-        check == VaultCheck.Checking -> "Checking…"
-        check == VaultCheck.Verified -> "Verified"
-        check == VaultCheck.Rejected || check == VaultCheck.Unreachable -> "Retry"
-        else -> "Verify"
-      },
-    status =
-      if (check == VaultCheck.Verified) OnboardingSetupStatus.Completed else OnboardingSetupStatus.Pending,
-    icon = OnboardingIcons.Check,
-    onAction = if (state.isPaired) onVerifyVault else onPairOrServers,
-  )
-}
-
-private fun readyStep(
-  answers: OnboardingAnswers,
-  state: PhoneBackupOnboardingState,
-  wifiOnly: Boolean,
-): OnboardingStep.ReadyStep {
-  val ctaLabel =
-    when {
-      state.isDesktop -> "Open PhoneBackup"
-      !state.isPaired -> "Finish setup"
-      else -> "Start using PhoneBackup"
-    }
-  val scopes = answers.selectedOptions(STEP_SCOPE).ifEmpty { setOf("photos") }
-  val summary =
-    buildList {
-      add(
-        OnboardingSummaryHighlight("Included", "Backup, photo library and restore", OnboardingIcons.Sparkle)
+        required = false,
+        grantedLabel = strings.permAllowed,
+        notNowLabel = strings.permNotNow,
+        deniedMessage = if (state.permissions.localNetworkDenied) strings.permLanDenied else null,
+        settingsLabel = strings.permSettingsBtn,
+        onOpenSettings = state.permissions.onOpenAppSettings,
       )
+    )
+  }
+  add(
+    OnboardingStep.CustomStep(
+      id = STEP_PHONE_PAIR,
+      eyebrow = strings.eyebrowConnect,
+      title = strings.phonePairTitle,
+      subtitle = strings.phonePairSubtitle,
+    ) {
+      PhonePairStepBody(
+        state = state,
+        answers = answers,
+        onUpdateAnswers = ::updateAnswers,
+        onStartPair = onStartPair,
+        onCancelPair = onCancelPair,
+      )
+    }
+  )
+  if (state.permissions.notificationsNeeded) {
+    add(
+      OnboardingStep.PermissionStep(
+        id = STEP_PERM_NOTIF,
+        eyebrow = strings.eyebrowPermissions,
+        title = strings.permNotifTitle,
+        subtitle = strings.permNotifSubtitle,
+        granted = state.permissions.notificationsGranted,
+        actionLabel = strings.permNotifBtn,
+        onRequest = state.permissions.onRequestNotifications,
+        reasons =
+          listOf(
+            OnboardingFeature(strings.permNotifReason1Title, strings.permNotifReason1Desc, OnboardingIcons.Play),
+            OnboardingFeature(strings.permNotifReason2Title, strings.permNotifReason2Desc, OnboardingIcons.Check),
+          ),
+        required = false,
+        grantedLabel = strings.permAllowed,
+        notNowLabel = strings.permNotNow,
+        deniedMessage = if (state.permissions.notificationsDenied) strings.permNotifDenied else null,
+        settingsLabel = strings.permSettingsBtn,
+        onOpenSettings = state.permissions.onOpenAppSettings,
+      )
+    )
+  }
+  if (state.isPaired) {
+    val check = state.liveCheck
+    add(
+      OnboardingStep.TaskStep(
+        id = STEP_PHONE_CHECK,
+        eyebrow = strings.eyebrowCheck,
+        title = strings.checkTitle,
+        subtitle = strings.checkSubtitle,
+        required = false,
+        onEnter = onStartLiveCheck,
+        tasks =
+          listOf(
+            OnboardingTask(
+              id = "ping",
+              title = strings.checkTaskPing,
+              detail = if (check.pingStatus == OnboardingSetupStatus.Completed) strings.checkTaskPingOk else null,
+              status = check.pingStatus,
+              actionLabel = if (check.pingStatus is OnboardingSetupStatus.NeedsAttention) strings.retry else null,
+              onAction = if (check.pingStatus is OnboardingSetupStatus.NeedsAttention) onRetryLiveCheck else null,
+            ),
+            OnboardingTask(
+              id = "library",
+              title = strings.checkTaskLibrary,
+              detail =
+                if (check.libraryStatus == OnboardingSetupStatus.Completed) {
+                  val count = check.photoCount ?: 0
+                  if (count > 0) strings.checkTaskLibraryOk else strings.checkTaskLibraryEmpty
+                } else null,
+              status = check.libraryStatus,
+              actionLabel = if (check.libraryStatus is OnboardingSetupStatus.NeedsAttention) strings.retry else null,
+              onAction = if (check.libraryStatus is OnboardingSetupStatus.NeedsAttention) onRetryLiveCheck else null,
+            ),
+          ),
+        completedTitle = strings.checkDoneTitle,
+        completedMessage = strings.checkDoneMsg,
+      )
+    )
+  }
+}
+
+private fun pcSteps(
+  state: PhoneBackupOnboardingState,
+  strings: OnboardingStrings,
+  copiedLanAddress: Boolean,
+  onBrowseFolder: () -> Unit,
+  onSaveFolder: (String) -> Unit,
+  onCopyLanAddress: (String) -> Unit,
+  onDecidePair: (id: String, allow: Boolean) -> Unit,
+): List<OnboardingStep> =
+  listOf(
+    OnboardingStep.CustomStep(
+      id = STEP_PC_FOLDER,
+      eyebrow = strings.eyebrowStorage,
+      title = strings.pcFolderTitle,
+      subtitle = strings.pcFolderSubtitle,
+    ) {
+      PcFolderStepBody(
+        state = state,
+        answers = answers,
+        onUpdateAnswers = ::updateAnswers,
+        onBrowseFolder = onBrowseFolder,
+        onSaveFolder = onSaveFolder,
+      )
+    },
+    OnboardingStep.CustomStep(
+      id = STEP_PC_CONNECT,
+      eyebrow = strings.eyebrowConnect,
+      title = strings.pcConnectTitle,
+      subtitle = strings.pcConnectSubtitle,
+    ) {
+      PcConnectStepBody(
+        state = state,
+        copiedLanAddress = copiedLanAddress,
+        onCopyLanAddress = onCopyLanAddress,
+        onDecidePair = onDecidePair,
+      )
+    },
+  )
+
+private fun readyStep(state: PhoneBackupOnboardingState, strings: OnboardingStrings): OnboardingStep.ReadyStep {
+  if (state.isDesktop) {
+    val folderDisplay =
+      state.vaultFolderPath?.let { path ->
+        val free = state.vaultFreeSpaceBytes ?: folderFreeSpaceBytes(path)
+        if (free != null) "$path (${formatByteSize(free)} free)" else path
+      } ?: "Default server folder"
+    val lanDisplay = state.localLanAddress ?: "Listening on port ${ServerConfig.DEFAULT_PORT}"
+    val phoneDisplay =
+      state.desktopPairing.lastPairedPhoneName?.let { "Paired with $it" } ?: "Ready to pair from your phone anytime"
+    return OnboardingStep.ReadyStep(
+      id = STEP_READY,
+      eyebrow = strings.eyebrowReady,
+      title = strings.pcReadyTitle,
+      subtitle = strings.pcReadySubtitle,
+      primaryActionLabel = strings.ctaOpen,
+      summaryItems =
+        listOf(
+          OnboardingSummaryHighlight("Photo folder", folderDisplay, OnboardingIcons.Check),
+          OnboardingSummaryHighlight("Wi-Fi address", lanDisplay, OnboardingIcons.Sparkle),
+          OnboardingSummaryHighlight("Phone pairing", phoneDisplay, OnboardingIcons.Shield),
+          OnboardingSummaryHighlight(
+            "Included",
+            "Library viewer, Wi-Fi photo uploads, and USB/ADB folder backups",
+            OnboardingIcons.Sparkle,
+          ),
+        ),
+    )
+  }
+
+  val summary = buildList {
+    add(
+      OnboardingSummaryHighlight(
+        "Paired PC",
+        if (state.isPaired) "${state.pairedServerName} (${state.pairedServerAddress})"
+        else "Not paired yet (pair anytime in Settings)",
+        OnboardingIcons.Shield,
+      )
+    )
+    if (state.isPaired) {
+      val checkText =
+        when {
+          state.liveCheck.isDone -> "Connected and ready"
+          state.liveCheck.isRunning -> "Checking in background"
+          state.liveCheck.hasError -> "Could not reach PC yet"
+          else -> "Not checked yet"
+        }
+      add(OnboardingSummaryHighlight("Connection check", checkText, OnboardingIcons.Check))
+    }
+    if (state.permissions.notificationsNeeded) {
       add(
         OnboardingSummaryHighlight(
-          "PC Vault",
-          state.pairedServerName ?: "Not paired yet (pair anytime in Settings)",
-          OnboardingIcons.Shield,
+          "Notifications",
+          if (state.permissions.notificationsGranted) "Allowed" else "Off (turn on in Settings)",
+          OnboardingIcons.Play,
         )
       )
-      if (!state.isDesktop) {
-        val scopeText = scopes.joinToString(", ") { it.replaceFirstChar(Char::uppercase) }
-        add(
-          OnboardingSummaryHighlight(
-            "Backup scope",
-            "$scopeText · ${if (wifiOnly) "Wi-Fi only" else "Any network"}",
-            OnboardingIcons.Check,
-          )
-        )
-      } else if (!state.vaultFolderPath.isNullOrBlank()) {
-        add(OnboardingSummaryHighlight("Destination folder", state.vaultFolderPath, OnboardingIcons.Check))
-      }
     }
+    if (state.permissions.localNetworkNeeded) {
+      add(
+        OnboardingSummaryHighlight(
+          "Local network",
+          if (state.permissions.localNetworkGranted) "Allowed" else "Off (add PC by address)",
+          OnboardingIcons.Sparkle,
+        )
+      )
+    }
+    add(
+      OnboardingSummaryHighlight(
+        "How to back up",
+        "Share photos from your gallery or tap Pick photos on the Share tab.",
+        OnboardingIcons.Sparkle,
+      )
+    )
+  }
 
   return OnboardingStep.ReadyStep(
     id = STEP_READY,
-    eyebrow = "All set",
-    title =
-      when {
-        state.isPaired -> "Your vault is ready"
-        state.isDesktop -> "Finish setting up this PC"
-        else -> "Pair a PC to finish"
-      },
-    subtitle = "You can re-run this setup guide anytime from Settings.",
-    media = OnboardingMedia.Graphic { SparkFocusGraphic(it) },
+    eyebrow = strings.eyebrowReady,
+    title = if (state.isPaired) strings.phoneReadyPaired else strings.phoneReadyUnpaired,
+    subtitle = strings.readySubtitle,
+    primaryActionLabel = if (state.isPaired) strings.ctaStart else strings.ctaOpen,
     summaryItems = summary,
-    primaryActionLabel = ctaLabel,
   )
 }

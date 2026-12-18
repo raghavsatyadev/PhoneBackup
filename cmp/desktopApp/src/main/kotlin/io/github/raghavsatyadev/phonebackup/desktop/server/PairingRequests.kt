@@ -25,6 +25,9 @@ class PairingRequests(private val scope: CoroutineScope) {
   private val _pending = MutableStateFlow<List<PairRequest>>(emptyList())
   val pending: StateFlow<List<PairRequest>> = _pending
 
+  private val _lastAllowedName = MutableStateFlow<String?>(null)
+  val lastAllowedName: StateFlow<String?> = _lastAllowedName
+
   fun start() {
     scope.launch(Dispatchers.IO) {
       while (isActive) {
@@ -36,6 +39,10 @@ class PairingRequests(private val scope: CoroutineScope) {
 
   /** Answers a request; it leaves the list straight away. */
   fun decide(id: String, allow: Boolean) {
+    val target = _pending.value.firstOrNull { it.id == id }
+    if (allow && target != null) {
+      _lastAllowedName.value = target.name.ifBlank { target.ip }
+    }
     _pending.value = _pending.value.filterNot { it.id == id }
     scope.launch(Dispatchers.IO) { post("/api/pair/decide", """{"id":${Json.encodeToString(id)},"allow":$allow}""") }
   }

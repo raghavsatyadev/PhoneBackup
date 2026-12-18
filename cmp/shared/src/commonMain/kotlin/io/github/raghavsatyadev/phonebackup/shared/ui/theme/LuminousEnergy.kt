@@ -39,7 +39,7 @@ import io.github.raghavsatyadev.phonebackup.shared.ui.PreviewTheme
 
 /**
  * Calm hue-shifted luminous pulse line anchored to an active sync or face-indexing surface.
- * Derived from PhoneBackup's cobalt primary and warm amber tertiary seeds (±15° hue-shifted
+ * Derived from PhoneBackup's teal primary and warm amber tertiary seeds (±15° hue-shifted
  * luminance); falls back to a static gradient bar when animations are off.
  */
 @Composable
@@ -125,7 +125,7 @@ fun Modifier.luminousEnergyBorder(active: Boolean, shape: Shape, strokeWidth: Dp
 
 /**
  * Translucent "1 + 1 = 3" hue-shifted surface backdrop for editorial contact-sheet heroes:
- * two overlapping low-alpha domain washes (cobalt primary + warm amber tertiary) ignite a third
+ * two overlapping low-alpha domain washes (teal primary + warm amber tertiary) ignite a third
  * intermediate tone without losing text contrast.
  */
 @Composable
