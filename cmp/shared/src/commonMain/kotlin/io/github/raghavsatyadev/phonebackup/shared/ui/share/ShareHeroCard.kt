@@ -137,18 +137,42 @@ fun ShareHeroCard(
           waitingCount > 0 -> "Destination: $activePcLabel · Local Wi-Fi transfer."
           else -> "Pick photos or share from your gallery to send straight to $activePcLabel."
         }
-      Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(
-          text = headline,
-          style = MaterialTheme.typography.headlineSmall,
-          fontWeight = FontWeight.SemiBold,
-          color = colors.onSurface,
+      // Orbital sync transfer ring + hero headline
+      val transferActive = state.copying != null || state.isUploading
+      val transferFraction =
+        when {
+          state.copying != null -> state.copying.fraction
+          state.isUploading -> {
+            val done = state.photos.count { it.isFinished || it.status == UploadStatus.Failed }
+            (done + state.currentProgress) / state.photos.size.coerceAtLeast(1)
+          }
+          allDone -> 1f
+          else -> 0f
+        }
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+      ) {
+        OrbitalSyncRing(
+          active = transferActive,
+          allDone = allDone,
+          connected = state.serverConfigured,
+          progress = transferFraction,
         )
-        Text(
-          text = supporting,
-          style = MaterialTheme.typography.bodyMedium,
-          color = colors.onSurfaceVariant,
-        )
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+          Text(
+            text = headline,
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.SemiBold,
+            color = colors.onSurface,
+          )
+          Text(
+            text = supporting,
+            style = MaterialTheme.typography.bodyMedium,
+            color = colors.onSurfaceVariant,
+          )
+        }
       }
 
       // Live progress bar while copying or uploading
