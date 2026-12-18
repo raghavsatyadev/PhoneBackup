@@ -63,11 +63,6 @@ class SettingsStore(private val kv: KeyValueStore) {
   /** True once the user finished or skipped the adaptive setup guide. */
   val onboardingCompleted: StateFlow<Boolean> = onboardingDone.asStateFlow()
 
-  private val onboardingRoleState = MutableStateFlow(kv.get(KEY_ONBOARDING_ROLE)?.takeIf { it.isNotBlank() })
-
-  /** Primary role chosen in onboarding ("phone_backup", "pc_server", or "restore"). */
-  val onboardingRole: StateFlow<String?> = onboardingRoleState.asStateFlow()
-
   private val wifiOnlyState = MutableStateFlow(kv.get(KEY_WIFI_ONLY)?.let { it == "true" } ?: true)
 
   /** Whether automatic backups should prefer Wi-Fi only. */
@@ -87,15 +82,13 @@ class SettingsStore(private val kv: KeyValueStore) {
     kv.put(mapOf(KEY_THEME to mode.toStorage()))
   }
 
-  fun completeOnboarding(role: String?, categories: Set<String> = backupCategoriesState.value, wifiOnly: Boolean = wifiOnlyState.value) {
+  fun completeOnboarding(categories: Set<String> = backupCategoriesState.value, wifiOnly: Boolean = wifiOnlyState.value) {
     onboardingDone.value = true
-    onboardingRoleState.value = role?.takeIf { it.isNotBlank() }
     backupCategoriesState.value = categories
     wifiOnlyState.value = wifiOnly
     kv.put(
       mapOf(
         KEY_ONBOARDING_DONE to "true",
-        KEY_ONBOARDING_ROLE to role.orEmpty(),
         KEY_BACKUP_CATEGORIES to categories.joinToString(","),
         KEY_WIFI_ONLY to wifiOnly.toString(),
       )
@@ -146,7 +139,6 @@ class SettingsStore(private val kv: KeyValueStore) {
     const val KEY_TAGS = "draft_tags"
     const val KEY_THEME = "theme_mode"
     const val KEY_ONBOARDING_DONE = "onboarding_done"
-    const val KEY_ONBOARDING_ROLE = "onboarding_role"
     const val KEY_WIFI_ONLY = "onboarding_wifi_only"
     const val KEY_BACKUP_CATEGORIES = "onboarding_backup_categories"
   }

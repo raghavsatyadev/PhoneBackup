@@ -22,7 +22,6 @@ import io.github.raghavsatyadev.phonebackup.shared.nav.personContainerKey
 import io.github.raghavsatyadev.phonebackup.shared.nav.selectTab
 import io.github.raghavsatyadev.phonebackup.shared.nav.sharedContainer
 import io.github.raghavsatyadev.phonebackup.shared.ui.onboarding.OnboardingPermissions
-import io.github.raghavsatyadev.phonebackup.shared.ui.onboarding.OnboardingRole
 import io.github.raghavsatyadev.phonebackup.shared.ui.onboarding.PhoneBackupOnboardingRoute
 import io.github.raghavsatyadev.phonebackup.shared.ui.library.LibraryRoute
 import io.github.raghavsatyadev.phonebackup.shared.ui.library.LibraryViewModel
@@ -80,14 +79,9 @@ val navigationModule = module {
       onOpenServers = { nav.backStack.open(ServersKey) },
       onPairDiscovered = { address, name -> nav.backStack.open(PairKey(address, name)) },
       onEditActiveServer = { localId -> nav.backStack.open(ServerEditKey(localId)) },
-      onFinished = { role ->
-        if (nav.isDesktop) {
-          val target = if (role == OnboardingRole.RESTORE) LibraryKey else BackupKey
-          nav.backStack.selectTab(target, home = BackupKey)
-        } else {
-          val target = if (role == OnboardingRole.RESTORE) LibraryKey else ShareKey
-          nav.backStack.selectTab(target, home = ShareKey)
-        }
+      onFinished = {
+        val home = if (nav.isDesktop) BackupKey else ShareKey
+        nav.backStack.selectTab(home, home = home)
       },
     )
   }

@@ -80,8 +80,8 @@ Help me install and set up PhoneBackup: https://github.com/raghavsatyadev/PhoneB
       Connect a local Ollama vision model on your PC to caption photos, collapse near-duplicate burst shots, and group trips or family events without sending images off your machine.
     </td>
     <td>
-      <strong>Adaptive Onboarding &amp; Local-Only Storage</strong><br>
-      First-launch onboarding adapts to your PC backup or phone photo-sharing setup (with sample mode on Android). No accounts, analytics, or external servers — everything stays on your own network.
+      <strong>Setup Guide &amp; Local-Only Storage</strong><br>
+      The first-launch guide shows everything the app does and sets up this device, phone or PC (with sample mode on Android). No accounts, analytics, or external servers — everything stays on your own network.
     </td>
   </tr>
 </table>

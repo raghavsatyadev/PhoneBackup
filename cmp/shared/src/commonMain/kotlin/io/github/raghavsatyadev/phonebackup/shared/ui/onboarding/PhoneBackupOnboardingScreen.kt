@@ -37,13 +37,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.koin.compose.koinInject
 
-object OnboardingRole {
-  const val PHONE_BACKUP = "phone_backup"
-  const val PC_SERVER = "pc_server"
-  const val RESTORE = "restore"
-}
-
-/** Outcome of the restore branch's token check against the paired PC. */
+/** Outcome of the library access check against the paired PC. */
 enum class VaultCheck {
   Idle,
   Checking,
@@ -65,7 +59,6 @@ data class OnboardingPermissions(
 @Immutable
 data class PhoneBackupOnboardingState(
   val isDesktop: Boolean = false,
-  val defaultRole: String = if (isDesktop) OnboardingRole.PC_SERVER else OnboardingRole.PHONE_BACKUP,
   val initialCategories: Set<String> = setOf("photos"),
   val wifiOnlyBackup: Boolean = true,
   val pairedServerName: String? = null,
@@ -89,7 +82,7 @@ fun PhoneBackupOnboardingRoute(
   onOpenServers: () -> Unit,
   onPairDiscovered: (address: String, name: String) -> Unit,
   onEditActiveServer: (localId: String?) -> Unit,
-  onFinished: (role: String) -> Unit,
+  onFinished: () -> Unit,
 ) {
   val settings = koinInject<SettingsStore>()
   val network = koinInject<NetworkServers>()
@@ -97,7 +90,6 @@ fun PhoneBackupOnboardingRoute(
   val uploads = koinInject<UploadClient>()
   val servers by settings.servers.collectAsStateWithLifecycle()
   val found by network.found.collectAsStateWithLifecycle()
-  val savedRole by settings.onboardingRole.collectAsStateWithLifecycle()
   val savedCategories by settings.backupCategories.collectAsStateWithLifecycle()
   val savedWifiOnly by settings.wifiOnlyBackup.collectAsStateWithLifecycle()
 
@@ -131,7 +123,6 @@ fun PhoneBackupOnboardingRoute(
   val uiState =
     PhoneBackupOnboardingState(
       isDesktop = isDesktop,
-      defaultRole = savedRole ?: if (isDesktop) OnboardingRole.PC_SERVER else OnboardingRole.PHONE_BACKUP,
       initialCategories = savedCategories.ifEmpty { setOf("photos") },
       wifiOnlyBackup = savedWifiOnly,
       pairedServerName = active?.takeIf { it.config.isComplete }?.label,
@@ -197,25 +188,24 @@ fun PhoneBackupOnboardingRoute(
         }
       }
     },
-    onComplete = { role, categories, wifiOnly ->
-      settings.completeOnboarding(role = role, categories = categories, wifiOnly = wifiOnly)
-      onFinished(role)
+    onComplete = { categories, wifiOnly ->
+      settings.completeOnboarding(categories = categories, wifiOnly = wifiOnly)
+      onFinished()
     },
     onSkip = {
-      val fallbackRole = savedRole ?: uiState.defaultRole
-      settings.completeOnboarding(role = fallbackRole, categories = savedCategories, wifiOnly = savedWifiOnly)
-      onFinished(fallbackRole)
+      settings.completeOnboarding(categories = savedCategories, wifiOnly = savedWifiOnly)
+      onFinished()
     },
   )
 }
 
-/** Stateless adaptive branching onboarding screen for PhoneBackup (Android & Desktop). */
+/** Stateless onboarding screen for PhoneBackup (Android & Desktop). */
 @Composable
 fun PhoneBackupOnboardingContent(
   state: PhoneBackupOnboardingState,
   onPairOrServers: () -> Unit,
   onConfigureVaultFolder: () -> Unit,
-  onComplete: (role: String, categories: Set<String>, wifiOnly: Boolean) -> Unit,
+  onComplete: (categories: Set<String>, wifiOnly: Boolean) -> Unit,
   onSkip: () -> Unit,
   modifier: Modifier = Modifier,
   onCopyAddress: (String) -> Boolean = { false },
@@ -233,19 +223,16 @@ fun PhoneBackupOnboardingContent(
   }
 
   val initialAnswers =
-    remember(state.defaultRole, state.initialCategories) {
-      OnboardingAnswers()
-        .withOption(STEP_ROLE, state.defaultRole)
-        .withOptions(STEP_SCOPE, state.initialCategories)
+    remember(state.initialCategories) {
+      OnboardingAnswers().withOptions(STEP_SCOPE, state.initialCategories)
     }
 
   val flowState =
     rememberOnboardingFlowState(
       initialAnswers = initialAnswers,
       onComplete = { answers ->
-        val role = answers.selectedOption(STEP_ROLE) ?: state.defaultRole
         val scopes = answers.selectedOptions(STEP_SCOPE).ifEmpty { setOf("photos") }
-        onComplete(role, scopes, wifiOnly)
+        onComplete(scopes, wifiOnly)
       },
     ) { answers ->
       buildPhoneBackupSteps(
@@ -284,7 +271,7 @@ private fun PhoneBackupOnboardingPhoneLightPreview() {
         ),
       onPairOrServers = {},
       onConfigureVaultFolder = {},
-      onComplete = { _, _, _ -> },
+      onComplete = { _, _ -> },
       onSkip = {},
     )
   }
@@ -309,7 +296,7 @@ private fun PhoneBackupOnboardingPhoneDarkPreview() {
         ),
       onPairOrServers = {},
       onConfigureVaultFolder = {},
-      onComplete = { _, _, _ -> },
+      onComplete = { _, _ -> },
       onSkip = {},
     )
   }
@@ -336,7 +323,7 @@ private fun PhoneBackupOnboardingDesktopDarkPreview() {
         ),
       onPairOrServers = {},
       onConfigureVaultFolder = {},
-      onComplete = { _, _, _ -> },
+      onComplete = { _, _ -> },
       onSkip = {},
     )
   }

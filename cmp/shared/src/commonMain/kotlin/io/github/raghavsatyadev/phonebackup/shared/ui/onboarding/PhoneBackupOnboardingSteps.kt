@@ -21,20 +21,18 @@ import io.github.raghavsatyadev.appkit.onboarding.OnboardingSetupItem
 import io.github.raghavsatyadev.appkit.onboarding.OnboardingSetupStatus
 import io.github.raghavsatyadev.appkit.onboarding.OnboardingStep
 import io.github.raghavsatyadev.appkit.onboarding.OnboardingSummaryHighlight
-import io.github.raghavsatyadev.appkit.onboarding.PulsingRadarGraphic
 import io.github.raghavsatyadev.appkit.onboarding.ShieldPulseGraphic
 import io.github.raghavsatyadev.appkit.onboarding.SparkFocusGraphic
 
-internal const val STEP_ROLE = "role"
+private const val STEP_FEATURES = "features"
 internal const val STEP_SCOPE = "backup_scope"
 private const val STEP_PHONE_SETUP = "phone_setup"
 private const val STEP_WIFI_POLICY = "wifi_policy"
 private const val STEP_PC_SETUP = "pc_setup"
 private const val STEP_PC_PAIRING = "pc_pairing"
-private const val STEP_RESTORE_SETUP = "restore_setup"
 private const val STEP_READY = "ready"
 
-/** Resolves the adaptive PhoneBackup onboarding steps based on the user's selected role. */
+/** Setup steps for this device. Every feature is available to everyone; the first step only explains them. */
 internal fun buildPhoneBackupSteps(
   answers: OnboardingAnswers,
   state: PhoneBackupOnboardingState,
@@ -45,58 +43,44 @@ internal fun buildPhoneBackupSteps(
   onCopyLanAddress: (String) -> Unit,
   onPairOrServers: () -> Unit,
   onConfigureVaultFolder: () -> Unit,
-): List<OnboardingStep> {
-  val role = answers.selectedOption(STEP_ROLE) ?: state.defaultRole
-  return buildList {
-    add(roleChoiceStep(state))
-    when (role) {
-      OnboardingRole.PHONE_BACKUP ->
-        addAll(phoneBackupBranch(state, wifiOnly, onToggleWifiOnly, onPairOrServers))
-      OnboardingRole.PC_SERVER ->
-        addAll(pcServerBranch(state, copiedLanAddress, onCopyLanAddress, onPairOrServers, onConfigureVaultFolder))
-      else ->
-        add(restoreBranchStep(state, onVerifyVault, onPairOrServers))
-    }
-    add(readyStep(role, answers, state, wifiOnly))
+): List<OnboardingStep> = buildList {
+  add(featuresStep(state.isDesktop))
+  if (state.isDesktop) {
+    addAll(pcServerSteps(state, copiedLanAddress, onCopyLanAddress, onPairOrServers, onConfigureVaultFolder))
+  } else {
+    addAll(phoneSteps(state, wifiOnly, onToggleWifiOnly, onVerifyVault, onPairOrServers))
   }
+  add(readyStep(answers, state, wifiOnly))
 }
 
-private fun roleChoiceStep(state: PhoneBackupOnboardingState): OnboardingStep.ChoiceStep =
-  OnboardingStep.ChoiceStep(
-    id = STEP_ROLE,
+private fun featuresStep(isDesktop: Boolean): OnboardingStep.WalkthroughStep =
+  OnboardingStep.WalkthroughStep(
+    id = STEP_FEATURES,
     eyebrow = "PhoneBackup Setup",
-    title = "What are you setting up right now?",
-    subtitle = "We'll tailor your setup checklist and home screen to this device.",
+    title = if (isDesktop) "Your phone's photos, safe on this PC" else "Your photos, safe on your PC",
+    subtitle = "Everything below is included. Nothing leaves your home network.",
     media = OnboardingMedia.Graphic { EncryptedTunnelGraphic(it) },
-    options =
-      listOf(
-        OnboardingOption(
-          id = OnboardingRole.PHONE_BACKUP,
-          title = "Back up this Phone to my PC",
-          subtitle = "Send photos & folders over Wi-Fi straight to your PC vault",
-          icon = OnboardingIcons.Sparkle,
-          badge = if (!state.isDesktop) "Recommended" else null,
-        ),
-        OnboardingOption(
-          id = OnboardingRole.PC_SERVER,
-          title = "Set up this PC as my Backup Server",
-          subtitle = "Receive phone photos on LAN and run USB or Wi-Fi backups",
-          icon = OnboardingIcons.Shield,
-          badge = if (state.isDesktop) "Recommended" else null,
-        ),
-        OnboardingOption(
-          id = OnboardingRole.RESTORE,
-          title = "Browse or Restore an Existing Backup",
-          subtitle = "Connect to your PC library or resume an earlier transfer",
-          icon = OnboardingIcons.Check,
-        ),
-      ),
+    highlights =
+      if (isDesktop) {
+        listOf(
+          "Receive: phones on your Wi-Fi send photos and folders to this PC.",
+          "Back up: copy whole phone folders over USB or Wi-Fi from the Backup tab.",
+          "Library: browse, search and restore everything you saved.",
+        )
+      } else {
+        listOf(
+          "Back up: send photos and folders to your PC over Wi-Fi.",
+          "Library: browse albums, people and tags stored on your PC.",
+          "Restore: bring saved photos back to this phone at any time.",
+        )
+      },
   )
 
-private fun phoneBackupBranch(
+private fun phoneSteps(
   state: PhoneBackupOnboardingState,
   wifiOnly: Boolean,
   onToggleWifiOnly: (Boolean) -> Unit,
+  onVerifyVault: () -> Unit,
   onPairOrServers: () -> Unit,
 ): List<OnboardingStep> {
   val permsReady = state.permissions.localNetworkGranted && state.permissions.notificationsGranted
@@ -112,7 +96,7 @@ private fun phoneBackupBranch(
       id = STEP_PHONE_SETUP,
       eyebrow = "In-flow setup",
       title = "Connect your phone to your PC",
-      subtitle = "Grant access and pair right here so one-tap backup works immediately.",
+      subtitle = "Grant access and pair once. Backup and your photo library both use this PC.",
       media = OnboardingMedia.Graphic { DeviceLinkGraphic(it) },
       items =
         listOf(
@@ -145,6 +129,7 @@ private fun phoneBackupBranch(
             icon = OnboardingIcons.Sparkle,
             onAction = onPairOrServers,
           ),
+          verifyVaultItem(state, onVerifyVault, onPairOrServers),
         ),
     ),
     OnboardingStep.ChoiceStep(
@@ -211,7 +196,7 @@ private fun phoneBackupBranch(
   )
 }
 
-private fun pcServerBranch(
+private fun pcServerSteps(
   state: PhoneBackupOnboardingState,
   copiedLanAddress: Boolean,
   onCopyLanAddress: (String) -> Unit,
@@ -283,84 +268,57 @@ private fun pcServerBranch(
   )
 }
 
-private fun restoreBranchStep(
+private fun verifyVaultItem(
   state: PhoneBackupOnboardingState,
   onVerifyVault: () -> Unit,
   onPairOrServers: () -> Unit,
-): OnboardingStep.SetupStep {
+): OnboardingSetupItem {
   // Nothing can be verified before a PC is paired.
   val check = if (state.isPaired) state.vaultCheck else VaultCheck.Idle
-  return OnboardingStep.SetupStep(
-    id = STEP_RESTORE_SETUP,
-    eyebrow = "Vault connection",
-    title = "Connect to your backup vault",
-    subtitle = "Link your PC server so you can browse albums, people, or resume saved transfers.",
-    media = OnboardingMedia.Graphic { PulsingRadarGraphic(it, centerIcon = OnboardingIcons.Shield) },
-    items =
-      listOf(
-        OnboardingSetupItem(
-          id = "restore_pair",
-          title = "Select your PC vault",
-          subtitle =
-            if (state.isPaired) "Connected to ${state.pairedServerName} (${state.pairedServerAddress})"
-            else "Pair with the PC holding your backed-up library.",
-          actionLabel = if (state.isPaired) "Change PC" else "Connect PC",
-          status = if (state.isPaired) OnboardingSetupStatus.Completed else OnboardingSetupStatus.Pending,
-          icon = OnboardingIcons.Shield,
-          onAction = onPairOrServers,
-        ),
-        OnboardingSetupItem(
-          id = "restore_verify",
-          title = "Verify vault access",
-          subtitle =
-            when {
-              !state.isPaired -> "Pair with a PC first, then check that it accepts this device."
-              check == VaultCheck.Checking -> "Checking with ${state.pairedServerName}…"
-              check == VaultCheck.Verified -> "Token verified — library and transfer history are ready."
-              check == VaultCheck.Rejected -> "The PC refused this device's token. Pair with it again."
-              check == VaultCheck.Unreachable -> "Couldn't reach the PC. Check it is on and on the same Wi-Fi."
-              else -> "Check that the PC still accepts this device's pairing token."
-            },
-          actionLabel =
-            when {
-              !state.isPaired -> "Pair first"
-              check == VaultCheck.Checking -> "Checking…"
-              check == VaultCheck.Verified -> "Verified"
-              check == VaultCheck.Rejected || check == VaultCheck.Unreachable -> "Retry"
-              else -> "Verify"
-            },
-          status =
-            if (check == VaultCheck.Verified) OnboardingSetupStatus.Completed else OnboardingSetupStatus.Pending,
-          icon = OnboardingIcons.Check,
-          onAction = if (state.isPaired) onVerifyVault else onPairOrServers,
-        ),
-      ),
+  return OnboardingSetupItem(
+    id = "verify_vault",
+    title = "Check library access",
+    subtitle =
+      when {
+        !state.isPaired -> "Pair with a PC first, then check that it accepts this device."
+        check == VaultCheck.Checking -> "Checking with ${state.pairedServerName}…"
+        check == VaultCheck.Verified -> "Library and transfer history are ready."
+        check == VaultCheck.Rejected -> "The PC refused this device's token. Pair with it again."
+        check == VaultCheck.Unreachable -> "Couldn't reach the PC. Check it is on and on the same Wi-Fi."
+        else -> "Check that you can browse and restore photos saved on the PC."
+      },
+    actionLabel =
+      when {
+        !state.isPaired -> "Pair first"
+        check == VaultCheck.Checking -> "Checking…"
+        check == VaultCheck.Verified -> "Verified"
+        check == VaultCheck.Rejected || check == VaultCheck.Unreachable -> "Retry"
+        else -> "Verify"
+      },
+    status =
+      if (check == VaultCheck.Verified) OnboardingSetupStatus.Completed else OnboardingSetupStatus.Pending,
+    icon = OnboardingIcons.Check,
+    onAction = if (state.isPaired) onVerifyVault else onPairOrServers,
   )
 }
 
 private fun readyStep(
-  role: String,
   answers: OnboardingAnswers,
   state: PhoneBackupOnboardingState,
   wifiOnly: Boolean,
 ): OnboardingStep.ReadyStep {
-  val roleLabel =
-    when (role) {
-      OnboardingRole.PC_SERVER -> "PC Backup Server"
-      OnboardingRole.RESTORE -> "Browse & Restore Vault"
-      else -> "Phone to PC Backup"
-    }
   val ctaLabel =
     when {
-      role == OnboardingRole.PC_SERVER -> "Open Backup Console"
+      state.isDesktop -> "Open PhoneBackup"
       !state.isPaired -> "Finish setup"
-      role == OnboardingRole.RESTORE -> "Open Vault"
-      else -> "Back Up Now"
+      else -> "Start using PhoneBackup"
     }
   val scopes = answers.selectedOptions(STEP_SCOPE).ifEmpty { setOf("photos") }
   val summary =
     buildList {
-      add(OnboardingSummaryHighlight("Setup path", roleLabel, OnboardingIcons.Sparkle))
+      add(
+        OnboardingSummaryHighlight("Included", "Backup, photo library and restore", OnboardingIcons.Sparkle)
+      )
       add(
         OnboardingSummaryHighlight(
           "PC Vault",
@@ -368,7 +326,7 @@ private fun readyStep(
           OnboardingIcons.Shield,
         )
       )
-      if (role == OnboardingRole.PHONE_BACKUP) {
+      if (!state.isDesktop) {
         val scopeText = scopes.joinToString(", ") { it.replaceFirstChar(Char::uppercase) }
         add(
           OnboardingSummaryHighlight(
@@ -377,7 +335,7 @@ private fun readyStep(
             OnboardingIcons.Check,
           )
         )
-      } else if (role == OnboardingRole.PC_SERVER && !state.vaultFolderPath.isNullOrBlank()) {
+      } else if (!state.vaultFolderPath.isNullOrBlank()) {
         add(OnboardingSummaryHighlight("Destination folder", state.vaultFolderPath, OnboardingIcons.Check))
       }
     }
@@ -388,7 +346,7 @@ private fun readyStep(
     title =
       when {
         state.isPaired -> "Your vault is ready"
-        role == OnboardingRole.PC_SERVER -> "Finish setting up this PC"
+        state.isDesktop -> "Finish setting up this PC"
         else -> "Pair a PC to finish"
       },
     subtitle = "You can re-run this setup guide anytime from Settings.",
