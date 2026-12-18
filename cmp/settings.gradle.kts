@@ -20,7 +20,7 @@ dependencyResolutionManagement {
     mavenLocal { content { includeGroup("com.github.raghavsatyadev.AppKit") } }
     maven("https://jitpack.io")
   }
-  versionCatalogs { create("appkit") { from("com.github.raghavsatyadev.AppKit:catalog:0.2.10") } }
+  versionCatalogs { create("appkit") { from("com.github.raghavsatyadev.AppKit:catalog:0.2.11") } }
 }
 
 rootProject.name = "PhoneBackupShare"
