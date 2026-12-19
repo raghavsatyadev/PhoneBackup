@@ -82,7 +82,7 @@ compose.desktop {
     nativeDistributions {
       targetFormats(TargetFormat.Msi, TargetFormat.Exe, TargetFormat.Dmg, TargetFormat.Deb)
       packageName = if (isDevVariant) "PhoneBackup [D]" else "PhoneBackup"
-      packageVersion = "1.1.4"
+      packageVersion = "1.1.5"
       // java.management: the startup-time log (AppKit StartupLog).
       modules("java.management")
       appResourcesRootDir.set(serverResources)
