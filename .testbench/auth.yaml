@@ -16,6 +16,7 @@
     - {action: wait_for_ui_text, value: "Connected"}
     - {action: wait, value: "1.5"}
     - {action: relaunch}
+    - {action: tap_text_optional, target: "Not now"}
     - {action: wait_for_ui_text, value: "Connected"}
     - {action: tap_text, target: "Settings"}
     - {action: wait_for_ui_text, value: "Photos go here"}

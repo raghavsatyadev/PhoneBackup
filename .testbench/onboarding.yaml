@@ -116,6 +116,7 @@
     - {action: tap_text, target: "Skip for now"}
     - {action: wait_for_ui_text, value: "Connect your PC vault"}
     - {action: relaunch}
+    - {action: tap_text_optional, target: "Not now"}
     - {action: wait_for_ui_text, value: "Connect your PC vault"}
     - {action: assert_ui_not_text, value: "Your photos, safe on your PC"}
     - {action: tap_text, target: "Settings"}

@@ -25,6 +25,7 @@
     - {action: wait, value: "1.5"}
     - {action: wait_for_ui_text, value: "Switch to dark theme"}
     - {action: relaunch}
+    - {action: tap_text_optional, target: "Not now"}
     - {action: wait_for_ui_text, value: "Switch to dark theme"}
     - {action: wait, value: "1.5"}
     - {action: tap_text, target: "Settings"}
