@@ -27,7 +27,12 @@ import io.github.raghavsatyadev.phonebackup.shared.data.PairClient
 import io.github.raghavsatyadev.phonebackup.shared.data.ServerConfig
 import io.github.raghavsatyadev.phonebackup.shared.data.SettingsStore
 import io.github.raghavsatyadev.phonebackup.shared.data.UploadClient
+import io.github.raghavsatyadev.phonebackup.shared.data.UploadException
 import io.github.raghavsatyadev.phonebackup.shared.resources.Res
+import io.github.raghavsatyadev.phonebackup.shared.resources.onb_check_library_failed
+import io.github.raghavsatyadev.phonebackup.shared.resources.onb_check_ping_failed
+import io.github.raghavsatyadev.phonebackup.shared.resources.onb_check_refused
+import io.github.raghavsatyadev.phonebackup.shared.resources.onb_pc_folder_failed
 import io.github.raghavsatyadev.phonebackup.shared.resources.onb_skip
 import io.github.raghavsatyadev.phonebackup.shared.ui.PreviewTheme
 import io.github.raghavsatyadev.phonebackup.shared.ui.folderFreeSpaceBytes
@@ -44,6 +49,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 
@@ -108,7 +115,7 @@ fun PhoneBackupOnboardingRoute(
           } catch (e: CancellationException) {
             throw e
           } catch (e: Exception) {
-            pairSession = PhonePairSession.Failed(displayName, cleanAddress, e.message ?: e.toString())
+            pairSession = PhonePairSession.Failed(displayName, cleanAddress, refused = e is UploadException)
             return@launch
           }
         pairSession = PhonePairSession.Waiting(displayName, cleanAddress, ticket.code)
@@ -123,7 +130,7 @@ fun PhoneBackupOnboardingRoute(
               throw e
             } catch (e: Exception) {
               if (++failures >= 5) {
-                pairSession = PhonePairSession.Failed(displayName, cleanAddress, e.message ?: e.toString())
+                pairSession = PhonePairSession.Failed(displayName, cleanAddress, refused = e is UploadException)
                 return@launch
               }
               continue
@@ -175,7 +182,7 @@ fun PhoneBackupOnboardingRoute(
         } catch (e: Exception) {
           liveCheck =
             liveCheck.copy(
-              pingStatus = OnboardingSetupStatus.NeedsAttention(e.message ?: "Could not reach PC"),
+              pingStatus = OnboardingSetupStatus.NeedsAttention(checkFailure(e, Res.string.onb_check_ping_failed)),
               libraryStatus = OnboardingSetupStatus.Pending,
             )
           return@launch
@@ -194,7 +201,7 @@ fun PhoneBackupOnboardingRoute(
         } catch (e: Exception) {
           liveCheck =
             liveCheck.copy(
-              libraryStatus = OnboardingSetupStatus.NeedsAttention(e.message ?: "Could not read library"),
+              libraryStatus = OnboardingSetupStatus.NeedsAttention(checkFailure(e, Res.string.onb_check_library_failed)),
             )
         }
       }
@@ -214,7 +221,7 @@ fun PhoneBackupOnboardingRoute(
       } catch (e: CancellationException) {
         throw e
       } catch (e: Exception) {
-        folderStatus = FolderEditStatus.Failed(e.message ?: e.toString())
+        folderStatus = FolderEditStatus.Failed(getString(Res.string.onb_pc_folder_failed))
       }
     }
   }
@@ -441,3 +448,7 @@ private fun PhoneBackupOnboardingDesktopDarkPreview() {
     )
   }
 }
+
+/** A 401 means the PC dropped this pairing; anything else gets the plain [fallback] text. */
+private suspend fun checkFailure(e: Exception, fallback: StringResource): String =
+  getString(if (e is UploadException && "401" in e.message.orEmpty()) Res.string.onb_check_refused else fallback)

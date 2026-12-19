@@ -64,9 +64,28 @@ import io.github.raghavsatyadev.phonebackup.shared.resources.onb_phone_features_
 import io.github.raghavsatyadev.phonebackup.shared.resources.onb_phone_features_title
 import io.github.raghavsatyadev.phonebackup.shared.resources.onb_phone_pair_subtitle
 import io.github.raghavsatyadev.phonebackup.shared.resources.onb_phone_pair_title
+import io.github.raghavsatyadev.phonebackup.shared.resources.onb_phone_ready_subtitle_unpaired
 import io.github.raghavsatyadev.phonebackup.shared.resources.onb_phone_ready_title_paired
 import io.github.raghavsatyadev.phonebackup.shared.resources.onb_phone_ready_title_unpaired
 import io.github.raghavsatyadev.phonebackup.shared.resources.onb_ready_subtitle
+import io.github.raghavsatyadev.phonebackup.shared.resources.onb_summary_address
+import io.github.raghavsatyadev.phonebackup.shared.resources.onb_summary_address_none
+import io.github.raghavsatyadev.phonebackup.shared.resources.onb_summary_check
+import io.github.raghavsatyadev.phonebackup.shared.resources.onb_summary_check_failed
+import io.github.raghavsatyadev.phonebackup.shared.resources.onb_summary_check_none
+import io.github.raghavsatyadev.phonebackup.shared.resources.onb_summary_check_ok
+import io.github.raghavsatyadev.phonebackup.shared.resources.onb_summary_check_running
+import io.github.raghavsatyadev.phonebackup.shared.resources.onb_summary_folder
+import io.github.raghavsatyadev.phonebackup.shared.resources.onb_summary_folder_free
+import io.github.raghavsatyadev.phonebackup.shared.resources.onb_summary_folder_none
+import io.github.raghavsatyadev.phonebackup.shared.resources.onb_summary_how
+import io.github.raghavsatyadev.phonebackup.shared.resources.onb_summary_how_value
+import io.github.raghavsatyadev.phonebackup.shared.resources.onb_summary_lan
+import io.github.raghavsatyadev.phonebackup.shared.resources.onb_summary_not_paired
+import io.github.raghavsatyadev.phonebackup.shared.resources.onb_summary_notifications
+import io.github.raghavsatyadev.phonebackup.shared.resources.onb_summary_off
+import io.github.raghavsatyadev.phonebackup.shared.resources.onb_summary_pc
+import io.github.raghavsatyadev.phonebackup.shared.resources.onb_summary_phone
 import org.jetbrains.compose.resources.stringResource
 
 @Immutable
@@ -135,11 +154,31 @@ internal data class OnboardingStrings(
   val pcReadySubtitle: String,
   val ctaStart: String,
   val ctaOpen: String,
+  val phoneReadyUnpairedSubtitle: String,
+  val sumPc: String,
+  val sumNotPaired: String,
+  val sumCheck: String,
+  val sumCheckOk: String,
+  val sumCheckRunning: String,
+  val sumCheckFailed: String,
+  val sumCheckNone: String,
+  val sumNotif: String,
+  val sumLan: String,
+  val sumOff: String,
+  val sumHow: String,
+  val sumHowValue: String,
+  val sumFolder: String,
+  val sumFolderNone: String,
+  val sumFolderFree: (String, String) -> String,
+  val sumAddress: String,
+  val sumAddressNone: String,
+  val sumPhone: String,
 )
 
 @Composable
-internal fun rememberOnboardingStrings(pcLabel: String, photoCount: Int?, pcAddress: String): OnboardingStrings =
-  OnboardingStrings(
+internal fun rememberOnboardingStrings(pcLabel: String, photoCount: Int?, pcAddress: String): OnboardingStrings {
+  val freeTemplate = stringResource(Res.string.onb_summary_folder_free, "__PATH__", "__FREE__")
+  return OnboardingStrings(
     eyebrowSetup = stringResource(Res.string.onb_eyebrow_setup),
     eyebrowConnect = stringResource(Res.string.onb_eyebrow_connect),
     eyebrowPermissions = stringResource(Res.string.onb_eyebrow_permissions),
@@ -204,4 +243,24 @@ internal fun rememberOnboardingStrings(pcLabel: String, photoCount: Int?, pcAddr
     pcReadySubtitle = stringResource(Res.string.onb_pc_ready_subtitle),
     ctaStart = stringResource(Res.string.onb_cta_start),
     ctaOpen = stringResource(Res.string.onb_cta_open),
+    phoneReadyUnpairedSubtitle = stringResource(Res.string.onb_phone_ready_subtitle_unpaired),
+    sumPc = stringResource(Res.string.onb_summary_pc),
+    sumNotPaired = stringResource(Res.string.onb_summary_not_paired),
+    sumCheck = stringResource(Res.string.onb_summary_check),
+    sumCheckOk = stringResource(Res.string.onb_summary_check_ok),
+    sumCheckRunning = stringResource(Res.string.onb_summary_check_running),
+    sumCheckFailed = stringResource(Res.string.onb_summary_check_failed),
+    sumCheckNone = stringResource(Res.string.onb_summary_check_none),
+    sumNotif = stringResource(Res.string.onb_summary_notifications),
+    sumLan = stringResource(Res.string.onb_summary_lan),
+    sumOff = stringResource(Res.string.onb_summary_off),
+    sumHow = stringResource(Res.string.onb_summary_how),
+    sumHowValue = stringResource(Res.string.onb_summary_how_value),
+    sumFolder = stringResource(Res.string.onb_summary_folder),
+    sumFolderNone = stringResource(Res.string.onb_summary_folder_none),
+    sumFolderFree = { path, free -> freeTemplate.replace("__PATH__", path).replace("__FREE__", free) },
+    sumAddress = stringResource(Res.string.onb_summary_address),
+    sumAddressNone = stringResource(Res.string.onb_summary_address_none),
+    sumPhone = stringResource(Res.string.onb_summary_phone),
   )
+}

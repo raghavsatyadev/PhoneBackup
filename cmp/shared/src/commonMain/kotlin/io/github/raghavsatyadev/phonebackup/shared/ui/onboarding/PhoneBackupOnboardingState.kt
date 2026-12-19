@@ -49,7 +49,8 @@ sealed interface PhonePairSession {
 
   data class Expired(val name: String, val address: String) : PhonePairSession
 
-  data class Failed(val name: String, val address: String, val reason: String) : PhonePairSession
+  /** [refused] means the PC answered but turned the request down; otherwise it could not be reached. */
+  data class Failed(val name: String, val address: String, val refused: Boolean) : PhonePairSession
 }
 
 /** Live connection and library verification state for the phone TaskStep. */

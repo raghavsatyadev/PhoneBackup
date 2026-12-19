@@ -62,6 +62,7 @@ import io.github.raghavsatyadev.phonebackup.shared.resources.onb_phone_pair_foun
 import io.github.raghavsatyadev.phonebackup.shared.resources.onb_phone_pair_manual_hide
 import io.github.raghavsatyadev.phonebackup.shared.resources.onb_phone_pair_manual_toggle
 import io.github.raghavsatyadev.phonebackup.shared.resources.onb_phone_pair_paired
+import io.github.raghavsatyadev.phonebackup.shared.resources.onb_phone_pair_refused
 import io.github.raghavsatyadev.phonebackup.shared.resources.onb_phone_pair_searching
 import io.github.raghavsatyadev.phonebackup.shared.resources.servers_paired
 import io.github.raghavsatyadev.phonebackup.shared.ui.PreviewTheme
@@ -217,7 +218,11 @@ internal fun PhonePairStepBody(
         )
       is PhonePairSession.Failed ->
         PairErrorCard(
-          text = stringResource(Res.string.onb_phone_pair_failed, session.name, session.reason),
+          text =
+            stringResource(
+              if (session.refused) Res.string.onb_phone_pair_refused else Res.string.onb_phone_pair_failed,
+              session.name,
+            ),
           onRetry = { onStartPair(session.address, session.name) },
         )
     }

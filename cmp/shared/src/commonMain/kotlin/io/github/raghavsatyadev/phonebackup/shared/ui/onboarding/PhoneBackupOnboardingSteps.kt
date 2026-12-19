@@ -6,7 +6,6 @@ import io.github.raghavsatyadev.appkit.onboarding.OnboardingSetupStatus
 import io.github.raghavsatyadev.appkit.onboarding.OnboardingStep
 import io.github.raghavsatyadev.appkit.onboarding.OnboardingSummaryHighlight
 import io.github.raghavsatyadev.appkit.onboarding.OnboardingTask
-import io.github.raghavsatyadev.phonebackup.shared.data.ServerConfig
 import io.github.raghavsatyadev.phonebackup.shared.ui.folderFreeSpaceBytes
 
 private const val STEP_FEATURES = "features"
@@ -214,87 +213,75 @@ private fun pcSteps(
     },
   )
 
-private fun readyStep(state: PhoneBackupOnboardingState, strings: OnboardingStrings): OnboardingStep.ReadyStep {
-  if (state.isDesktop) {
-    val folderDisplay =
-      state.vaultFolderPath?.let { path ->
-        val free = state.vaultFreeSpaceBytes ?: folderFreeSpaceBytes(path)
-        if (free != null) "$path (${formatByteSize(free)} free)" else path
-      } ?: "Default server folder"
-    val lanDisplay = state.localLanAddress ?: "Listening on port ${ServerConfig.DEFAULT_PORT}"
-    val phoneDisplay =
-      state.desktopPairing.lastPairedPhoneName?.let { "Paired with $it" } ?: "Ready to pair from your phone anytime"
-    return OnboardingStep.ReadyStep(
-      id = STEP_READY,
-      eyebrow = strings.eyebrowReady,
-      title = strings.pcReadyTitle,
-      subtitle = strings.pcReadySubtitle,
-      primaryActionLabel = strings.ctaOpen,
-      summaryItems =
-        listOf(
-          OnboardingSummaryHighlight("Photo folder", folderDisplay, OnboardingIcons.Check),
-          OnboardingSummaryHighlight("Wi-Fi address", lanDisplay, OnboardingIcons.Sparkle),
-          OnboardingSummaryHighlight("Phone pairing", phoneDisplay, OnboardingIcons.Shield),
-          OnboardingSummaryHighlight(
-            "Included",
-            "Library viewer, Wi-Fi photo uploads, and USB/ADB folder backups",
-            OnboardingIcons.Sparkle,
-          ),
-        ),
-    )
-  }
+/** Summary rows get a check mark only when that part is really set up. */
+private fun summaryRow(label: String, value: String, done: Boolean) =
+  OnboardingSummaryHighlight(label, value, OnboardingIcons.Check.takeIf { done })
 
+private fun readyStep(state: PhoneBackupOnboardingState, strings: OnboardingStrings): OnboardingStep.ReadyStep =
+  if (state.isDesktop) pcReadyStep(state, strings) else phoneReadyStep(state, strings)
+
+private fun pcReadyStep(state: PhoneBackupOnboardingState, strings: OnboardingStrings): OnboardingStep.ReadyStep {
+  val folder = state.vaultFolderPath
+  val free = folder?.let { state.vaultFreeSpaceBytes ?: folderFreeSpaceBytes(it) }
+  val folderText =
+    when {
+      folder == null -> strings.sumFolderNone
+      free != null -> strings.sumFolderFree(folder, formatByteSize(free))
+      else -> folder
+    }
+  val phone = state.desktopPairing.lastPairedPhoneName
+  return OnboardingStep.ReadyStep(
+    id = STEP_READY,
+    eyebrow = strings.eyebrowReady,
+    title = strings.pcReadyTitle,
+    subtitle = strings.pcReadySubtitle,
+    primaryActionLabel = strings.ctaOpen,
+    summaryItems =
+      listOf(
+        summaryRow(strings.sumFolder, folderText, done = folder != null),
+        summaryRow(
+          strings.sumAddress,
+          state.localLanAddress ?: strings.sumAddressNone,
+          done = state.localLanAddress != null,
+        ),
+        summaryRow(strings.sumPhone, phone ?: strings.sumNotPaired, done = phone != null),
+      ),
+  )
+}
+
+private fun phoneReadyStep(state: PhoneBackupOnboardingState, strings: OnboardingStrings): OnboardingStep.ReadyStep {
+  val check = state.liveCheck
+  val permissions = state.permissions
   val summary = buildList {
-    add(
-      OnboardingSummaryHighlight(
-        "Paired PC",
-        if (state.isPaired) "${state.pairedServerName} (${state.pairedServerAddress})"
-        else "Not paired yet (pair anytime in Settings)",
-        OnboardingIcons.Shield,
-      )
-    )
+    val pcText =
+      if (state.isPaired) state.pairedServerName ?: state.pairedServerAddress.orEmpty() else strings.sumNotPaired
+    add(summaryRow(strings.sumPc, pcText, done = state.isPaired))
     if (state.isPaired) {
       val checkText =
         when {
-          state.liveCheck.isDone -> "Connected and ready"
-          state.liveCheck.isRunning -> "Checking in background"
-          state.liveCheck.hasError -> "Could not reach PC yet"
-          else -> "Not checked yet"
+          check.isDone -> strings.sumCheckOk
+          check.isRunning -> strings.sumCheckRunning
+          check.hasError -> strings.sumCheckFailed
+          else -> strings.sumCheckNone
         }
-      add(OnboardingSummaryHighlight("Connection check", checkText, OnboardingIcons.Check))
+      add(summaryRow(strings.sumCheck, checkText, done = check.isDone))
     }
-    if (state.permissions.notificationsNeeded) {
-      add(
-        OnboardingSummaryHighlight(
-          "Notifications",
-          if (state.permissions.notificationsGranted) "Allowed" else "Off (turn on in Settings)",
-          OnboardingIcons.Play,
-        )
-      )
+    if (permissions.localNetworkNeeded) {
+      val granted = permissions.localNetworkGranted
+      add(summaryRow(strings.sumLan, if (granted) strings.permAllowed else strings.sumOff, done = granted))
     }
-    if (state.permissions.localNetworkNeeded) {
-      add(
-        OnboardingSummaryHighlight(
-          "Local network",
-          if (state.permissions.localNetworkGranted) "Allowed" else "Off (add PC by address)",
-          OnboardingIcons.Sparkle,
-        )
-      )
+    if (permissions.notificationsNeeded) {
+      val granted = permissions.notificationsGranted
+      add(summaryRow(strings.sumNotif, if (granted) strings.permAllowed else strings.sumOff, done = granted))
     }
-    add(
-      OnboardingSummaryHighlight(
-        "How to back up",
-        "Share photos from your gallery or tap Pick photos on the Share tab.",
-        OnboardingIcons.Sparkle,
-      )
-    )
+    if (state.isPaired) add(summaryRow(strings.sumHow, strings.sumHowValue, done = false))
   }
 
   return OnboardingStep.ReadyStep(
     id = STEP_READY,
     eyebrow = strings.eyebrowReady,
     title = if (state.isPaired) strings.phoneReadyPaired else strings.phoneReadyUnpaired,
-    subtitle = strings.readySubtitle,
+    subtitle = if (state.isPaired) strings.readySubtitle else strings.phoneReadyUnpairedSubtitle,
     primaryActionLabel = if (state.isPaired) strings.ctaStart else strings.ctaOpen,
     summaryItems = summary,
   )

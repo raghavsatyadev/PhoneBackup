@@ -1,6 +1,6 @@
 # Adaptive setup guide (OnboardingKey). All flows clear app data: emulators only.
 # System Back and the in-app "Back" arrow both step back one page (AppKit :onboarding).
-# These run unpaired, so the summary reads "Setup complete" / "Open PhoneBackup".
+# These run unpaired, so the summary reads "Your PC is not paired yet" / "Open PhoneBackup".
 
 - id: phonebackup_onboarding_phone_walk
   project_id: phonebackup
@@ -23,17 +23,17 @@
     - {action: scroll_to_text, target: "Restore anytime"}
     - {action: wait, value: "1.5"}
     - {action: tap_text, target: "Continue"}
-    - {action: wait_for_ui_text, value: "Pair with your PC"}
-    - {action: assert_ui_text, value: "Enter PC address manually"}
+    - {action: wait_for_ui_text, value: "Find your PC on Wi-Fi"}
     - {action: wait, value: "1.5"}
     - {action: tap_text, target: "Continue"}
-    - {action: wait_for_ui_text, value: "Find your PC on Wi-Fi"}
+    - {action: wait_for_ui_text, value: "Pair with your PC"}
+    - {action: assert_ui_text, value: "Type the PC address"}
     - {action: wait, value: "1.5"}
     - {action: tap_text, target: "Continue"}
     - {action: wait_for_ui_text, value: "Show transfer progress"}
     - {action: wait, value: "1.5"}
     - {action: tap_text, target: "Continue"}
-    - {action: wait_for_ui_text, value: "Setup complete"}
+    - {action: wait_for_ui_text, value: "Your PC is not paired yet"}
     - {action: scroll_to_text, target: "Not paired yet"}
     - {action: wait, value: "1.5"}
     - {action: tap_text, target: "Open PhoneBackup"}
@@ -71,17 +71,19 @@
     - {action: wait_for_ui_text, value: "Your photos, safe on your PC"}
     - {action: wait, value: "1.5"}
     - {action: tap_text, target: "Continue"}
-    - {action: wait_for_ui_text, value: "Pair with your PC"}
+    - {action: wait_for_ui_text, value: "Find your PC on Wi-Fi"}
     - {action: wait, value: "1.5"}
     - {action: tap_text, target: "Back"}
     - {action: wait_for_ui_text, value: "Your photos, safe on your PC"}
     - {action: tap_text, target: "Continue"}
-    - {action: wait_for_ui_text, value: "Pair with your PC"}
+    - {action: wait_for_ui_text, value: "Find your PC on Wi-Fi"}
     - {action: press_back}
     - {action: wait_for_ui_text, value: "Your photos, safe on your PC"}
     - {action: tap_text, target: "Continue"}
+    - {action: wait_for_ui_text, value: "Find your PC on Wi-Fi"}
+    - {action: tap_text, target: "Continue"}
     - {action: wait_for_ui_text, value: "Pair with your PC"}
-    - {action: tap_text, target: "Enter PC address manually"}
+    - {action: tap_text, target: "Type the PC address"}
     - {action: wait_for_ui_text, value: "PC address"}
     - {action: wait, value: "1.5"}
   visual_expectations:
