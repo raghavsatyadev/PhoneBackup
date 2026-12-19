@@ -49,8 +49,10 @@ import io.github.raghavsatyadev.phonebackup.shared.resources.onb_pc_adb_hint
 import io.github.raghavsatyadev.phonebackup.shared.resources.onb_pc_folder_free
 import io.github.raghavsatyadev.phonebackup.shared.resources.onb_pc_folder_loading
 import io.github.raghavsatyadev.phonebackup.shared.resources.onb_pc_folder_saved
+import io.github.raghavsatyadev.phonebackup.shared.resources.onb_pc_folder_unsaved
 import io.github.raghavsatyadev.phonebackup.shared.resources.onb_pc_lan_hint
 import io.github.raghavsatyadev.phonebackup.shared.resources.onb_pc_lan_label
+import io.github.raghavsatyadev.phonebackup.shared.resources.onb_pc_no_network
 import io.github.raghavsatyadev.phonebackup.shared.resources.onb_pc_pair_allow
 import io.github.raghavsatyadev.phonebackup.shared.resources.onb_pc_pair_deny
 import io.github.raghavsatyadev.phonebackup.shared.resources.onb_pc_pair_request
@@ -109,7 +111,14 @@ internal fun PcFolderStepBody(
       modifier = Modifier.fillMaxWidth(),
     )
 
-    if (freeBytes != null) {
+    val unsaved = draft.trim().isNotEmpty() && serverPath != null && draft.trim() != serverPath
+    if (unsaved) {
+      Text(
+        text = stringResource(Res.string.onb_pc_folder_unsaved),
+        style = MaterialTheme.typography.bodySmall,
+        color = colors.primary,
+      )
+    } else if (freeBytes != null) {
       Text(
         text = stringResource(Res.string.onb_pc_folder_free, formatByteSize(freeBytes)),
         style = MaterialTheme.typography.bodySmall,
@@ -127,7 +136,7 @@ internal fun PcFolderStepBody(
         Spacer(Modifier.width(ButtonDefaults.IconSpacing))
         Text(stringResource(Res.string.action_browse))
       }
-      if (draft.trim().isNotEmpty() && draft.trim() != serverPath) {
+      if (unsaved) {
         FilledTonalButton(
           onClick = { onSaveFolder(draft.trim()) },
           enabled = state.folderStatus !is FolderEditStatus.Saving,
@@ -231,6 +240,12 @@ internal fun PcConnectStepBody(
           )
         }
       }
+    } else {
+      Text(
+        text = stringResource(Res.string.onb_pc_no_network),
+        style = MaterialTheme.typography.bodyMedium,
+        color = colors.error,
+      )
     }
 
     val pending = state.desktopPairing.pendingRequests.firstOrNull()

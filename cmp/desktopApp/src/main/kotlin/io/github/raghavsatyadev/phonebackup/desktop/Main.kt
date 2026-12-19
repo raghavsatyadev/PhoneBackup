@@ -162,9 +162,7 @@ fun main() {
         LaunchedEffect(shown) {
           if (shown) {
             window.isMinimized = false
-            window.isAlwaysOnTop = true
             window.toFront()
-            window.isAlwaysOnTop = false
             window.requestFocus()
           }
         }
@@ -183,52 +181,55 @@ fun main() {
               onDecidePair = pairing::decide,
             )
           }
-        AppWindowFrame(title = "PhoneBackup", icon = icon, dark = dark) {
-          ViewerApp(desktopPairing = desktopPairing)
-          if (onboardingCompleted) {
-            AppTheme(dark = dark) { PairingDialog(pairing) }
-          }
-          if (!serverUp) {
-            AppTheme(dark = dark) {
-              AlertDialog(
-                onDismissRequest = {},
-                title = { Text("Local server could not start") },
-                text = {
-                  Text(
-                    "PhoneBackup could not start its background server. Check the log file or retry." +
-                      "\n\nLog: ${server.logFile.absolutePath}"
-                  )
-                },
-                confirmButton = {
-                  TextButton(
-                    enabled = !retryingServer,
-                    onClick = {
-                      retryingServer = true
-                      uiScope.launch(Dispatchers.IO) {
-                        val started = server.start()
-                        if (started) addThisPc(settings)
-                        serverUp = started
-                        retryingServer = false
-                      }
-                    },
-                  ) {
-                    Text(if (retryingServer) "Starting…" else "Retry")
-                  }
-                },
-                dismissButton = {
-                  TextButton(
-                    onClick = {
-                      runCatching {
-                        if (Desktop.isDesktopSupported() && server.logFile.exists()) {
-                          Desktop.getDesktop().open(server.logFile)
+        // AppKit's title bar takes its colours from the surrounding theme.
+        AppTheme(dark = dark) {
+          AppWindowFrame(title = "PhoneBackup", icon = icon, dark = dark) {
+            ViewerApp(desktopPairing = desktopPairing)
+            if (onboardingCompleted) {
+              AppTheme(dark = dark) { PairingDialog(pairing) }
+            }
+            if (!serverUp) {
+              AppTheme(dark = dark) {
+                AlertDialog(
+                  onDismissRequest = {},
+                  title = { Text("Local server could not start") },
+                  text = {
+                    Text(
+                      "PhoneBackup could not start its background server. Check the log file or retry." +
+                        "\n\nLog: ${server.logFile.absolutePath}"
+                    )
+                  },
+                  confirmButton = {
+                    TextButton(
+                      enabled = !retryingServer,
+                      onClick = {
+                        retryingServer = true
+                        uiScope.launch(Dispatchers.IO) {
+                          val started = server.start()
+                          if (started) addThisPc(settings)
+                          serverUp = started
+                          retryingServer = false
                         }
-                      }
-                    },
-                  ) {
-                    Text("Open log")
-                  }
-                },
-              )
+                      },
+                    ) {
+                      Text(if (retryingServer) "Starting…" else "Retry")
+                    }
+                  },
+                  dismissButton = {
+                    TextButton(
+                      onClick = {
+                        runCatching {
+                          if (Desktop.isDesktopSupported() && server.logFile.exists()) {
+                            Desktop.getDesktop().open(server.logFile)
+                          }
+                        }
+                      },
+                    ) {
+                      Text("Open log")
+                    }
+                  },
+                )
+              }
             }
           }
         }

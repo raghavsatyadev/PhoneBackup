@@ -1,8 +1,14 @@
 package io.github.raghavsatyadev.phonebackup.shared.ui.onboarding
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.runtime.Immutable
 import io.github.raghavsatyadev.phonebackup.shared.resources.Res
+import io.github.raghavsatyadev.phonebackup.shared.resources.ic_computer
+import io.github.raghavsatyadev.phonebackup.shared.resources.ic_folder
+import io.github.raghavsatyadev.phonebackup.shared.resources.ic_history
+import io.github.raghavsatyadev.phonebackup.shared.resources.ic_photo_library
+import io.github.raghavsatyadev.phonebackup.shared.resources.ic_smartphone
 import io.github.raghavsatyadev.phonebackup.shared.resources.action_retry
 import io.github.raghavsatyadev.phonebackup.shared.resources.onb_check_done_msg
 import io.github.raghavsatyadev.phonebackup.shared.resources.onb_check_done_title
@@ -86,7 +92,9 @@ import io.github.raghavsatyadev.phonebackup.shared.resources.onb_summary_notific
 import io.github.raghavsatyadev.phonebackup.shared.resources.onb_summary_off
 import io.github.raghavsatyadev.phonebackup.shared.resources.onb_summary_pc
 import io.github.raghavsatyadev.phonebackup.shared.resources.onb_summary_phone
+import io.github.raghavsatyadev.phonebackup.shared.resources.onb_summary_phone_none
 import org.jetbrains.compose.resources.stringResource
+import org.jetbrains.compose.resources.vectorResource
 
 @Immutable
 internal data class OnboardingStrings(
@@ -173,7 +181,27 @@ internal data class OnboardingStrings(
   val sumAddress: String,
   val sumAddressNone: String,
   val sumPhone: String,
+  val sumPhoneNone: String,
 )
+
+/** Icons for the first page, so each feature is recognisable at a glance. */
+internal class OnboardingFeatureIcons(
+  val phone: ImageVector,
+  val pc: ImageVector,
+  val folder: ImageVector,
+  val library: ImageVector,
+  val restore: ImageVector,
+)
+
+@Composable
+internal fun rememberFeatureIcons(): OnboardingFeatureIcons =
+  OnboardingFeatureIcons(
+    phone = vectorResource(Res.drawable.ic_smartphone),
+    pc = vectorResource(Res.drawable.ic_computer),
+    folder = vectorResource(Res.drawable.ic_folder),
+    library = vectorResource(Res.drawable.ic_photo_library),
+    restore = vectorResource(Res.drawable.ic_history),
+  )
 
 @Composable
 internal fun rememberOnboardingStrings(pcLabel: String, photoCount: Int?, pcAddress: String): OnboardingStrings {
@@ -262,5 +290,6 @@ internal fun rememberOnboardingStrings(pcLabel: String, photoCount: Int?, pcAddr
     sumAddress = stringResource(Res.string.onb_summary_address),
     sumAddressNone = stringResource(Res.string.onb_summary_address_none),
     sumPhone = stringResource(Res.string.onb_summary_phone),
+    sumPhoneNone = stringResource(Res.string.onb_summary_phone_none),
   )
 }

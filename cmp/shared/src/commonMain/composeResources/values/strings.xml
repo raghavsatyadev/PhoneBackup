@@ -244,10 +244,12 @@
   <string name="onb_pc_folder_free">Free space: %1$s</string>
   <string name="onb_pc_folder_loading">Loading the current folder…</string>
   <string name="onb_pc_folder_saved">Folder saved. New photos will go here.</string>
+  <string name="onb_pc_folder_unsaved">Not saved yet. Click “Use this folder” to save photos here.</string>
 
   <string name="onb_pc_connect_title">Connect your phone</string>
-  <string name="onb_pc_connect_subtitle">Install and open PhoneBackup on your phone on the same Wi-Fi.</string>
+  <string name="onb_pc_connect_subtitle">Install PhoneBackup on your phone, then open it on the same Wi-Fi as this PC.</string>
   <string name="onb_pc_lan_label">This PC’s address</string>
+  <string name="onb_pc_no_network">This PC is not on a network. Connect it to the same Wi-Fi or router as your phone.</string>
   <string name="onb_pc_lan_hint">Your phone finds this PC by itself. If it does not, type this address on the phone.</string>
   <string name="onb_pc_waiting_pair">Waiting for your phone. When it asks to connect, check that both show the same 6-digit code.</string>
   <string name="onb_pc_pair_request">%1$s (%2$s) wants to connect</string>
@@ -286,6 +288,7 @@
   <string name="onb_summary_address">This PC’s address</string>
   <string name="onb_summary_address_none">Not on a network yet</string>
   <string name="onb_summary_phone">Phone</string>
+  <string name="onb_summary_phone_none">Not paired yet. Open PhoneBackup on your phone anytime to connect it.</string>
   <string name="onb_cta_start">Start using PhoneBackup</string>
   <string name="onb_cta_open">Open PhoneBackup</string>
   <string name="servers_appearance">Appearance</string>

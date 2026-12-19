@@ -85,7 +85,10 @@ fun PhoneBackupOnboardingRoute(
 
   LaunchedEffect(isDesktop) {
     if (isDesktop) {
-      localLanAddress = withContext(Dispatchers.IO) { localLanServerAddress(ServerConfig.DEFAULT_PORT) }
+      while (true) {
+        localLanAddress = withContext(Dispatchers.IO) { localLanServerAddress(ServerConfig.DEFAULT_PORT) }
+        delay(5.seconds)
+      }
     }
   }
 
@@ -308,11 +311,14 @@ fun PhoneBackupOnboardingContent(
       pcAddress = state.pairedServerAddress.orEmpty(),
     )
 
+  val icons = rememberFeatureIcons()
+
   val flowState =
     rememberOnboardingFlowState(onComplete = { onComplete() }) {
       buildPhoneBackupSteps(
         state = state,
         strings = strings,
+        icons = icons,
         copiedLanAddress = copiedLanAddress,
         onStartPair = onStartPair,
         onCancelPair = onCancelPair,

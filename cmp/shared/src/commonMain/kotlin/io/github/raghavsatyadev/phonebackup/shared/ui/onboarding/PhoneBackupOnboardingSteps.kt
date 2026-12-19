@@ -21,6 +21,7 @@ private const val STEP_READY = "ready"
 internal fun buildPhoneBackupSteps(
   state: PhoneBackupOnboardingState,
   strings: OnboardingStrings,
+  icons: OnboardingFeatureIcons,
   copiedLanAddress: Boolean,
   onStartPair: (address: String, name: String) -> Unit,
   onCancelPair: () -> Unit,
@@ -31,7 +32,7 @@ internal fun buildPhoneBackupSteps(
   onCopyLanAddress: (String) -> Unit,
   onDecidePair: (id: String, allow: Boolean) -> Unit,
 ): List<OnboardingStep> = buildList {
-  add(featuresStep(state.isDesktop, strings))
+  add(featuresStep(state.isDesktop, strings, icons))
   if (state.isDesktop) {
     addAll(pcSteps(state, strings, copiedLanAddress, onBrowseFolder, onSaveFolder, onCopyLanAddress, onDecidePair))
   } else {
@@ -40,7 +41,11 @@ internal fun buildPhoneBackupSteps(
   add(readyStep(state, strings))
 }
 
-private fun featuresStep(isDesktop: Boolean, strings: OnboardingStrings): OnboardingStep.WalkthroughStep =
+private fun featuresStep(
+  isDesktop: Boolean,
+  strings: OnboardingStrings,
+  icons: OnboardingFeatureIcons,
+): OnboardingStep.WalkthroughStep =
   OnboardingStep.WalkthroughStep(
     id = STEP_FEATURES,
     eyebrow = strings.eyebrowSetup,
@@ -49,15 +54,15 @@ private fun featuresStep(isDesktop: Boolean, strings: OnboardingStrings): Onboar
     features =
       if (isDesktop) {
         listOf(
-          OnboardingFeature(strings.pcFeatReceiveTitle, strings.pcFeatReceiveDesc, OnboardingIcons.Sparkle),
-          OnboardingFeature(strings.pcFeatBackupTitle, strings.pcFeatBackupDesc, OnboardingIcons.Shield),
-          OnboardingFeature(strings.pcFeatLibraryTitle, strings.pcFeatLibraryDesc, OnboardingIcons.Check),
+          OnboardingFeature(strings.pcFeatReceiveTitle, strings.pcFeatReceiveDesc, icons.phone),
+          OnboardingFeature(strings.pcFeatBackupTitle, strings.pcFeatBackupDesc, icons.folder),
+          OnboardingFeature(strings.pcFeatLibraryTitle, strings.pcFeatLibraryDesc, icons.library),
         )
       } else {
         listOf(
-          OnboardingFeature(strings.phoneFeatBackupTitle, strings.phoneFeatBackupDesc, OnboardingIcons.Sparkle),
-          OnboardingFeature(strings.phoneFeatLibraryTitle, strings.phoneFeatLibraryDesc, OnboardingIcons.Check),
-          OnboardingFeature(strings.phoneFeatRestoreTitle, strings.phoneFeatRestoreDesc, OnboardingIcons.Shield),
+          OnboardingFeature(strings.phoneFeatBackupTitle, strings.phoneFeatBackupDesc, icons.pc),
+          OnboardingFeature(strings.phoneFeatLibraryTitle, strings.phoneFeatLibraryDesc, icons.library),
+          OnboardingFeature(strings.phoneFeatRestoreTitle, strings.phoneFeatRestoreDesc, icons.restore),
         )
       },
   )
@@ -244,7 +249,7 @@ private fun pcReadyStep(state: PhoneBackupOnboardingState, strings: OnboardingSt
           state.localLanAddress ?: strings.sumAddressNone,
           done = state.localLanAddress != null,
         ),
-        summaryRow(strings.sumPhone, phone ?: strings.sumNotPaired, done = phone != null),
+        summaryRow(strings.sumPhone, phone ?: strings.sumPhoneNone, done = phone != null),
       ),
   )
 }
