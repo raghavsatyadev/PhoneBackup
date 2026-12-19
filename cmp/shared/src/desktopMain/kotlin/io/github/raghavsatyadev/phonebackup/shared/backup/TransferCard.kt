@@ -58,22 +58,13 @@ class TransferActions(
  */
 @Composable
 fun TransferCard(transfer: Transfer, actions: TransferActions, onOpen: (() -> Unit)?, modifier: Modifier = Modifier) {
-  val interactionSource = remember { MutableInteractionSource() }
-  val hovered by interactionSource.collectIsHoveredAsState()
   val scheme = MaterialTheme.colorScheme
-  val baseColor = if (transfer.isActive) scheme.secondaryContainer else scheme.surfaceContainerLow
-  val hoverColor = if (transfer.isActive) scheme.secondaryContainer.copy(alpha = 0.88f) else scheme.surfaceContainer
-  val containerColor by
-    animateColorAsState(
-      targetValue = if (hovered && onOpen != null) hoverColor else baseColor,
-      animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
-      label = "transferCardHover",
-    )
+  val containerColor = if (transfer.isActive) scheme.secondaryContainer else scheme.surfaceContainerLow
   val secondaryInk =
     if (transfer.isActive) scheme.onSecondaryContainer.copy(alpha = 0.78f) else scheme.onSurfaceVariant
 
   Surface(
-    modifier = modifier.fillMaxWidth().hoverable(interactionSource),
+    modifier = modifier.fillMaxWidth(),
     shape = MaterialTheme.shapes.large,
     color = containerColor,
     contentColor = if (transfer.isActive) scheme.onSecondaryContainer else scheme.onSurface,

@@ -14,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.tooling.preview.AndroidUiModes
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -45,7 +46,12 @@ fun PairingDialogContent(
 ) {
   AlertDialog(
       modifier = Modifier.padding(horizontal = 16.dp).widthIn(max = 520.dp).fillMaxWidth(),
-      properties = DialogProperties(usePlatformDefaultWidth = false),
+      properties =
+        DialogProperties(
+          usePlatformDefaultWidth = false,
+          dismissOnBackPress = false,
+          dismissOnClickOutside = false,
+        ),
     onDismissRequest = onDismiss,
     title = { Text("Allow this phone to connect?") },
     text = {
@@ -53,7 +59,10 @@ fun PairingDialogContent(
         Text("${request.name.ifBlank { "A phone" }} (${request.ip}) wants to send photos to this PC.")
         Spacer(Modifier.height(16.dp))
         Text("Check the phone shows this code:")
-        Text(request.code, style = MaterialTheme.typography.displaySmall)
+        Text(
+          request.code,
+          style = MaterialTheme.typography.displaySmall.copy(fontFamily = FontFamily.Monospace),
+        )
       }
     },
     confirmButton = { TextButton(onClick = onAllow) { Text("Allow") } },

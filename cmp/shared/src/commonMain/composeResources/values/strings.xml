@@ -288,4 +288,10 @@
   <string name="onb_summary_phone">Phone</string>
   <string name="onb_cta_start">Start using PhoneBackup</string>
   <string name="onb_cta_open">Open PhoneBackup</string>
+  <string name="servers_appearance">Appearance</string>
+  <string name="servers_rerun_guide">Re-run Setup Guide</string>
+  <string name="servers_rerun_guide_subtitle">Walk through connection and setup for this device</string>
+  <string name="servers_remove_title">Remove %1$s?</string>
+  <string name="servers_remove_body">This deletes the saved address and pairing token for this PC from this device.</string>
+  <string name="onb_phone_pair_slow_hint">Still searching? Make sure both devices are on the same Wi-Fi network, PhoneBackup is open on the PC, and your firewall allows local connections.</string>
 </resources>

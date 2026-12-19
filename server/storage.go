@@ -45,7 +45,9 @@ func DefaultUploadRoot() string {
 		return p
 	}
 	if runtime.GOOS == "windows" {
-		return `D:\PhoneBackup`
+		if info, err := os.Stat(`D:\`); err == nil && info.IsDir() {
+			return `D:\PhoneBackup`
+		}
 	}
 	if home, err := os.UserHomeDir(); err == nil {
 		return filepath.Join(home, "Pictures", "PhoneBackup")

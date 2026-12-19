@@ -28,6 +28,9 @@ class PairingRequests(private val scope: CoroutineScope) {
   private val _lastAllowedName = MutableStateFlow<String?>(null)
   val lastAllowedName: StateFlow<String?> = _lastAllowedName
 
+  private val _lastError = MutableStateFlow<String?>(null)
+  val lastError: StateFlow<String?> = _lastError
+
   fun start() {
     scope.launch(Dispatchers.IO) {
       while (isActive) {
@@ -37,33 +40,57 @@ class PairingRequests(private val scope: CoroutineScope) {
     }
   }
 
-  /** Answers a request; it leaves the list straight away. */
+  /** Answers a request; restores it and sets [lastError] if the local server rejects the call. */
   fun decide(id: String, allow: Boolean) {
-    val target = _pending.value.firstOrNull { it.id == id }
-    if (allow && target != null) {
-      _lastAllowedName.value = target.name.ifBlank { target.ip }
+    val previous = _pending.value
+    val target = previous.firstOrNull { it.id == id }
+    _lastError.value = null
+    _pending.value = previous.filterNot { it.id == id }
+    scope.launch(Dispatchers.IO) {
+      val ok = post("/api/pair/decide", """{"id":${Json.encodeToString(id)},"allow":$allow}""")
+      if (ok) {
+        if (allow && target != null) {
+          _lastAllowedName.value = target.name.ifBlank { target.ip }
+        }
+      } else {
+        _pending.value = previous
+        _lastError.value = "Could not reach the local server to respond to the pairing request."
+      }
     }
-    _pending.value = _pending.value.filterNot { it.id == id }
-    scope.launch(Dispatchers.IO) { post("/api/pair/decide", """{"id":${Json.encodeToString(id)},"allow":$allow}""") }
   }
 
-  private fun fetch(): List<PairRequest>? =
-    runCatching {
-        val c = open("/api/pair/pending")
-        if (c.responseCode != 200) return null
-        json.decodeFromString<List<PairRequest>>(c.inputStream.bufferedReader().readText())
+  private fun fetch(): List<PairRequest>? {
+    val c = runCatching { open("/api/pair/pending") }.getOrNull() ?: return null
+    return try {
+      if (c.responseCode != 200) {
+        c.errorStream?.use { it.readBytes() }
+        null
+      } else {
+        c.inputStream.bufferedReader().use { json.decodeFromString<List<PairRequest>>(it.readText()) }
       }
-      .getOrNull()
+    } catch (_: Exception) {
+      null
+    } finally {
+      c.disconnect()
+    }
+  }
 
-  private suspend fun post(path: String, body: String) =
+  private suspend fun post(path: String, body: String): Boolean =
     withContext(Dispatchers.IO) {
-      runCatching {
-        val c = open(path)
+      val c = runCatching { open(path) }.getOrNull() ?: return@withContext false
+      try {
         c.requestMethod = "POST"
         c.doOutput = true
         c.setRequestProperty("Content-Type", "application/json")
         c.outputStream.use { it.write(body.toByteArray()) }
-        c.responseCode
+        val code = c.responseCode
+        val stream = if (code in 200..299) c.inputStream else c.errorStream
+        stream?.use { it.readBytes() }
+        code in 200..299
+      } catch (_: Exception) {
+        false
+      } finally {
+        c.disconnect()
       }
     }
 

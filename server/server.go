@@ -402,7 +402,7 @@ func SetupHTTPServer() http.Handler {
 		} else if body.FilePath != "" {
 			status, err = LoadStatusFile(body.FilePath)
 			if err != nil {
-				http.Error(w, fmt.Sprintf(`{"error":"Failed to parse status file: %v"}`, err), 400)
+				writeUploadJSON(w, http.StatusBadRequest, map[string]string{"error": "Failed to parse status file: " + err.Error()})
 				return
 			}
 		} else {
@@ -591,7 +591,7 @@ func SetupHTTPServer() http.Handler {
 		cancelMu.Lock()
 		if cancel, ok := cancelFuncs[id]; ok {
 			cancel()
-			delete(cancelFuncs, id)
+			// Leave cancelFuncs[id] in place until the transfer goroutine exits and deletes it.
 		}
 		cancelMu.Unlock()
 
@@ -600,13 +600,21 @@ func SetupHTTPServer() http.Handler {
 		transfersMu.RUnlock()
 
 		if exists {
-			status.Status = StatusPaused
+			status.mu.Lock()
+			if status.Status != StatusCancelled {
+				status.Status = StatusPaused
+			}
 			status.CurrentFile = ""
 			status.CurrentFileSize = 0
 			status.CurrentFileDone = 0
 			status.SpeedBps = 0
 			status.EtaSeconds = 0
-			status.LogUserAction(fmt.Sprintf("User clicked Pause on Dashboard at %d/%d files (%s/%s processed)", status.DoneFiles+status.SkippedFiles, status.TotalFiles, FormatBytes(status.DoneBytes), FormatBytes(status.TotalBytes)))
+			doneCount := status.DoneFiles + status.SkippedFiles
+			totalCount := status.TotalFiles
+			doneBytes := status.DoneBytes
+			totalBytes := status.TotalBytes
+			status.mu.Unlock()
+			status.LogUserAction(fmt.Sprintf("User clicked Pause on Dashboard at %d/%d files (%s/%s processed)", doneCount, totalCount, FormatBytes(doneBytes), FormatBytes(totalBytes)))
 			_ = status.Save()
 			BroadcastTransferUpdate(status)
 		}
@@ -687,9 +695,28 @@ func SetupHTTPServer() http.Handler {
 		}
 
 		if status != nil {
-			// Update device serial & filters if changed
+			// Update device serial, sources & filters if changed
 			status.ActiveSerial = targetSerial
 			status.AddDeviceSerial(targetSerial)
+			sourcesChanged := false
+			existingSet := make(map[string]bool, len(status.Sources))
+			for _, s := range status.Sources {
+				existingSet[strings.TrimSpace(s)] = true
+			}
+			for _, s := range sources {
+				trimmed := strings.TrimSpace(s)
+				if trimmed != "" && !existingSet[trimmed] {
+					status.Sources = append(status.Sources, trimmed)
+					existingSet[trimmed] = true
+					sourcesChanged = true
+				}
+			}
+			if sourcesChanged {
+				status.RemoteDirs = status.Sources
+				status.RemoteDir = strings.Join(status.Sources, ", ")
+				// Clear cached file list so newly added sources are scanned; existing local files are skipped incrementally.
+				status.Files = nil
+			}
 			if len(body.Filters.Include) > 0 {
 				status.Filters = body.Filters
 			}
@@ -794,8 +821,13 @@ func SetupHTTPServer() http.Handler {
 		if len(parts) > 1 && parts[1] == "files" {
 			offset, _ := strconv.Atoi(r.URL.Query().Get("offset"))
 			limit, _ := strconv.Atoi(r.URL.Query().Get("limit"))
+			if offset < 0 {
+				offset = 0
+			}
 			if limit <= 0 {
 				limit = 100
+			} else if limit > 1000 {
+				limit = 1000
 			}
 			total := len(status.Files)
 			if offset > total {

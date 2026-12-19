@@ -107,7 +107,13 @@ func (b *PairBook) Request(name, ip string) (secret, code string, err error) {
 			b.notify("expired", r)
 		}
 	}
-	if len(b.reqs) >= maxPairPending {
+	pendingCount := 0
+	for _, r := range b.reqs {
+		if r.state == "pending" {
+			pendingCount++
+		}
+	}
+	if pendingCount >= maxPairPending {
 		return "", "", errPairBusy
 	}
 	r := &pairRequest{

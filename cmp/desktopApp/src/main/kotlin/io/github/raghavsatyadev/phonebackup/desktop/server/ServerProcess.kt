@@ -47,15 +47,21 @@ class ServerProcess {
     if (!p.waitFor(STOP_TIMEOUT_S, TimeUnit.SECONDS)) p.destroyForcibly()
   }
 
-  private fun isUp(): Boolean =
-    try {
-      val c = URI("http://127.0.0.1:$DASHBOARD_PORT/api/pair/pending").toURL().openConnection() as HttpURLConnection
+  private fun isUp(): Boolean {
+    var c: HttpURLConnection? = null
+    return try {
+      c = URI("http://127.0.0.1:$DASHBOARD_PORT/api/pair/pending").toURL().openConnection() as HttpURLConnection
       c.connectTimeout = 500
       c.readTimeout = 1000
-      c.responseCode == 200
+      val code = c.responseCode
+      (if (code in 200..299) c.inputStream else c.errorStream)?.use { it.readBytes() }
+      code == 200
     } catch (_: Exception) {
       false
+    } finally {
+      c?.disconnect()
     }
+  }
 
   private companion object {
     const val DASHBOARD_PORT = 9876

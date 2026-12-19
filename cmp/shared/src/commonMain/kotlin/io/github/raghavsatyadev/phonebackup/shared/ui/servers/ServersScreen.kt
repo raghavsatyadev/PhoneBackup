@@ -17,6 +17,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -33,9 +34,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
@@ -53,6 +58,7 @@ import io.github.raghavsatyadev.phonebackup.shared.nav.sharedContainer
 import io.github.raghavsatyadev.phonebackup.shared.resources.Res
 import io.github.raghavsatyadev.phonebackup.shared.resources.action_add_by_address
 import io.github.raghavsatyadev.phonebackup.shared.resources.action_back
+import io.github.raghavsatyadev.phonebackup.shared.resources.action_cancel
 import io.github.raghavsatyadev.phonebackup.shared.resources.action_edit
 import io.github.raghavsatyadev.phonebackup.shared.resources.action_pair
 import io.github.raghavsatyadev.phonebackup.shared.resources.action_remove
@@ -63,11 +69,16 @@ import io.github.raghavsatyadev.phonebackup.shared.resources.ic_delete
 import io.github.raghavsatyadev.phonebackup.shared.resources.ic_edit
 import io.github.raghavsatyadev.phonebackup.shared.resources.ic_play
 import io.github.raghavsatyadev.phonebackup.shared.resources.servers_active
+import io.github.raghavsatyadev.phonebackup.shared.resources.servers_appearance
 import io.github.raghavsatyadev.phonebackup.shared.resources.servers_found
 import io.github.raghavsatyadev.phonebackup.shared.resources.servers_needs_pairing
 import io.github.raghavsatyadev.phonebackup.shared.resources.servers_none_found
 import io.github.raghavsatyadev.phonebackup.shared.resources.servers_none_saved
 import io.github.raghavsatyadev.phonebackup.shared.resources.servers_paired
+import io.github.raghavsatyadev.phonebackup.shared.resources.servers_remove_body
+import io.github.raghavsatyadev.phonebackup.shared.resources.servers_remove_title
+import io.github.raghavsatyadev.phonebackup.shared.resources.servers_rerun_guide
+import io.github.raghavsatyadev.phonebackup.shared.resources.servers_rerun_guide_subtitle
 import io.github.raghavsatyadev.phonebackup.shared.resources.servers_saved
 import io.github.raghavsatyadev.phonebackup.shared.resources.servers_searching
 import io.github.raghavsatyadev.phonebackup.shared.resources.servers_title
@@ -138,6 +149,29 @@ fun ServersContent(
   /** Local crash logs and bug reports; null in previews. */
   diagnostics: (@Composable () -> Unit)? = null,
 ) {
+  var pendingDelete by remember { mutableStateOf<SavedRow?>(null) }
+  pendingDelete?.let { row ->
+    AlertDialog(
+      onDismissRequest = { pendingDelete = null },
+      title = { Text(stringResource(Res.string.servers_remove_title, row.label)) },
+      text = { Text(stringResource(Res.string.servers_remove_body)) },
+      confirmButton = {
+        TextButton(
+          onClick = {
+            pendingDelete = null
+            onEvent(ServersEvent.Remove(row.localId))
+          },
+        ) {
+          Text(stringResource(Res.string.action_remove), color = MaterialTheme.colorScheme.error)
+        }
+      },
+      dismissButton = {
+        TextButton(onClick = { pendingDelete = null }) {
+          Text(stringResource(Res.string.action_cancel))
+        }
+      },
+    )
+  }
   Scaffold(
     modifier = modifier,
     topBar = {
@@ -190,12 +224,12 @@ fun ServersContent(
           row = row,
           onSelect = { onEvent(ServersEvent.Activate(row.localId)) },
           onEdit = { onEdit(row.localId) },
-          onRemove = { onEvent(ServersEvent.Remove(row.localId)) },
+          onRemove = { pendingDelete = row },
           onPair = { onPair(row.address, row.label) },
         )
       }
       if (showSampleEntry) item { SampleModeEntryContent(onStartSample) }
-      item(key = "header-appearance") { Header("Appearance") }
+      item(key = "header-appearance") { Header(stringResource(Res.string.servers_appearance)) }
       item(key = "theme-switch") {
         ExpressiveThemeSwitchRow(
           themeMode,
@@ -213,8 +247,8 @@ fun ServersContent(
             modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
           ) {
             ListItem(
-              headlineContent = { Text("Re-run Setup Guide") },
-              supportingContent = { Text("Walk through connection and setup for this device") },
+              headlineContent = { Text(stringResource(Res.string.servers_rerun_guide)) },
+              supportingContent = { Text(stringResource(Res.string.servers_rerun_guide_subtitle)) },
               leadingContent = { Icon(painterResource(Res.drawable.ic_play), null, tint = MaterialTheme.colorScheme.primary) },
               colors = ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
             )

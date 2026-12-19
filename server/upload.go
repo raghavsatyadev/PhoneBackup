@@ -329,12 +329,20 @@ func sanitizeName(s, fallback string) string {
 	s = unsafeNameChars.ReplaceAllString(s, "_")
 	s = strings.TrimRight(strings.TrimSpace(s), ". ")
 	s = strings.TrimLeft(s, ".")
-	if len(s) > 150 {
+	if len([]rune(s)) > 150 {
 		ext := filepath.Ext(s)
-		if len(ext) > 10 {
+		if len([]rune(ext)) > 10 {
 			ext = ""
 		}
-		s = s[:150-len(ext)] + ext
+		stemRunes := []rune(strings.TrimSuffix(s, ext))
+		keep := 150 - len([]rune(ext))
+		if keep < 0 {
+			keep = 0
+		}
+		if len(stemRunes) > keep {
+			stemRunes = stemRunes[:keep]
+		}
+		s = string(stemRunes) + ext
 	}
 	stem := strings.ToUpper(strings.TrimSuffix(s, filepath.Ext(s)))
 	if s == "" || reservedWinNames[stem] {

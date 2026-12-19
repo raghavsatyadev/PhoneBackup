@@ -69,6 +69,7 @@ val isDevVariant = providers.gradleProperty("appVariant").orNull.equals("dev", i
 compose.desktop {
   application {
     mainClass = "io.github.raghavsatyadev.phonebackup.desktop.MainKt"
+    jvmArgs("-Dphonebackup.variant=${if (isDevVariant) "dev" else "prod"}")
     // `packageReleaseMsi`: ProGuard only shrinks. No optimization: it emits bytecode that JVM 21+
     // rejects with a VerifyError. Obfuscation stays off: libraries that load classes by name (see
     // proguard-rules.pro) must keep their names.

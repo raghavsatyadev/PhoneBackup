@@ -111,11 +111,9 @@ func RunTransferEngine(ctx context.Context, status *BackupStatus, onProgress fun
 				f.Error = ""
 				f.Integrity = ""
 			} else if f.Status == FileRunning {
-				// Interrupted previously while in transit: reset to pending and remove incomplete file
+				// Interrupted previously while in transit: reset to pending and remove only the temp .part file
 				f.Status = FilePending
-				if fi, err := os.Stat(f.LocalPath); err == nil && fi.Size() != f.Size {
-					_ = os.Remove(f.LocalPath)
-				}
+				_ = os.Remove(f.LocalPath + ".part")
 			}
 		}
 		status.DoneFiles = doneFiles
@@ -143,6 +141,7 @@ func RunTransferEngine(ctx context.Context, status *BackupStatus, onProgress fun
 			onProgress(status)
 		}
 
+		scanErrors := 0
 		for _, src := range status.Sources {
 			src = strings.TrimSpace(src)
 			if src == "" {
@@ -150,13 +149,17 @@ func RunTransferEngine(ctx context.Context, status *BackupStatus, onProgress fun
 			}
 
 			files, err := ScanDir(status.ActiveSerial, src, status.Filters.Include, func(count int) {
+				status.mu.Lock()
 				status.TotalFiles += count
+				status.mu.Unlock()
 				if onProgress != nil {
 					onProgress(status)
 				}
 			})
 			if err != nil {
+				scanErrors++
 				fmt.Printf("\nWarning: failed scanning %s: %v\n", src, err)
+				status.AppendLog("failed", src, 0, "scan error: "+err.Error())
 				continue
 			}
 
@@ -168,16 +171,30 @@ func RunTransferEngine(ctx context.Context, status *BackupStatus, onProgress fun
 					Size:       f.Size,
 					Status:     FilePending,
 				}
+				status.mu.Lock()
 				status.Files = append(status.Files, item)
 				status.TotalBytes += f.Size
+				status.mu.Unlock()
 			}
 		}
 
+		status.mu.Lock()
 		status.TotalFiles = len(status.Files)
 		status.Status = StatusRunning
+		status.mu.Unlock()
 		_ = status.Save()
 		if onProgress != nil {
 			onProgress(status)
+		}
+		if len(status.Files) == 0 && scanErrors > 0 {
+			status.mu.Lock()
+			status.Status = StatusFailed
+			status.mu.Unlock()
+			_ = status.Save()
+			if onProgress != nil {
+				onProgress(status)
+			}
+			return fmt.Errorf("failed to scan %d source folder(s)", scanErrors)
 		}
 	}
 
@@ -226,19 +243,23 @@ func RunTransferEngine(ctx context.Context, status *BackupStatus, onProgress fun
 	}
 
 	for idx, item := range status.Files {
+		partPath := item.LocalPath + ".part"
 		select {
 		case <-ctx.Done():
-			status.Status = StatusPaused
-			// If transfer was interrupted in the middle of this file, delete the incomplete file!
+			status.mu.Lock()
+			if status.Status != StatusCancelled {
+				status.Status = StatusPaused
+			}
 			if item.Status == FileRunning {
 				item.Status = FilePending
-				_ = os.Remove(item.LocalPath)
 			}
 			status.CurrentFile = ""
 			status.CurrentFileSize = 0
 			status.CurrentFileDone = 0
 			status.SpeedBps = 0
 			status.EtaSeconds = 0
+			status.mu.Unlock()
+			_ = os.Remove(partPath)
 			_ = status.Save()
 			if onProgress != nil {
 				onProgress(status)
@@ -252,44 +273,35 @@ func RunTransferEngine(ctx context.Context, status *BackupStatus, onProgress fun
 			continue
 		}
 
-		// Incremental check: check if file already exists locally with exact same size
-		if fi, err := os.Stat(item.LocalPath); err == nil {
-			if item.Size > 0 && fi.Size() == item.Size {
-				item.Status = FileDone
-				item.Integrity = "verified"
-				status.DoneFiles++
-				status.DoneBytes += item.Size
-				status.AppendLog("verified", item.RemotePath, item.Size, "")
-				// Update ETA with remaining bytes without spiking network speed
-				status.mu.Lock()
-				remainingBytes := status.TotalBytes - status.DoneBytes
-				if smoothedSpeed > 1024 && remainingBytes > 0 {
-					status.EtaSeconds = int64(float64(remainingBytes) / smoothedSpeed)
-				}
-				status.mu.Unlock()
-
-				processedSinceSave++
-				if processedSinceSave%20 == 0 {
-					_ = status.Save()
-				}
-				if onProgress != nil {
-					onProgress(status)
-				}
-				continue
-			} else {
-				// File exists locally, but size does not match (was stopped/interrupted previously).
-				// Delete the incomplete partial file first, then re-copy!
-				_ = os.Remove(item.LocalPath)
+		// Incremental check: check if file already exists locally with exact same size (including 0-byte files)
+		if fi, err := os.Stat(item.LocalPath); err == nil && fi.Mode().IsRegular() && fi.Size() == item.Size {
+			status.mu.Lock()
+			item.Status = FileDone
+			item.Integrity = "verified"
+			status.DoneFiles++
+			status.DoneBytes += item.Size
+			remainingBytes := status.TotalBytes - status.DoneBytes
+			if smoothedSpeed > 1024 && remainingBytes > 0 {
+				status.EtaSeconds = int64(float64(remainingBytes) / smoothedSpeed)
 			}
+			status.mu.Unlock()
+			status.AppendLog("verified", item.RemotePath, item.Size, "")
+
+			processedSinceSave++
+			if processedSinceSave%20 == 0 {
+				_ = status.Save()
+			}
+			if onProgress != nil {
+				onProgress(status)
+			}
+			continue
 		}
 
-		// Ensure any corrupted or partial remnant is removed before pulling
-		if fi, err := os.Stat(item.LocalPath); err == nil && (fi.Size() != item.Size || item.Status != FileDone) {
-			_ = os.Remove(item.LocalPath)
-		}
+		// Pull to a .part sibling so an existing local file at item.LocalPath is never destroyed on failure/pause
+		_ = os.Remove(partPath)
 
-		item.Status = FileRunning
 		status.mu.Lock()
+		item.Status = FileRunning
 		status.CurrentFile = item.RemotePath
 		status.CurrentFileSize = item.Size
 		status.CurrentFileDone = 0
@@ -298,11 +310,11 @@ func RunTransferEngine(ctx context.Context, status *BackupStatus, onProgress fun
 			onProgress(status)
 		}
 
-		// Live in-flight monitor ticker: polls localPath size every 400ms while ADB pulls
+		// Live in-flight monitor ticker: polls partPath size every 400ms while ADB pulls
 		stopMonitor := make(chan struct{})
 		monitorDone := make(chan struct{})
 
-		go func() {
+		go func(p string) {
 			defer close(monitorDone)
 			ticker := time.NewTicker(400 * time.Millisecond)
 			defer ticker.Stop()
@@ -311,7 +323,7 @@ func RunTransferEngine(ctx context.Context, status *BackupStatus, onProgress fun
 				case <-stopMonitor:
 					return
 				case <-ticker.C:
-					if fi, err := os.Stat(item.LocalPath); err == nil {
+					if fi, err := os.Stat(p); err == nil {
 						sz := fi.Size()
 						status.mu.Lock()
 						status.CurrentFileDone = sz
@@ -324,12 +336,12 @@ func RunTransferEngine(ctx context.Context, status *BackupStatus, onProgress fun
 					}
 				}
 			}
-		}()
+		}(partPath)
 
-		// Pull file via ADB (using CREATE_NO_WINDOW so ZERO terminal flash!)
+		// Pull file via ADB into .part (using CREATE_NO_WINDOW so ZERO terminal flash!)
 		var pullErr error
 		for attempt := 1; attempt <= 3; attempt++ {
-			pullErr = PullFile(ctx, status.ActiveSerial, item.RemotePath, item.LocalPath)
+			pullErr = PullFile(ctx, status.ActiveSerial, item.RemotePath, partPath)
 			if pullErr == nil || ctx.Err() != nil {
 				break
 			}
@@ -342,14 +354,18 @@ func RunTransferEngine(ctx context.Context, status *BackupStatus, onProgress fun
 		<-monitorDone
 
 		if ctx.Err() != nil {
-			_ = os.Remove(item.LocalPath)
-			status.Status = StatusPaused
+			_ = os.Remove(partPath)
+			status.mu.Lock()
+			if status.Status != StatusCancelled {
+				status.Status = StatusPaused
+			}
 			item.Status = FilePending
 			status.CurrentFile = ""
 			status.CurrentFileSize = 0
 			status.CurrentFileDone = 0
 			status.SpeedBps = 0
 			status.EtaSeconds = 0
+			status.mu.Unlock()
 			_ = status.Save()
 			if onProgress != nil {
 				onProgress(status)
@@ -359,28 +375,34 @@ func RunTransferEngine(ctx context.Context, status *BackupStatus, onProgress fun
 
 		if pullErr == nil {
 			// adb can exit 0 yet leave a short or still-growing copy; check against the size seen at scan time.
-			if fi, serr := os.Stat(item.LocalPath); serr != nil {
+			if fi, serr := os.Stat(partPath); serr != nil {
 				pullErr = serr
 			} else if item.Size > 0 && fi.Size() != item.Size {
 				pullErr = fmt.Errorf("size mismatch after pull: got %d bytes, expected %d", fi.Size(), item.Size)
+			} else if rerr := os.Rename(partPath, item.LocalPath); rerr != nil {
+				pullErr = fmt.Errorf("failed to move completed file into place: %w", rerr)
 			}
 		}
 
 		if pullErr != nil {
-			_ = os.Remove(item.LocalPath) // Clean up any partial bytes if pull failed
+			_ = os.Remove(partPath) // Clean up only the temp .part file, never an existing local file
+			status.mu.Lock()
 			item.Status = FileFailed
 			item.Error = pullErr.Error()
 			item.Integrity = "failed"
 			status.FailedFiles++
+			status.mu.Unlock()
 			status.AppendLog("failed", item.RemotePath, item.Size, pullErr.Error())
 			fmt.Printf("\n✗ Failed: %s: %v\n", item.RemotePath, pullErr)
 		} else {
+			status.mu.Lock()
 			item.Status = FileDone
 			item.Integrity = "verified"
 			status.DoneFiles++
 			status.DoneBytes += item.Size
 			sessionNetBytes += item.Size
 			status.CurrentFileDone = item.Size
+			status.mu.Unlock()
 			status.AppendLog("done", item.RemotePath, item.Size, "")
 		}
 
@@ -394,12 +416,18 @@ func RunTransferEngine(ctx context.Context, status *BackupStatus, onProgress fun
 		}
 	}
 
+	status.mu.Lock()
 	status.CurrentFile = ""
 	status.CurrentFileSize = 0
 	status.CurrentFileDone = 0
 	status.SpeedBps = 0
 	status.EtaSeconds = 0
-	status.Status = StatusCompleted
+	if status.FailedFiles > 0 {
+		status.Status = StatusFailed
+	} else {
+		status.Status = StatusCompleted
+	}
+	status.mu.Unlock()
 	_ = status.Save()
 	if onProgress != nil {
 		onProgress(status)

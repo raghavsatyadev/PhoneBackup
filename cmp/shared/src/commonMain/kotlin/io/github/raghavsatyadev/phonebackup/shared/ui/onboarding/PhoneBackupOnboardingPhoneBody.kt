@@ -26,6 +26,11 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
@@ -63,6 +68,8 @@ import io.github.raghavsatyadev.phonebackup.shared.resources.onb_phone_pair_manu
 import io.github.raghavsatyadev.phonebackup.shared.resources.onb_phone_pair_manual_toggle
 import io.github.raghavsatyadev.phonebackup.shared.resources.onb_phone_pair_paired
 import io.github.raghavsatyadev.phonebackup.shared.resources.onb_phone_pair_refused
+import io.github.raghavsatyadev.phonebackup.shared.resources.onb_phone_pair_slow_hint
+import kotlinx.coroutines.delay
 import io.github.raghavsatyadev.phonebackup.shared.resources.onb_phone_pair_searching
 import io.github.raghavsatyadev.phonebackup.shared.resources.servers_paired
 import io.github.raghavsatyadev.phonebackup.shared.ui.PreviewTheme
@@ -243,22 +250,38 @@ internal fun PhonePairStepBody(
           )
         }
       } else if (state.permissions.localNetworkGranted) {
+        var showSlowHint by remember { mutableStateOf(false) }
+        LaunchedEffect(Unit) {
+          delay(5_000L)
+          showSlowHint = true
+        }
         Surface(
           color = colors.surfaceContainerLow,
           shape = RoundedCornerShape(18.dp),
           modifier = Modifier.fillMaxWidth(),
         ) {
-          Row(
+          Column(
             modifier = Modifier.padding(14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
           ) {
-            CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.5.dp)
-            Text(
-              text = stringResource(Res.string.onb_phone_pair_searching),
-              style = MaterialTheme.typography.bodyMedium,
-              color = colors.onSurfaceVariant,
-            )
+            Row(
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+              CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.5.dp)
+              Text(
+                text = stringResource(Res.string.onb_phone_pair_searching),
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.onSurfaceVariant,
+              )
+            }
+            if (showSlowHint) {
+              Text(
+                text = stringResource(Res.string.onb_phone_pair_slow_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.onSurfaceVariant,
+              )
+            }
           }
         }
       }

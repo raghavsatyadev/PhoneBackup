@@ -1,10 +1,14 @@
 package io.github.raghavsatyadev.phonebackup.desktop
 
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.graphics.painter.Painter
@@ -13,6 +17,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
+import java.awt.Desktop
+import kotlinx.coroutines.launch
 import io.github.raghavsatyadev.appkit.diagnostics.DesktopDiagnosticsPlatform
 import io.github.raghavsatyadev.appkit.diagnostics.DiagnosticsConfig
 import io.github.raghavsatyadev.appkit.diagnostics.DiagnosticsManager
@@ -62,7 +68,10 @@ fun main() {
   enableWindowsDarkAppMode()
   val visible = MutableStateFlow(true)
   // PHONEBACKUP_INSTANCE_DIR lets a dev build run beside the installed app.
-  val instanceDir = System.getenv("PHONEBACKUP_INSTANCE_DIR")?.let(::File) ?: File(dataDir(), "instance")
+  val isDev = System.getProperty("phonebackup.variant") == "dev"
+  val instanceDir =
+    System.getenv("PHONEBACKUP_INSTANCE_DIR")?.let(::File)
+      ?: File(dataDir(), if (isDev) "instance-dev" else "instance")
   if (!SingleInstance(instanceDir).acquire(onShow = { visible.value = true })) exitProcess(0)
   // jpackage sets the version in the installed app; a Gradle run has none.
   val version = System.getProperty("jpackage.app-version") ?: "dev"
@@ -71,7 +80,8 @@ fun main() {
     DesktopDiagnosticsPlatform("PhoneBackup"),
   )
   val server = ServerProcess()
-  if (!server.start()) System.err.println("The PhoneBackup server did not start; see ${server.logFile}")
+  val initialServerUp = server.start()
+  if (!initialServerUp) System.err.println("The PhoneBackup server did not start; see ${server.logFile}")
   StartAtSignIn("PhoneBackup").removeOldEntry()
 
   val host = runCatching { java.net.InetAddress.getLocalHost().hostName }.getOrNull() ?: System.getProperty("user.name").orEmpty()
@@ -159,6 +169,10 @@ fun main() {
           }
         }
         val dark = themeMode.isDark
+        val onboardingCompleted by settings.onboardingCompleted.collectAsState()
+        var serverUp by remember { mutableStateOf(initialServerUp) }
+        var retryingServer by remember { mutableStateOf(false) }
+        val uiScope = rememberCoroutineScope()
         val pendingPairs by pairing.pending.collectAsState()
         val lastAllowedName by pairing.lastAllowedName.collectAsState()
         val desktopPairing =
@@ -171,7 +185,52 @@ fun main() {
           }
         AppWindowFrame(title = "PhoneBackup", icon = icon, dark = dark) {
           ViewerApp(desktopPairing = desktopPairing)
-          AppTheme(dark = dark) { PairingDialog(pairing) }
+          if (onboardingCompleted) {
+            AppTheme(dark = dark) { PairingDialog(pairing) }
+          }
+          if (!serverUp) {
+            AppTheme(dark = dark) {
+              AlertDialog(
+                onDismissRequest = {},
+                title = { Text("Local server could not start") },
+                text = {
+                  Text(
+                    "PhoneBackup could not start its background server. Check the log file or retry." +
+                      "\n\nLog: ${server.logFile.absolutePath}"
+                  )
+                },
+                confirmButton = {
+                  TextButton(
+                    enabled = !retryingServer,
+                    onClick = {
+                      retryingServer = true
+                      uiScope.launch(Dispatchers.IO) {
+                        val started = server.start()
+                        if (started) addThisPc(settings)
+                        serverUp = started
+                        retryingServer = false
+                      }
+                    },
+                  ) {
+                    Text(if (retryingServer) "Starting…" else "Retry")
+                  }
+                },
+                dismissButton = {
+                  TextButton(
+                    onClick = {
+                      runCatching {
+                        if (Desktop.isDesktopSupported() && server.logFile.exists()) {
+                          Desktop.getDesktop().open(server.logFile)
+                        }
+                      }
+                    },
+                  ) {
+                    Text("Open log")
+                  }
+                },
+              )
+            }
+          }
         }
       }
     }
