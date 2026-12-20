@@ -23,9 +23,10 @@ The PC app uses the same files in its config folder: `%APPDATA%\phonebackup` on 
 that also holds the server's `upload_token`). While the app runs:
 
 - Make an empty `settings-export.request` there to get `settings.current.json`, which holds every
-  setting in plain text. It is written within about 3 seconds and deleted about a minute later.
+  setting in plain text. It is written within about 3 seconds and deleted about a minute later. The
+  app writes it only when the request file is there, and removes a leftover copy at startup.
 - Write `settings-import.json` there; it is applied within about 3 seconds, the result goes to
-  `settings-import.result.json`, and the file is deleted.
+  `settings-import.result.json`, and the dropped file is deleted.
 
 `uploadDir` must be a full folder path the PC can write to; the change goes through the server on
 the same PC, as it does when it is changed in the app. The phone ignores `uploadDir`.
@@ -59,8 +60,10 @@ adb pull $DIR/settings-import.result.json
 `settings-import.result.json` looks like
 `{"ok": true, "applied": ["..."], "ignored": [], "errors": []}`. A field that fails a check is
 listed in `errors` and skipped; the other fields still apply. Unknown keys are listed in `ignored`.
-After an import the dropped file is deleted. `settings.current.json` is deleted when the app leaves the
-screen.
+The dropped file is deleted after the import.
+
+`settings.current.json` is plain text, so the app writes it only when `settings-export.request` is
+there, and deletes it when the app leaves the screen.
 
 The folder is created the first time the app starts, so open the app once before the first push. If
 the app is already on screen, send it to the background and back to apply a new file.
