@@ -12,10 +12,11 @@ import kotlinx.coroutines.CoroutineScope
 /**
  * Lets an AI agent read and set every setting of the PC app through files in the PhoneBackup
  * config folder (`%APPDATA%\phonebackup` on Windows), the same folder the server keeps its token in:
- * - `settings-import.json`, written by the agent, is applied within a few seconds, then renamed to
- *   `settings-import.applied.json`.
+ * - `settings-import.json`, written by the agent, is applied within a few seconds, then
+ *   deleted.
  * - `settings-import.result.json` says what was applied, ignored or rejected.
- * - `settings.current.json` holds every setting, rewritten at start and after each import.
+ * - `settings-export.request`, an empty file made by the agent, makes the app write every setting to
+ *   `settings.current.json`, which is deleted about a minute later.
  *
  * See `docs/agent-settings.md`.
  */
