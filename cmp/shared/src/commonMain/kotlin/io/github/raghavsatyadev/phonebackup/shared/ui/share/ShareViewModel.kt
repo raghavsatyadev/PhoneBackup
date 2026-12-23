@@ -8,6 +8,8 @@ import io.github.raghavsatyadev.phonebackup.shared.data.ShareQueue
 import io.github.raghavsatyadev.phonebackup.shared.data.saveImportedDate
 import io.github.raghavsatyadev.phonebackup.shared.model.DateSource
 import io.github.raghavsatyadev.phonebackup.shared.resources.Res
+import io.github.raghavsatyadev.phonebackup.shared.resources.msg_import_failed_one
+import io.github.raghavsatyadev.phonebackup.shared.resources.msg_import_failed_other
 import io.github.raghavsatyadev.phonebackup.shared.resources.msg_upload_cancelled
 import io.github.raghavsatyadev.phonebackup.shared.resources.msg_upload_done
 import io.github.raghavsatyadev.phonebackup.shared.resources.msg_upload_partial
@@ -17,6 +19,7 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
@@ -50,6 +53,7 @@ class ShareViewModel(
           copying = copy,
           isUploading = upload != null,
           currentProgress = upload?.fileFraction ?: 0f,
+          uploadFraction = upload?.fraction ?: 0f,
           serverConfigured = active?.config?.isComplete == true,
           pcs = list.servers.filter { it.config.isComplete }.map { PcChoice(it.localId, it.label) }.toImmutableList(),
           activePc = active?.localId,
@@ -78,6 +82,14 @@ class ShareViewModel(
         _messages.send(message)
       }
     }
+    viewModelScope.launch {
+      queue.importFailures.collect { failed ->
+        val msg =
+          if (failed == 1) ShareMessage(Res.string.msg_import_failed_one)
+          else ShareMessage(Res.string.msg_import_failed_other, failed.toString())
+        _messages.send(msg)
+      }
+    }
   }
 
   fun onEvent(event: ShareEvent) {
@@ -103,13 +115,53 @@ class ShareViewModel(
     }
   }
 
+  /** Pings the active PC on resume and every 20 s while the Share screen is visible. */
+  suspend fun watchConnection() {
+    while (true) {
+      pingActiveServer()
+      delay(20_000)
+    }
+  }
+
+  private suspend fun pingActiveServer() {
+    val config = settings.config.value
+    if (!config.isComplete) {
+      form.update { it.copy(serverReachable = false) }
+      return
+    }
+    val reachable =
+      try {
+        uploads.ping(config)
+        true
+      } catch (e: CancellationException) {
+        throw e
+      } catch (_: Exception) {
+        false
+      }
+    if (settings.config.value == config) {
+      form.update { it.copy(serverReachable = reachable) }
+    }
+  }
+
   /** Keeps the last list when the PC can't be reached, unless photos now go to another PC. */
   private var albumsFor: ServerConfig? = null
 
   private suspend fun loadAlbums(config: ServerConfig) {
-    if (config != albumsFor) form.update { it.copy(albums = persistentListOf()) }
+    if (config != albumsFor) form.update { it.copy(albums = persistentListOf(), serverReachable = false) }
     albumsFor = config
-    if (!config.isComplete) return
+    if (!config.isComplete) {
+      form.update { it.copy(serverReachable = false) }
+      return
+    }
+    try {
+      uploads.ping(config)
+      form.update { it.copy(serverReachable = true) }
+    } catch (e: CancellationException) {
+      throw e
+    } catch (_: Exception) {
+      form.update { it.copy(serverReachable = false) }
+      return
+    }
     val albums =
       try {
         uploads.albums(config)

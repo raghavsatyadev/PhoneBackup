@@ -28,15 +28,12 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import io.github.raghavsatyadev.phonebackup.shared.backup.data.AdbDevice
 import io.github.raghavsatyadev.phonebackup.shared.backup.data.Transfer
-import io.github.raghavsatyadev.phonebackup.shared.resources.Res
-import io.github.raghavsatyadev.phonebackup.shared.resources.ic_check_circle
-import io.github.raghavsatyadev.phonebackup.shared.resources.ic_error
-import io.github.raghavsatyadev.phonebackup.shared.resources.ic_play
-import io.github.raghavsatyadev.phonebackup.shared.resources.ic_smartphone
-import io.github.raghavsatyadev.phonebackup.shared.resources.ic_wifi
+import io.github.raghavsatyadev.phonebackup.shared.resources.*
 import io.github.raghavsatyadev.phonebackup.shared.ui.PreviewTheme
 import kotlinx.collections.immutable.persistentListOf
 import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * Focused Desktop Backup hero card: Server Online status pill, connected phone & latest backup
@@ -83,7 +80,7 @@ fun BackupHeroCard(
               modifier = Modifier.size(16.dp),
             )
             Text(
-              text = if (state.connected) "Server Online" else "Server Offline",
+              text = stringResource(if (state.connected) Res.string.backup_server_online else Res.string.backup_server_offline),
               style = MaterialTheme.typography.labelLarge,
               fontWeight = FontWeight.Medium,
               color = if (state.connected) colors.onPrimaryContainer else colors.onErrorContainer,
@@ -107,10 +104,10 @@ fun BackupHeroCard(
             )
             Text(
               text =
-                when (state.devices.size) {
-                  0 -> "No phone connected"
-                  1 -> "1 phone connected"
-                  else -> "${state.devices.size} phones connected"
+                if (state.devices.isEmpty()) {
+                  stringResource(Res.string.backup_phones_none)
+                } else {
+                  pluralStringResource(Res.plurals.backup_phones_connected, state.devices.size, state.devices.size)
                 },
               style = MaterialTheme.typography.labelLarge,
               color = colors.onSecondaryContainer,
@@ -122,19 +119,24 @@ fun BackupHeroCard(
       // Main device & destination summary
       val headline =
         when {
-          !state.connected -> "Backup server unreachable"
+          !state.connected -> stringResource(Res.string.backup_hero_unreachable)
           activeDevice != null -> activeDevice.label
-          else -> "Connect a phone to back up"
+          else -> stringResource(Res.string.backup_hero_connect_phone)
         }
       val subtitle =
         when {
-          !state.connected -> "Check that the PhoneBackup server is running on this PC."
-          activeDevice == null -> "Plug in via USB or connect over wireless debugging on your home Wi-Fi."
+          !state.connected -> stringResource(Res.string.backup_hero_sub_offline)
+          activeDevice == null -> stringResource(Res.string.backup_hero_sub_no_phone)
           state.sources.isNotEmpty() && state.destination.isNotBlank() ->
-            "${state.sources.size} folder(s) → ${state.destination}"
+            pluralStringResource(Res.plurals.backup_hero_folders_dest, state.sources.size, state.sources.size, state.destination)
           latestTransfer != null ->
-            "Latest backup: ${latestTransfer.handledFiles}/${latestTransfer.totalFiles} files (${latestTransfer.status})"
-          else -> "Select phone folders and a destination folder below to start."
+            stringResource(
+              Res.string.backup_hero_latest,
+              latestTransfer.handledFiles,
+              latestTransfer.totalFiles,
+              latestTransfer.status,
+            )
+          else -> stringResource(Res.string.backup_hero_sub_ready)
         }
 
       Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -162,7 +164,7 @@ fun BackupHeroCard(
         ) {
           Icon(painterResource(Res.drawable.ic_wifi), null, Modifier.size(ButtonDefaults.iconSizeFor(height)))
           Spacer(Modifier.width(ButtonDefaults.iconSpacingFor(height)))
-          Text("Connect Phone over Wi-Fi", style = ButtonDefaults.textStyleFor(height))
+          Text(stringResource(Res.string.backup_cta_connect_wifi), style = ButtonDefaults.textStyleFor(height))
         }
       } else {
         Button(
@@ -174,7 +176,7 @@ fun BackupHeroCard(
         ) {
           Icon(painterResource(Res.drawable.ic_play), null, Modifier.size(ButtonDefaults.iconSizeFor(height)))
           Spacer(Modifier.width(ButtonDefaults.iconSpacingFor(height)))
-          Text("Back Up Now", style = ButtonDefaults.textStyleFor(height))
+          Text(stringResource(Res.string.backup_cta_now), style = ButtonDefaults.textStyleFor(height))
         }
       }
     }

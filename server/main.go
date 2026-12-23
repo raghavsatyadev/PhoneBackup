@@ -296,7 +296,7 @@ func handleBackup(args []string) {
 
 	status := &BackupStatus{
 		Version:      1,
-		ID:           fmt.Sprintf("%x", time.Now().UnixNano())[:8],
+		ID:           newTransferID(),
 		ActiveSerial: serial,
 		Sources:      sources,
 		RemoteDirs:   sources,

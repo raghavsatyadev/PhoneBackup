@@ -4,10 +4,13 @@ package io.github.raghavsatyadev.phonebackup.shared.ui.library
 
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -35,7 +38,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
@@ -43,7 +48,7 @@ import io.github.raghavsatyadev.phonebackup.shared.data.GalleryClient
 import io.github.raghavsatyadev.phonebackup.shared.data.GalleryPhoto
 import io.github.raghavsatyadev.phonebackup.shared.data.ServerConfig
 import io.github.raghavsatyadev.phonebackup.shared.nav.bucketContainerKey
-import io.github.raghavsatyadev.phonebackup.shared.nav.sharedContainer
+import io.github.raghavsatyadev.appkit.nav3.sharedContainer
 import io.github.raghavsatyadev.phonebackup.shared.resources.Res
 import io.github.raghavsatyadev.phonebackup.shared.resources.bucket_count
 import io.github.raghavsatyadev.phonebackup.shared.resources.ic_burst
@@ -119,9 +124,10 @@ internal fun PhotoGrid(state: LibraryUiState, photos: List<GalleryPhoto>, onEven
     items(photos, key = { it.id }) { p ->
       val interactionSource = remember { MutableInteractionSource() }
       val hovered by interactionSource.collectIsHoveredAsState()
+      val focused by interactionSource.collectIsFocusedAsState()
       val hoverScrim by
         animateColorAsState(
-          targetValue = if (hovered) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f) else Color.Transparent,
+          targetValue = if (hovered || focused) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f) else Color.Transparent,
           animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
           label = "photoHover",
         )
@@ -129,8 +135,15 @@ internal fun PhotoGrid(state: LibraryUiState, photos: List<GalleryPhoto>, onEven
         Modifier.aspectRatio(1f)
           .clip(PhotoTileShape)
           .background(MaterialTheme.colorScheme.surfaceContainerLow, PhotoTileShape)
+          .then(
+            if (focused) Modifier.border(2.dp, MaterialTheme.colorScheme.primary, PhotoTileShape) else Modifier
+          )
           .hoverable(interactionSource)
-          .clickable(interactionSource = interactionSource, indication = null) { onEvent(LibraryEvent.Open(p.id)) }
+          .clickable(
+            interactionSource = interactionSource,
+            indication = LocalIndication.current,
+            role = Role.Button,
+          ) { onEvent(LibraryEvent.Open(p.id)) }
       ) {
         SharedThumb(state.config, p)
         Box(Modifier.fillMaxSize().background(hoverScrim))
@@ -169,11 +182,12 @@ private fun PhotoBadge(content: @Composable () -> Unit) {
 
 /** A server preview: small and cropped for grids, large and whole for the viewer. */
 @Composable
-fun Thumb(config: ServerConfig, photo: GalleryPhoto, modifier: Modifier = Modifier, large: Boolean = false) {
+fun Thumb(config: ServerConfig, photo: GalleryPhoto, modifier: Modifier = Modifier, large: Boolean = false, onSize: (Size) -> Unit = {}) {
   AsyncImage(
     model = GalleryClient.thumbUrl(config, photo.id, large),
     contentDescription = photo.caption.ifBlank { photo.fileName },
     contentScale = if (large) ContentScale.Fit else ContentScale.Crop,
+    onSuccess = { onSize(it.painter.intrinsicSize) },
     modifier = modifier,
   )
 }

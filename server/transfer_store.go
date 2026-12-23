@@ -146,13 +146,16 @@ func LoadStatusFile(target string) (*BackupStatus, error) {
 		status.Sources = strings.Split(status.RemoteDir, ",")
 	}
 
+	actualDir := filepath.Dir(statusPath)
+	if strings.EqualFold(filepath.Base(actualDir), "logs") {
+		actualDir = filepath.Dir(actualDir)
+	}
+	if abs, absErr := filepath.Abs(actualDir); absErr == nil {
+		actualDir = abs
+	}
+	storedLocalDir := status.LocalDir
 	if status.LocalDir == "" {
-		parent := filepath.Dir(statusPath)
-		if strings.EqualFold(filepath.Base(parent), "logs") {
-			status.LocalDir = filepath.Dir(parent)
-		} else {
-			status.LocalDir = parent
-		}
+		status.LocalDir = actualDir
 	}
 
 	// Ensure DeviceSerials includes ActiveSerial
@@ -169,12 +172,14 @@ func LoadStatusFile(target string) (*BackupStatus, error) {
 		}
 	}
 
-	// If files list was split into logs/files_catalog.json, load it
+	// If files list was split into logs/files_catalog.json, load it (prefer actualDir so moved folders find their own catalog)
 	if len(status.Files) == 0 {
 		candidates := []string{
-			filepath.Join(status.LocalDir, "logs", "files_catalog.json"),
+			filepath.Join(actualDir, "logs", "files_catalog.json"),
+			filepath.Join(actualDir, "files_catalog.json"),
 			filepath.Join(filepath.Dir(statusPath), "logs", "files_catalog.json"),
 			filepath.Join(filepath.Dir(statusPath), "files_catalog.json"),
+			filepath.Join(status.LocalDir, "logs", "files_catalog.json"),
 			filepath.Join(status.LocalDir, "files_catalog.json"),
 		}
 		for _, cp := range candidates {
@@ -198,9 +203,11 @@ func LoadStatusFile(target string) (*BackupStatus, error) {
 	// If failedList was split into logs/failed_files.json, load it
 	if len(status.FailedList) == 0 {
 		failedCandidates := []string{
-			filepath.Join(status.LocalDir, "logs", "failed_files.json"),
+			filepath.Join(actualDir, "logs", "failed_files.json"),
+			filepath.Join(actualDir, "failed_files.json"),
 			filepath.Join(filepath.Dir(statusPath), "logs", "failed_files.json"),
 			filepath.Join(filepath.Dir(statusPath), "failed_files.json"),
+			filepath.Join(status.LocalDir, "logs", "failed_files.json"),
 			filepath.Join(status.LocalDir, "failed_files.json"),
 		}
 		for _, fp := range failedCandidates {
@@ -217,7 +224,53 @@ func LoadStatusFile(target string) (*BackupStatus, error) {
 		}
 	}
 
+	// B9: if the backup folder was moved/renamed on disk, rebase LocalDir and catalog paths to actualDir.
+	if storedLocalDir != "" && !sameCleanPath(storedLocalDir, actualDir) {
+		rebaseBackupPaths(&status, storedLocalDir, actualDir)
+	}
+	status.LocalDir = actualDir
+
+	// A status loaded from disk cannot still be actively running or scanning.
+	if status.Status == StatusRunning || status.Status == StatusScanning {
+		status.Status = StatusPaused
+	}
+
 	return &status, nil
+}
+
+func sameCleanPath(a, b string) bool {
+	ca, cb := filepath.Clean(a), filepath.Clean(b)
+	return strings.EqualFold(ca, cb)
+}
+
+func rebaseLocalPath(p, oldRoot, newRoot string) string {
+	if p == "" {
+		return p
+	}
+	cleanOld := filepath.Clean(oldRoot)
+	cleanP := filepath.Clean(p)
+	if strings.EqualFold(cleanP, cleanOld) {
+		return newRoot
+	}
+	prefix := cleanOld + string(filepath.Separator)
+	if len(cleanP) > len(prefix) && strings.EqualFold(cleanP[:len(prefix)], prefix) {
+		rel := cleanP[len(prefix):]
+		return filepath.Join(newRoot, rel)
+	}
+	return p
+}
+
+func rebaseBackupPaths(status *BackupStatus, oldRoot, newRoot string) {
+	for _, f := range status.Files {
+		if f != nil {
+			f.LocalPath = rebaseLocalPath(f.LocalPath, oldRoot, newRoot)
+		}
+	}
+	for _, f := range status.FailedList {
+		if f != nil {
+			f.LocalPath = rebaseLocalPath(f.LocalPath, oldRoot, newRoot)
+		}
+	}
 }
 
 // AddDeviceSerial makes newSerial (an adb serial: USB or ip:port) the active connection and remembers it.
@@ -247,23 +300,19 @@ func (s *BackupStatus) AddKnownSerial(newSerial string) {
 }
 
 // MatchesDevice checks if a connected serial or hardware ID belongs to this backup.
+// Transient serials (Wi-Fi ip:port or emulator-*) can be reused by a different device,
+// so when a hardware serial is already stored, a different hardwareID is a mismatch.
 func (s *BackupStatus) MatchesDevice(serial string, hardwareID string) bool {
-	if s.ActiveSerial == serial {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	if isTransientSerial(serial) && hardwareID != "" && s.hasStoredHardwareSerialLocked() {
+		return s.hasSerialLocked(hardwareID)
+	}
+	if s.hasSerialLocked(serial) {
 		return true
 	}
-	for _, x := range s.DeviceSerials {
-		if x == serial {
-			return true
-		}
-	}
-	if hardwareID != "" {
-		for _, x := range s.DeviceSerials {
-			if x == hardwareID {
-				return true
-			}
-		}
-	}
-	return false
+	return hardwareID != "" && s.hasSerialLocked(hardwareID)
 }
 
 // Save writes the lightweight status checkpoint in phonebackup_status.json and the full file catalog in logs/files_catalog.json.
@@ -299,16 +348,22 @@ func (s *BackupStatus) Save() error {
 	if len(s.Files) > 0 {
 		catalogPath := filepath.Join(logsDir, "files_catalog.json")
 		rawCatalog, err := json.MarshalIndent(s.Files, "", "  ")
-		if err == nil {
-			_ = writeFileAtomic(catalogPath, rawCatalog, 0644)
+		if err != nil {
+			return err
+		}
+		if err := writeFileAtomic(catalogPath, rawCatalog, 0644); err != nil {
+			return err
 		}
 	}
 
 	// 2. Write logs/failed_files.json (contains current failed files for fast inspection)
 	failedPath := filepath.Join(logsDir, "failed_files.json")
 	rawFailed, err := json.MarshalIndent(s.FailedList, "", "  ")
-	if err == nil {
-		_ = writeFileAtomic(failedPath, rawFailed, 0644)
+	if err != nil {
+		return err
+	}
+	if err := writeFileAtomic(failedPath, rawFailed, 0644); err != nil {
+		return err
 	}
 
 	// 3. Write phonebackup_status.json inside logs/ AND at root directory WITHOUT the massive files array (checkpoint < 15KB)

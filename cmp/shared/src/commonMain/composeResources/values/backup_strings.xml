@@ -116,4 +116,31 @@
   <string name="backup_log_failed">Failed</string>
   <string name="backup_log_skipped">Skipped</string>
   <string name="backup_log_done">Copied</string>
+
+  <string name="backup_server_online">Server Online</string>
+  <string name="backup_server_offline">Server Offline</string>
+  <string name="backup_phones_none">No phone connected</string>
+  <plurals name="backup_phones_connected">
+    <item quantity="one">%1$d phone connected</item>
+    <item quantity="other">%1$d phones connected</item>
+  </plurals>
+  <string name="backup_hero_unreachable">Backup server unreachable</string>
+  <string name="backup_hero_connect_phone">Connect a phone to back up</string>
+  <string name="backup_hero_sub_offline">Check that the PhoneBackup server is running on this PC.</string>
+  <string name="backup_hero_sub_no_phone">Plug in via USB or connect over wireless debugging on your home Wi-Fi.</string>
+  <plurals name="backup_hero_folders_dest">
+    <item quantity="one">%1$d folder → %2$s</item>
+    <item quantity="other">%1$d folders → %2$s</item>
+  </plurals>
+  <string name="backup_hero_latest">Latest backup: %1$d/%2$d files (%3$s)</string>
+  <string name="backup_hero_sub_ready">Select phone folders and a destination folder below to start.</string>
+  <string name="backup_cta_connect_wifi">Connect Phone over Wi-Fi</string>
+  <string name="backup_cta_now">Back Up Now</string>
+  <string name="backup_rules_hide">Hide backup rules &amp; folders</string>
+  <string name="backup_rules_configure">Configure device, folders &amp; destination</string>
+  <string name="backup_no_destination">No destination set</string>
+  <plurals name="backup_rules_summary">
+    <item quantity="one">%1$d folder · %2$s</item>
+    <item quantity="other">%1$d folders · %2$s</item>
+  </plurals>
 </resources>

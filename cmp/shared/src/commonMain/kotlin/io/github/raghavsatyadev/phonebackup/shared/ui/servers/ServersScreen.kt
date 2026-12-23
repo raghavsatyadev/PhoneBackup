@@ -39,14 +39,16 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.AndroidUiModes
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.offset
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.raghavsatyadev.appkit.diagnostics.DiagnosticsManager
 import io.github.raghavsatyadev.appkit.diagnostics.ui.DiagnosticsSettingsSection
@@ -54,7 +56,7 @@ import io.github.raghavsatyadev.phonebackup.shared.data.FoundServer
 import io.github.raghavsatyadev.phonebackup.shared.nav.NEW_SERVER_CONTAINER_KEY
 import io.github.raghavsatyadev.phonebackup.shared.nav.NewServerCorner
 import io.github.raghavsatyadev.phonebackup.shared.nav.serverContainerKey
-import io.github.raghavsatyadev.phonebackup.shared.nav.sharedContainer
+import io.github.raghavsatyadev.appkit.nav3.sharedContainer
 import io.github.raghavsatyadev.phonebackup.shared.resources.Res
 import io.github.raghavsatyadev.phonebackup.shared.resources.action_add_by_address
 import io.github.raghavsatyadev.phonebackup.shared.resources.action_back
@@ -149,16 +151,18 @@ fun ServersContent(
   /** Local crash logs and bug reports; null in previews. */
   diagnostics: (@Composable () -> Unit)? = null,
 ) {
-  var pendingDelete by remember { mutableStateOf<SavedRow?>(null) }
+  // U9: rememberSaveable keeps the delete confirmation dialog open across rotation.
+  var pendingDeleteId by rememberSaveable { mutableStateOf<String?>(null) }
+  val pendingDelete = pendingDeleteId?.let { id -> state.saved.firstOrNull { it.localId == id } }
   pendingDelete?.let { row ->
     AlertDialog(
-      onDismissRequest = { pendingDelete = null },
+      onDismissRequest = { pendingDeleteId = null },
       title = { Text(stringResource(Res.string.servers_remove_title, row.label)) },
       text = { Text(stringResource(Res.string.servers_remove_body)) },
       confirmButton = {
         TextButton(
           onClick = {
-            pendingDelete = null
+            pendingDeleteId = null
             onEvent(ServersEvent.Remove(row.localId))
           },
         ) {
@@ -166,7 +170,7 @@ fun ServersContent(
         }
       },
       dismissButton = {
-        TextButton(onClick = { pendingDelete = null }) {
+        TextButton(onClick = { pendingDeleteId = null }) {
           Text(stringResource(Res.string.action_cancel))
         }
       },
@@ -224,7 +228,7 @@ fun ServersContent(
           row = row,
           onSelect = { onEvent(ServersEvent.Activate(row.localId)) },
           onEdit = { onEdit(row.localId) },
-          onRemove = { pendingDelete = row },
+          onRemove = { pendingDeleteId = row.localId },
           onPair = { onPair(row.address, row.label) },
         )
       }
@@ -234,6 +238,13 @@ fun ServersContent(
         ExpressiveThemeSwitchRow(
           themeMode,
           onThemeMode,
+          // The row adds its own 16 dp side margin on top of the list's; widen it to match the other cards.
+          modifier =
+            Modifier.layout { measurable, constraints ->
+              val extra = 32.dp.roundToPx()
+              val placeable = measurable.measure(constraints.offset(horizontal = extra))
+              layout(placeable.width - extra, placeable.height) { placeable.place(-extra / 2, 0) }
+            },
           lightLabel = stringResource(Res.string.theme_light),
           darkLabel = stringResource(Res.string.theme_dark),
         )

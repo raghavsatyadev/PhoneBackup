@@ -3,7 +3,9 @@
 package io.github.raghavsatyadev.phonebackup.shared.backup
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Modifier
+import io.github.raghavsatyadev.appkit.nav3.sharedContainer
 import io.github.raghavsatyadev.phonebackup.shared.LocalAppNav
 import io.github.raghavsatyadev.phonebackup.shared.backup.data.BackupApi
 import io.github.raghavsatyadev.phonebackup.shared.backup.data.TransferFeed
@@ -12,7 +14,6 @@ import io.github.raghavsatyadev.phonebackup.shared.nav.PhoneFoldersKey
 import io.github.raghavsatyadev.phonebackup.shared.nav.ServersKey
 import io.github.raghavsatyadev.phonebackup.shared.nav.TransferKey
 import io.github.raghavsatyadev.phonebackup.shared.nav.open
-import io.github.raghavsatyadev.phonebackup.shared.nav.sharedContainer
 import io.github.raghavsatyadev.phonebackup.shared.nav.transferContainerKey
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
@@ -62,7 +63,13 @@ fun backupModule(pickFolder: (suspend (String) -> String?)?, pickStatusFile: (su
     val backStack = LocalAppNav.current.backStack
     val backup = koinInject<BackupViewModel>()
     // Grows out of the backup's card in the Backup tab (see AppNavDisplay and sharedContainer).
-    Box(Modifier.sharedContainer(transferContainerKey(key.id), fullScreen = true)) {
+    Box(
+      Modifier.sharedContainer(
+        transferContainerKey(key.id),
+        fullScreen = true,
+        backdrop = MaterialTheme.colorScheme.background,
+      )
+    ) {
       TransferRoute(
         koinViewModel<TransferViewModel> { parametersOf(key.id) },
         rememberConfirmingActions(rememberTransferActions(backup::onEvent)),

@@ -66,7 +66,7 @@ import io.github.raghavsatyadev.phonebackup.shared.data.GalleryClient
 import io.github.raghavsatyadev.phonebackup.shared.data.GalleryPerson
 import io.github.raghavsatyadev.phonebackup.shared.data.ServerConfig
 import io.github.raghavsatyadev.phonebackup.shared.nav.personContainerKey
-import io.github.raghavsatyadev.phonebackup.shared.nav.sharedContainer
+import io.github.raghavsatyadev.appkit.nav3.sharedContainer
 import io.github.raghavsatyadev.phonebackup.shared.resources.Res
 import io.github.raghavsatyadev.phonebackup.shared.resources.action_cancel
 import io.github.raghavsatyadev.phonebackup.shared.resources.action_rename

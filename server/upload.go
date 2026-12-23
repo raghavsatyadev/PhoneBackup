@@ -9,6 +9,7 @@ package main
 // <uploadRoot>/<album>/.phonebackup/<fileName>.json and the file's mtime is set to takenAt.
 
 import (
+	"bytes"
 	"crypto/rand"
 	"crypto/subtle"
 	"encoding/hex"
@@ -23,6 +24,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -53,12 +55,13 @@ type uploadResult struct {
 
 // UploadServer holds the upload root and the shared secret.
 type UploadServer struct {
-	Root   *RootDir
-	Token  string
-	Vision *VisionWorker // nil when vision tagging is off
-	Faces  *FaceWorker   // nil when face models are absent
-	Groups *GroupIndex   // nil in tests; rebuilds similar-photo groups after uploads
-	Pairs  *PairBook     // nil turns pairing off
+	Root    *RootDir
+	Token   string
+	Vision  *VisionWorker // nil when vision tagging is off
+	Faces   *FaceWorker   // nil when face models are absent
+	Groups  *GroupIndex   // nil in tests; rebuilds similar-photo groups after uploads
+	Pairs   *PairBook     // nil turns pairing off
+	storeMu sync.Mutex
 }
 
 // LoadOrCreateUploadToken keeps one random token per machine under the user config dir.
@@ -269,15 +272,32 @@ func (u *UploadServer) store(root string, src io.Reader, m *PhotoMeta) (uploadRe
 	}
 	m.SizeBytes = size
 
-	final, skipped := pickTargetName(albumDir, name, size)
+	u.storeMu.Lock()
+	final, skipped := pickTargetName(albumDir, name, size, tmpName)
 	if !skipped {
 		if err := os.Rename(tmpName, filepath.Join(albumDir, final)); err != nil {
+			u.storeMu.Unlock()
 			return uploadResult{}, err
 		}
 	}
+	u.storeMu.Unlock()
+
 	m.FileName = final
 	if skipped {
-		// Same name and size already on disk: keep its mtime and saved tags untouched.
+		// Same name, size and content already on disk: keep its mtime and saved tags untouched,
+		// unless a previous metadata write failed and the DB row is missing (B18).
+		if _, exists := readPhotoMeta(root, m.Album, final); !exists {
+			if m.TakenAt.IsZero() {
+				if fi, err := os.Stat(filepath.Join(albumDir, final)); err == nil {
+					m.TakenAt = fi.ModTime()
+				} else {
+					m.TakenAt = m.UploadedAt
+				}
+			}
+			if err := savePhotoMeta(albumDir, m); err != nil {
+				return uploadResult{}, err
+			}
+		}
 		return uploadResult{FileName: final, Album: m.Album, Skipped: true, Size: size}, nil
 	}
 	target := filepath.Join(albumDir, final)
@@ -292,9 +312,9 @@ func (u *UploadServer) store(root string, src io.Reader, m *PhotoMeta) (uploadRe
 	return uploadResult{FileName: final, Album: m.Album, Skipped: skipped, Size: size}, nil
 }
 
-// pickTargetName returns name if free, the existing name when it holds a same-size file
+// pickTargetName returns name if free, the existing name when it holds a byte-identical file
 // (a retried upload), or name with a " (n)" suffix otherwise.
-func pickTargetName(dir, name string, size int64) (string, bool) {
+func pickTargetName(dir, name string, size int64, tmpPath string) (string, bool) {
 	ext := filepath.Ext(name)
 	base := strings.TrimSuffix(name, ext)
 	for i := 0; i < 10000; i++ {
@@ -302,15 +322,46 @@ func pickTargetName(dir, name string, size int64) (string, bool) {
 		if i > 0 {
 			candidate = fmt.Sprintf("%s (%d)%s", base, i, ext)
 		}
-		fi, err := os.Stat(filepath.Join(dir, candidate))
+		target := filepath.Join(dir, candidate)
+		fi, err := os.Stat(target)
 		if os.IsNotExist(err) {
 			return candidate, false
 		}
-		if err == nil && fi.Size() == size {
+		if err == nil && fi.Size() == size && filesEqual(target, tmpPath) {
 			return candidate, true
 		}
 	}
 	return fmt.Sprintf("%s-%d%s", base, time.Now().UnixNano(), ext), false
+}
+
+// filesEqual compares two files byte-for-byte.
+func filesEqual(a, b string) bool {
+	fa, err := os.Open(a)
+	if err != nil {
+		return false
+	}
+	defer fa.Close()
+	fb, err := os.Open(b)
+	if err != nil {
+		return false
+	}
+	defer fb.Close()
+
+	bufA := make([]byte, 32*1024)
+	bufB := make([]byte, 32*1024)
+	for {
+		na, errA := io.ReadFull(fa, bufA)
+		nb, errB := io.ReadFull(fb, bufB)
+		if na != nb || !bytes.Equal(bufA[:na], bufB[:nb]) {
+			return false
+		}
+		if (errA == io.EOF || errA == io.ErrUnexpectedEOF) && (errB == io.EOF || errB == io.ErrUnexpectedEOF) {
+			return true
+		}
+		if errA != nil || errB != nil {
+			return false
+		}
+	}
 }
 
 var (

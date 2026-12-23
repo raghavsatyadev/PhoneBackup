@@ -60,10 +60,10 @@ import androidx.navigationevent.compose.rememberNavigationEventState
 import io.github.raghavsatyadev.appkit.components.IconTooltip
 import io.github.raghavsatyadev.appkit.components.OverflowMenu
 import io.github.raghavsatyadev.appkit.components.OverflowMenuItem
+import io.github.raghavsatyadev.appkit.nav3.NavTransitions
 import io.github.raghavsatyadev.appkit.nav3.rememberPredictiveBack
-import io.github.raghavsatyadev.phonebackup.shared.nav.NavTransitions
+import io.github.raghavsatyadev.appkit.nav3.sharedContainer
 import io.github.raghavsatyadev.phonebackup.shared.nav.bucketContainerKey
-import io.github.raghavsatyadev.phonebackup.shared.nav.sharedContainer
 import io.github.raghavsatyadev.phonebackup.shared.resources.Res
 import io.github.raghavsatyadev.phonebackup.shared.resources.action_back
 import io.github.raghavsatyadev.phonebackup.shared.resources.action_more
@@ -77,8 +77,10 @@ import io.github.raghavsatyadev.phonebackup.shared.resources.ic_refresh
 import io.github.raghavsatyadev.phonebackup.shared.resources.ic_settings
 import io.github.raghavsatyadev.phonebackup.shared.resources.library_empty
 import io.github.raghavsatyadev.phonebackup.shared.resources.library_error
+import io.github.raghavsatyadev.phonebackup.shared.resources.library_not_paired
 import io.github.raghavsatyadev.phonebackup.shared.resources.library_title
 import io.github.raghavsatyadev.phonebackup.shared.resources.no_category
+import io.github.raghavsatyadev.phonebackup.shared.resources.share_cta_connect_pc
 import io.github.raghavsatyadev.phonebackup.shared.resources.view_albums
 import io.github.raghavsatyadev.phonebackup.shared.resources.view_all
 import io.github.raghavsatyadev.phonebackup.shared.resources.view_categories
@@ -201,6 +203,12 @@ private fun LibraryEmptyPreview() {
   PreviewTheme(dark = false) { LibraryContent(state = previewLibraryState(empty = true), onEvent = {}, onOpenSettings = {}) }
 }
 
+@Preview(name = "Not paired", showBackground = true, widthDp = 412, heightDp = 891)
+@Composable
+private fun LibraryNotPairedPreview() {
+  PreviewTheme(dark = false) { LibraryContent(state = LibraryUiState(), onEvent = {}, onOpenSettings = {}) }
+}
+
 @Preview(name = "Error", showBackground = true, widthDp = 412, heightDp = 891)
 @Composable
 private fun LibraryErrorPreview() {
@@ -274,7 +282,16 @@ private fun LibraryScaffold(
       ) { bucket ->
         val shown = state.copy(bucket = bucket)
         val container =
-          if (bucket != null) Modifier.sharedContainer(bucketContainerKey(bucket), this, fullScreen = true) else Modifier
+          if (bucket != null) {
+            Modifier.sharedContainer(
+              bucketContainerKey(bucket),
+              this,
+              fullScreen = true,
+              backdrop = MaterialTheme.colorScheme.background,
+            )
+          } else {
+            Modifier
+          }
         val visibility = this
         Box(container.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
           // The view buttons (All, Albums, People and so on) fade through.
@@ -286,6 +303,13 @@ private fun LibraryScaffold(
                 Message(stringResource(Res.string.library_error, error)) {
                   Button(onClick = { onEvent(LibraryEvent.Refresh) }, shapes = ButtonDefaults.shapes()) {
                     Text(stringResource(Res.string.action_retry))
+                  }
+                }
+              // Before pairing there is no PC to list, so point to pairing instead of uploading.
+              page.photos.isEmpty() && !page.config.isComplete ->
+                Message(stringResource(Res.string.library_not_paired)) {
+                  Button(onClick = onOpenSettings, shapes = ButtonDefaults.shapes()) {
+                    Text(stringResource(Res.string.share_cta_connect_pc))
                   }
                 }
               page.photos.isEmpty() && !page.loading -> Message(stringResource(Res.string.library_empty)) {}

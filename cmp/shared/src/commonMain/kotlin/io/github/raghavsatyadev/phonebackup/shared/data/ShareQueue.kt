@@ -12,8 +12,14 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -21,6 +27,7 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -95,7 +102,14 @@ class ShareQueue(
   private val _summaries = MutableSharedFlow<UploadSummary>(extraBufferCapacity = 4)
   val summaries: SharedFlow<UploadSummary> = _summaries
 
+  private val _importFailures = Channel<Int>(Channel.BUFFERED)
+  val importFailures: Flow<Int> = _importFailures.receiveAsFlow()
+
   private var uploadJob: Job? = null
+
+  fun reportImportFailures(count: Int) {
+    if (count > 0) _importFailures.trySend(count)
+  }
 
   fun add(incoming: List<IncomingPhoto>) {
     if (incoming.isEmpty()) return
@@ -149,12 +163,15 @@ class ShareQueue(
     get() = uploadJob?.isActive == true
 
   /** Starts sending every waiting photo; false when one is already running or nothing waits. */
+  @OptIn(DelicateCoroutinesApi::class)
   fun upload(config: ServerConfig, album: String, tags: List<String>): Boolean {
     if (isUploading) return false
     val todo = _photos.value.filter { it.needsUpload }.map { it.id }
     if (todo.isEmpty()) return false
     _upload.value = TransferProgress(TransferPhase.Uploading, 0, todo.size)
-    uploadJob = scope.launch { runUpload(config, album, tags, todo) }
+    // B27: ATOMIC guarantees runUpload enters its try/finally even if cancel() is called before
+    // the coroutine is dispatched, without running synchronously on the caller's thread.
+    uploadJob = scope.launch(start = CoroutineStart.ATOMIC) { runUpload(config, album, tags, todo) }
     return true
   }
 
@@ -167,6 +184,7 @@ class ShareQueue(
     var failed = 0
     var cancelled = false
     try {
+      currentCoroutineContext().ensureActive()
       todo.forEachIndexed { index, id ->
         // The user may have removed it while earlier photos were uploading.
         val photo = _photos.value.firstOrNull { it.id == id && it.needsUpload } ?: return@forEachIndexed

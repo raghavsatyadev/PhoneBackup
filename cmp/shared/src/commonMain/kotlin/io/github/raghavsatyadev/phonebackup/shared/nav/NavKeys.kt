@@ -1,5 +1,7 @@
 package io.github.raghavsatyadev.phonebackup.shared.nav
 
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
 import androidx.savedstate.serialization.SavedStateConfiguration
@@ -77,3 +79,24 @@ fun NavBackStack<NavKey>.selectTab(tab: NavKey, home: NavKey = ShareKey) {
   }
   if (tab != home) add(tab)
 }
+
+/** The container of saved PC [localId]: its card in the PC list and its edit screen. */
+fun serverContainerKey(localId: String): String = "server-card-$localId"
+
+/** The container of the add-by-address button and the empty PC form it opens. */
+const val NEW_SERVER_CONTAINER_KEY = "server-new"
+
+/**
+ * Corner of the add-by-address extended FAB, pinned on the FAB and passed as the morph's start
+ * corner. It equals M3's default extended FAB shape (CornerLarge, i.e. this theme's shapes.large).
+ */
+val NewServerCorner: Dp = 24.dp
+
+/** The container of person [id]: their card in the People grid and their photos screen. */
+fun personContainerKey(id: Long): String = "person-$id"
+
+/** The container of the album, category or event [name]: its card and its photo grid. */
+fun bucketContainerKey(name: String): String = "bucket-$name"
+
+/** The container of backup [id] (desktop): its card in the Backup tab and its detail screen. */
+fun transferContainerKey(id: String): String = "transfer-$id"

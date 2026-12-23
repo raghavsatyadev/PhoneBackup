@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -37,28 +38,41 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.tooling.preview.AndroidUiModes
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
 import io.github.raghavsatyadev.phonebackup.shared.nav.NEW_SERVER_CONTAINER_KEY
 import io.github.raghavsatyadev.phonebackup.shared.nav.NewServerCorner
 import io.github.raghavsatyadev.phonebackup.shared.nav.serverContainerKey
-import io.github.raghavsatyadev.phonebackup.shared.nav.sharedContainer
+import io.github.raghavsatyadev.appkit.nav3.sharedContainer
 import io.github.raghavsatyadev.appkit.components.IconTooltip
 import io.github.raghavsatyadev.phonebackup.shared.ui.PreviewTheme
 import io.github.raghavsatyadev.phonebackup.shared.resources.Res
 import io.github.raghavsatyadev.phonebackup.shared.resources.action_add_by_address
 import io.github.raghavsatyadev.phonebackup.shared.resources.action_back
+import io.github.raghavsatyadev.phonebackup.shared.resources.action_discard
+import io.github.raghavsatyadev.phonebackup.shared.resources.action_hide_token
+import io.github.raghavsatyadev.phonebackup.shared.resources.action_keep_editing
 import io.github.raghavsatyadev.phonebackup.shared.resources.action_pair
+import io.github.raghavsatyadev.phonebackup.shared.resources.action_show_token
 import io.github.raghavsatyadev.phonebackup.shared.resources.ic_computer
 import io.github.raghavsatyadev.phonebackup.shared.resources.name_label
 import io.github.raghavsatyadev.phonebackup.shared.resources.action_save
@@ -72,6 +86,8 @@ import io.github.raghavsatyadev.phonebackup.shared.resources.ic_error
 import io.github.raghavsatyadev.phonebackup.shared.resources.ic_key
 import io.github.raghavsatyadev.phonebackup.shared.resources.ic_wifi
 import io.github.raghavsatyadev.phonebackup.shared.resources.saved
+import io.github.raghavsatyadev.phonebackup.shared.resources.settings_discard_body
+import io.github.raghavsatyadev.phonebackup.shared.resources.settings_discard_title
 import io.github.raghavsatyadev.phonebackup.shared.resources.settings_intro
 import io.github.raghavsatyadev.phonebackup.shared.resources.settings_title
 import io.github.raghavsatyadev.phonebackup.shared.resources.test_failed
@@ -120,13 +136,62 @@ fun SettingsContent(
   /** More settings under the form (the desktop app's photo folder). */
   extra: @Composable () -> Unit = {},
 ) {
+  val hasUnsavedChanges =
+    !state.saved && (!isNew || state.name.isNotBlank() || state.address.isNotBlank() || state.token.isNotBlank())
+  var confirmDiscard by rememberSaveable { mutableStateOf(false) }
+  var showToken by rememberSaveable { mutableStateOf(false) }
+
+  val handleBack: () -> Unit = {
+    if (hasUnsavedChanges) confirmDiscard = true else onBack()
+  }
+  val backState = rememberNavigationEventState(NavigationEventInfo.None)
+  NavigationBackHandler(
+    state = backState,
+    isBackEnabled = hasUnsavedChanges,
+    onBackCompleted = { confirmDiscard = true },
+  )
+
+  if (confirmDiscard) {
+    AlertDialog(
+      onDismissRequest = { confirmDiscard = false },
+      title = { Text(stringResource(Res.string.settings_discard_title)) },
+      text = { Text(stringResource(Res.string.settings_discard_body)) },
+      confirmButton = {
+        TextButton(
+          onClick = {
+            confirmDiscard = false
+            onBack()
+          },
+        ) {
+          Text(stringResource(Res.string.action_discard), color = MaterialTheme.colorScheme.error)
+        }
+      },
+      dismissButton = {
+        TextButton(onClick = { confirmDiscard = false }) {
+          Text(stringResource(Res.string.action_keep_editing))
+        }
+      },
+    )
+  }
+
   val containerKey = if (isNew) NEW_SERVER_CONTAINER_KEY else localId?.let(::serverContainerKey)
   val sharedMod =
     when {
       containerKey == null -> Modifier
       // A new PC's form grows out of the add-by-address FAB, so it starts from the FAB's corner.
-      isNew -> Modifier.sharedContainer(containerKey, fullScreen = true, cardCorner = NewServerCorner)
-      else -> Modifier.sharedContainer(containerKey, fullScreen = true)
+      isNew ->
+        Modifier.sharedContainer(
+          containerKey,
+          fullScreen = true,
+          cardCorner = NewServerCorner,
+          backdrop = MaterialTheme.colorScheme.background,
+        )
+      else ->
+        Modifier.sharedContainer(
+          containerKey,
+          fullScreen = true,
+          backdrop = MaterialTheme.colorScheme.background,
+        )
     }
   Scaffold(
     modifier = modifier.then(sharedMod).imePadding(),
@@ -136,7 +201,7 @@ fun SettingsContent(
         navigationIcon = {
           val backLabel = stringResource(Res.string.action_back)
           IconTooltip(backLabel) {
-            IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
+            IconButton(onClick = handleBack, shapes = IconButtonDefaults.shapes()) {
               Icon(painterResource(Res.drawable.ic_arrow_back), backLabel)
             }
           }
@@ -179,9 +244,15 @@ fun SettingsContent(
         onValueChange = { onEvent(SettingsEvent.TokenChanged(it)) },
         label = { Text(stringResource(Res.string.token_label)) },
         leadingIcon = { Icon(painterResource(Res.drawable.ic_key), null) },
+        trailingIcon = {
+          TextButton(onClick = { showToken = !showToken }) {
+            Text(stringResource(if (showToken) Res.string.action_hide_token else Res.string.action_show_token))
+          }
+        },
+        visualTransformation = if (showToken) VisualTransformation.None else PasswordVisualTransformation(),
         singleLine = true,
         shape = MaterialTheme.shapes.medium,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii, imeAction = ImeAction.Done),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
         modifier = Modifier.fillMaxWidth(),
       )
       val height = ButtonDefaults.MediumContainerHeight

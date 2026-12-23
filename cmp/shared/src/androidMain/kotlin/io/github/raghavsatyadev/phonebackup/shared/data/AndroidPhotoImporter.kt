@@ -11,6 +11,7 @@ import androidx.exifinterface.media.ExifInterface
 import io.github.raghavsatyadev.phonebackup.shared.model.DateSource
 import io.github.raghavsatyadev.phonebackup.shared.model.IncomingPhoto
 import java.io.File
+import java.io.IOException
 import java.util.UUID
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
@@ -22,6 +23,9 @@ import kotlinx.coroutines.withContext
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
+
+/** Result of importing shared/picked URIs: the successfully copied photos and how many failed. */
+data class ImportResult(val imported: List<IncomingPhoto>, val failed: Int)
 
 /**
  * Copies shared photos into app storage right away (the URI grant ends with the activity)
@@ -36,18 +40,28 @@ class AndroidPhotoImporter(context: Context, folder: String = "incoming") {
   private val known = HashSet<String>()
 
   /** [onProgress] gets (files handled so far, name of the last one) after each file. */
-  suspend fun import(uris: List<Uri>, onProgress: (Int, String) -> Unit = { _, _ -> }): List<IncomingPhoto> =
+  suspend fun import(uris: List<Uri>, onProgress: (Int, String) -> Unit = { _, _ -> }): ImportResult =
     withContext(Dispatchers.IO) {
       mutex.withLock {
-        uris
-          .filter { it.scheme == ContentResolver.SCHEME_CONTENT }
-          .mapIndexedNotNull { index, uri ->
-            val photo =
-              runCatching { copy(uri) }.onFailure { Log.w(TAG, "Could not import $uri", it) }.getOrNull()
-            onProgress(index + 1, photo?.fileName.orEmpty())
-            photo
+        val imported = mutableListOf<IncomingPhoto>()
+        var failed = 0
+        uris.forEachIndexed { index, uri ->
+          if (uri.scheme != ContentResolver.SCHEME_CONTENT) {
+            failed++
+            onProgress(index + 1, "")
+            return@forEachIndexed
           }
-          .onEach { known += it.id }
+          val photo =
+            runCatching { copy(uri) }.onFailure { Log.w(TAG, "Could not import $uri", it) }.getOrNull()
+          if (photo != null) {
+            known += photo.id
+            imported += photo
+          } else {
+            failed++
+          }
+          onProgress(index + 1, photo?.fileName.orEmpty())
+        }
+        ImportResult(imported, failed)
       }
     }
 
@@ -68,9 +82,14 @@ class AndroidPhotoImporter(context: Context, folder: String = "incoming") {
     val info = query(uri)
     val id = UUID.randomUUID().toString()
     val dir = File(root, id).apply { mkdirs() }
-    val file = File(dir, safeName(info.name, resolver.getType(uri)))
+    val finalName = safeName(info.name, resolver.getType(uri))
+    val file = File(dir, finalName)
+    // B6: copy to a dot-prefixed temp file and rename only after the stream closes cleanly,
+    // so process death mid-copy never leaves a truncated file that restoreDir would upload.
+    val tmp = File(dir, "$TMP_PREFIX$finalName")
     try {
-      resolver.openInputStream(uri)!!.use { input -> file.outputStream().use { input.copyTo(it) } }
+      resolver.openInputStream(uri)!!.use { input -> tmp.outputStream().use { input.copyTo(it) } }
+      if (!tmp.renameTo(file)) throw IOException("Could not finalize copied photo $finalName")
     } catch (e: Exception) {
       dir.deleteRecursively()
       throw e
@@ -81,7 +100,9 @@ class AndroidPhotoImporter(context: Context, folder: String = "incoming") {
   }
 
   private fun restoreDir(dir: File): IncomingPhoto? {
-    val file = dir.listFiles { f -> f.isFile && f.name != META && f.name != SENT_MARKER }?.firstOrNull()
+    // Drop incomplete dot-prefixed temp files left behind by a killed import (B6).
+    dir.listFiles { f -> f.isFile && f.name.startsWith(TMP_PREFIX) }?.forEach { it.delete() }
+    val file = dir.listFiles { f -> f.isFile && !f.name.startsWith(".") }?.firstOrNull()
     // Sent in an earlier run and never cleared: nothing left to do with it.
     if (file == null || File(dir, SENT_MARKER).exists()) {
       dir.deleteRecursively()
@@ -143,11 +164,19 @@ class AndroidPhotoImporter(context: Context, folder: String = "incoming") {
     if (!name.contains('.')) {
       MimeTypeMap.getSingleton().getExtensionFromMimeType(mime)?.let { name = "$name.$it" }
     }
-    return name.take(150)
+    // B26: preserve file extension when truncating long names.
+    if (name.length > 150) {
+      val dot = name.lastIndexOf('.')
+      val ext = if (dot > 0 && name.length - dot <= 10) name.substring(dot) else ""
+      val stem = if (ext.isNotEmpty()) name.substring(0, dot) else name
+      name = stem.take((150 - ext.length).coerceAtLeast(1)) + ext
+    }
+    return name
   }
 
   private companion object {
     const val META = ".meta"
+    const val TMP_PREFIX = ".importing_"
     const val TAG = "PhotoImporter"
   }
 }

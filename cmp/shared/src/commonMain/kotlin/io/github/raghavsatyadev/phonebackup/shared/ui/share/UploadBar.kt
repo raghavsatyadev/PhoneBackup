@@ -52,9 +52,7 @@ fun UploadProgressBar(state: ShareUiState) {
     ) {
       state.copying?.let { CopyingProgress(it) }
       if (state.isUploading) {
-        val done = state.photos.count { it.isFinished || it.status == UploadStatus.Failed }
-        val target = (done + state.currentProgress) / state.photos.size.coerceAtLeast(1)
-        val progress by animateFloatAsState(target, MaterialTheme.motionScheme.slowEffectsSpec())
+        val progress by animateFloatAsState(state.uploadFraction, MaterialTheme.motionScheme.slowEffectsSpec())
         if (animationsEnabled()) {
           LinearWavyProgressIndicator(progress = { progress }, amplitude = { 1f }, modifier = Modifier.fillMaxWidth())
         } else {

@@ -41,9 +41,21 @@ data class BackupUiState(
     get() = connected && selectedSerial != null && sources.isNotEmpty() && destination.isNotBlank() && !starting
 }
 
-/** Resuming a backup that was made from another phone than the one selected. */
+enum class MismatchAction {
+  Start,
+  Resume,
+  Retry,
+}
+
+/** Resuming, retrying, or starting a backup into a folder that belongs to another phone than the one selected. */
 @Immutable
-data class DeviceMismatch(val transfer: Transfer, val oldLabel: String, val newSerial: String, val newLabel: String)
+data class DeviceMismatch(
+  val transfer: Transfer?,
+  val oldLabel: String,
+  val newSerial: String,
+  val newLabel: String,
+  val action: MismatchAction = MismatchAction.Resume,
+)
 
 /** Ready-made name filters. */
 enum class FilterPreset(val label: StringResource, val patterns: String) {

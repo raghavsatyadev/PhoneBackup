@@ -156,7 +156,10 @@ fun PhotoViewerContent(
   val controls =
     ViewerControls(
       back = { onEvent(LibraryEvent.Back) },
-      go = { delta -> scope.launch { pager.animateScrollToPage((pager.currentPage + delta).coerceIn(0, photos.lastIndex)) } },
+      go = { delta ->
+        if (photos.isEmpty()) return@ViewerControls
+        scope.launch { pager.animateScrollToPage((pager.currentPage + delta).coerceIn(0, photos.lastIndex)) }
+      },
       zoom = { factor ->
         val z = current?.let { zooms[it.id] }
         if (z != null) scope.launch { if (factor == 0f) z.resetZoom() else z.zoomBy(factor) }
@@ -322,7 +325,7 @@ private fun Stage(
   Box(modifier) {
     HorizontalPager(pager, Modifier.fillMaxSize(), key = { photos[it].id }, beyondViewportPageCount = 1) { page ->
       val photo = photos[page]
-      Box(Modifier.fillMaxSize().viewerPhotoShare(photo.id, isCurrent = photo.id == current?.id)) {
+      ViewerPhotoPage(photo.id, isCurrent = photo.id == current?.id) {
         ZoomablePhoto(config, photo, zooms, onTap = onTap, onDismiss = controls.back)
       }
     }
@@ -368,6 +371,7 @@ private fun ZoomablePhoto(
   val image: Painter? = (loaded as? AsyncImagePainter.State.Success)?.painter
   // The thumbnail stays until the large preview is placed, so the swap never shows a black frame.
   var largeReady by remember(photo.id) { mutableStateOf(false) }
+  val share = LocalViewerShare.current
   LaunchedEffect(image) {
     if (image == null) {
       largeReady = false
@@ -375,10 +379,15 @@ private fun ZoomablePhoto(
     }
     val size = image.intrinsicSize
     if (size.isSpecified) zoom.setContentLocation(ZoomableContentLocation.scaledInsideAndCenterAligned(size))
+    share?.onPhotoSize(photo.id, size)
     largeReady = true
   }
   val flick = rememberFlickToDismissState()
-  if (flick.gestureState is FlickToDismissState.GestureState.Dismissed) LaunchedEffect(Unit) { onDismiss() }
+  // Close as soon as the flick is released: waiting for the photo to fly off left an empty black page.
+  val flicked =
+    flick.gestureState is FlickToDismissState.GestureState.Dismissing ||
+      flick.gestureState is FlickToDismissState.GestureState.Dismissed
+  if (flicked) LaunchedEffect(Unit) { onDismiss() }
   FlickToDismiss(state = flick, enabled = (zoom.zoomFraction ?: 0f) == 0f) {
     Box(Modifier.fillMaxSize()) {
       // Until the large preview is in, the grid's small thumbnail (already cached) stands in, so the

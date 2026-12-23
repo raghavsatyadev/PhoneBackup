@@ -4,6 +4,7 @@ package io.github.raghavsatyadev.phonebackup.shared.ui.share
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -30,25 +31,19 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.AndroidUiModes
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import io.github.raghavsatyadev.phonebackup.shared.model.UploadStatus
 import io.github.raghavsatyadev.phonebackup.shared.model.isFinished
 import io.github.raghavsatyadev.phonebackup.shared.model.needsUpload
-import io.github.raghavsatyadev.phonebackup.shared.resources.Res
-import io.github.raghavsatyadev.phonebackup.shared.resources.action_cancel_upload
-import io.github.raghavsatyadev.phonebackup.shared.resources.action_clear_finished
-import io.github.raghavsatyadev.phonebackup.shared.resources.ic_add_photo_alternate
-import io.github.raghavsatyadev.phonebackup.shared.resources.ic_check_circle
-import io.github.raghavsatyadev.phonebackup.shared.resources.ic_close
-import io.github.raghavsatyadev.phonebackup.shared.resources.ic_cloud_upload
-import io.github.raghavsatyadev.phonebackup.shared.resources.ic_computer
-import io.github.raghavsatyadev.phonebackup.shared.resources.ic_wifi
+import io.github.raghavsatyadev.phonebackup.shared.resources.*
 import io.github.raghavsatyadev.phonebackup.shared.ui.PreviewTheme
 import io.github.raghavsatyadev.phonebackup.shared.ui.previewShareQueueState
 import io.github.raghavsatyadev.phonebackup.shared.ui.theme.animationsEnabled
 import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -64,7 +59,8 @@ fun ShareHeroCard(
   modifier: Modifier = Modifier,
 ) {
   val colors = MaterialTheme.colorScheme
-  val activePcLabel = state.pcs.firstOrNull { it.localId == state.activePc }?.label ?: "Your PC"
+  val activePcLabel =
+    state.pcs.firstOrNull { it.localId == state.activePc }?.label ?: stringResource(Res.string.share_default_pc)
   val waitingCount = state.photos.count { it.needsUpload }
   val finishedCount = state.photos.count { it.isFinished }
   val allDone = state.photos.isNotEmpty() && state.photos.all { it.isFinished }
@@ -79,40 +75,63 @@ fun ShareHeroCard(
       modifier = Modifier.fillMaxWidth().padding(20.dp),
       verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-      // Connection status pill
+      // Connection status pill (U1: Connected only after ping; U2: weight + ellipsis so Add stays visible)
       Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
       ) {
-        Surface(
-          shape = RoundedCornerShape(999.dp),
-          color = if (state.serverConfigured) colors.primaryContainer else colors.tertiaryContainer,
-        ) {
-          Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        val pillBg =
+          when {
+            state.serverConfigured && state.serverReachable -> colors.primaryContainer
+            state.serverConfigured -> colors.secondaryContainer
+            else -> colors.tertiaryContainer
+          }
+        val pillFg =
+          when {
+            state.serverConfigured && state.serverReachable -> colors.onPrimaryContainer
+            state.serverConfigured -> colors.onSecondaryContainer
+            else -> colors.onTertiaryContainer
+          }
+        val pillText =
+          when {
+            state.serverConfigured && state.serverReachable ->
+              stringResource(Res.string.share_status_connected, activePcLabel)
+            state.serverConfigured -> stringResource(Res.string.share_status_paired, activePcLabel)
+            else -> stringResource(Res.string.share_status_not_paired)
+          }
+        Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+          Surface(
+            shape = RoundedCornerShape(999.dp),
+            color = pillBg,
           ) {
-            Icon(
-              painterResource(if (state.serverConfigured) Res.drawable.ic_computer else Res.drawable.ic_wifi),
-              contentDescription = null,
-              tint = if (state.serverConfigured) colors.onPrimaryContainer else colors.onTertiaryContainer,
-              modifier = Modifier.size(16.dp),
-            )
-            Text(
-              text = if (state.serverConfigured) "Connected · $activePcLabel" else "PC not paired",
-              style = MaterialTheme.typography.labelLarge,
-              fontWeight = FontWeight.Medium,
-              color = if (state.serverConfigured) colors.onPrimaryContainer else colors.onTertiaryContainer,
-            )
+            Row(
+              modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+              Icon(
+                painterResource(if (state.serverConfigured) Res.drawable.ic_computer else Res.drawable.ic_wifi),
+                contentDescription = null,
+                tint = pillFg,
+                modifier = Modifier.size(16.dp),
+              )
+              Text(
+                text = pillText,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Medium,
+                color = pillFg,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+              )
+            }
           }
         }
         if (state.photos.isNotEmpty() && !state.isUploading) {
           TextButton(onClick = onPickPhotos, shapes = ButtonDefaults.shapes()) {
             Icon(painterResource(Res.drawable.ic_add_photo_alternate), null, Modifier.size(18.dp))
             Spacer(Modifier.width(6.dp))
-            Text("Add")
+            Text(stringResource(Res.string.share_action_add))
           }
         }
       }
@@ -120,32 +139,29 @@ fun ShareHeroCard(
       // Hero headline + status copy
       val headline =
         when {
-          !state.serverConfigured -> "Connect your PC vault"
-          state.copying != null -> "Preparing ${state.copying.done} of ${state.copying.total} photos"
-          state.isUploading -> "Backing up to $activePcLabel"
-          allDone -> "All $finishedCount photos backed up"
-          hasFailed -> "$waitingCount photos need retry"
-          waitingCount > 0 -> "$waitingCount photos ready to back up"
-          else -> "Ready to back up"
+          !state.serverConfigured -> stringResource(Res.string.share_hero_connect_title)
+          state.copying != null -> stringResource(Res.string.share_hero_preparing, state.copying.done, state.copying.total)
+          state.isUploading -> stringResource(Res.string.share_hero_backing_up, activePcLabel)
+          allDone -> pluralStringResource(Res.plurals.share_hero_all_done, finishedCount, finishedCount)
+          hasFailed -> pluralStringResource(Res.plurals.share_hero_need_retry, waitingCount, waitingCount)
+          waitingCount > 0 -> pluralStringResource(Res.plurals.share_hero_ready, waitingCount, waitingCount)
+          else -> stringResource(Res.string.share_hero_ready_empty)
         }
       val supporting =
         when {
-          !state.serverConfigured -> "Pair over home Wi-Fi once to back up photos straight to your PC folder."
-          state.copying != null -> "Copying selected photos into the upload queue."
-          state.isUploading -> "${finishedCount} of ${state.photos.size} finished over local Wi-Fi."
-          allDone -> "Safely stored on $activePcLabel. Duplicates are skipped automatically."
-          waitingCount > 0 -> "Destination: $activePcLabel · Local Wi-Fi transfer."
-          else -> "Pick photos or share from your gallery to send straight to $activePcLabel."
+          !state.serverConfigured -> stringResource(Res.string.share_supporting_not_paired)
+          state.copying != null -> stringResource(Res.string.share_supporting_copying)
+          state.isUploading -> stringResource(Res.string.share_supporting_uploading, finishedCount, state.photos.size)
+          allDone -> stringResource(Res.string.share_supporting_done, activePcLabel)
+          waitingCount > 0 -> stringResource(Res.string.share_supporting_waiting, activePcLabel)
+          else -> stringResource(Res.string.share_supporting_empty, activePcLabel)
         }
       // Orbital sync transfer ring + hero headline
       val transferActive = state.copying != null || state.isUploading
       val transferFraction =
         when {
           state.copying != null -> state.copying.fraction
-          state.isUploading -> {
-            val done = state.photos.count { it.isFinished || it.status == UploadStatus.Failed }
-            (done + state.currentProgress) / state.photos.size.coerceAtLeast(1)
-          }
+          state.isUploading -> state.uploadFraction
           allDone -> 1f
           else -> 0f
         }
@@ -157,7 +173,7 @@ fun ShareHeroCard(
         OrbitalSyncRing(
           active = transferActive,
           allDone = allDone,
-          connected = state.serverConfigured,
+          connected = state.serverConfigured && state.serverReachable,
           progress = transferFraction,
         )
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -175,7 +191,7 @@ fun ShareHeroCard(
         }
       }
 
-      // Live progress bar while copying or uploading
+      // Live progress bar while copying or uploading (U6: use uploadFraction so retry starts at 0)
       if (state.copying != null) {
         if (state.copying.total == 0) {
           LinearWavyProgressIndicator(Modifier.fillMaxWidth())
@@ -183,9 +199,8 @@ fun ShareHeroCard(
           LinearWavyProgressIndicator(progress = { state.copying.fraction }, modifier = Modifier.fillMaxWidth())
         }
       } else if (state.isUploading) {
-        val done = state.photos.count { it.isFinished || it.status == UploadStatus.Failed }
-        val target = (done + state.currentProgress) / state.photos.size.coerceAtLeast(1)
-        val progress by animateFloatAsState(target, MaterialTheme.motionScheme.slowEffectsSpec(), label = "heroUpload")
+        val progress by
+          animateFloatAsState(state.uploadFraction, MaterialTheme.motionScheme.slowEffectsSpec(), label = "heroUpload")
         if (animationsEnabled()) {
           LinearWavyProgressIndicator(progress = { progress }, amplitude = { 1f }, modifier = Modifier.fillMaxWidth())
         } else {
@@ -205,7 +220,7 @@ fun ShareHeroCard(
           ) {
             Icon(painterResource(Res.drawable.ic_wifi), null, Modifier.size(ButtonDefaults.iconSizeFor(ctaHeight)))
             Spacer(Modifier.width(ButtonDefaults.iconSpacingFor(ctaHeight)))
-            Text("Connect to PC", style = ButtonDefaults.textStyleFor(ctaHeight))
+            Text(stringResource(Res.string.share_cta_connect_pc), style = ButtonDefaults.textStyleFor(ctaHeight))
           }
         }
         state.isUploading -> {
@@ -230,7 +245,7 @@ fun ShareHeroCard(
             ) {
               Icon(painterResource(Res.drawable.ic_cloud_upload), null, Modifier.size(ButtonDefaults.iconSizeFor(ctaHeight)))
               Spacer(Modifier.width(ButtonDefaults.iconSpacingFor(ctaHeight)))
-              Text("Back Up More Photos", style = ButtonDefaults.textStyleFor(ctaHeight))
+              Text(stringResource(Res.string.share_cta_more_photos), style = ButtonDefaults.textStyleFor(ctaHeight))
             }
             TextButton(
               onClick = { onEvent(ShareEvent.ClearFinished) },
@@ -253,7 +268,9 @@ fun ShareHeroCard(
             Icon(painterResource(Res.drawable.ic_cloud_upload), null, Modifier.size(ButtonDefaults.iconSizeFor(ctaHeight)))
             Spacer(Modifier.width(ButtonDefaults.iconSpacingFor(ctaHeight)))
             Text(
-              text = if (hasFailed) "Retry Backup ($waitingCount)" else "Back Up Now ($waitingCount)",
+              text =
+                if (hasFailed) stringResource(Res.string.share_cta_retry_count, waitingCount)
+                else stringResource(Res.string.share_cta_backup_count, waitingCount),
               style = ButtonDefaults.textStyleFor(ctaHeight),
             )
           }
@@ -267,7 +284,7 @@ fun ShareHeroCard(
           ) {
             Icon(painterResource(Res.drawable.ic_cloud_upload), null, Modifier.size(ButtonDefaults.iconSizeFor(ctaHeight)))
             Spacer(Modifier.width(ButtonDefaults.iconSpacingFor(ctaHeight)))
-            Text("Back Up Now", style = ButtonDefaults.textStyleFor(ctaHeight))
+            Text(stringResource(Res.string.share_cta_backup_now), style = ButtonDefaults.textStyleFor(ctaHeight))
           }
         }
       }

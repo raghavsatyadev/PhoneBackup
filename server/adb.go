@@ -3,11 +3,7 @@ package main
 import (
 	"bytes"
 	"context"
-	"crypto/md5"
-	"crypto/sha256"
-	"encoding/hex"
 	"fmt"
-	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -67,18 +63,24 @@ func getADBCommand(ctx context.Context, args ...string) *exec.Cmd {
 	return cmd
 }
 
-// RunADB executes an ADB command with timeout and returns stdout.
-func RunADB(timeout time.Duration, args ...string) (string, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), timeout)
+// RunADBContext executes an ADB command with parent context and timeout and returns stdout.
+func RunADBContext(ctx context.Context, timeout time.Duration, args ...string) (string, error) {
+	runCtx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 
-	cmd := getADBCommand(ctx, args...)
+	cmd := getADBCommand(runCtx, args...)
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout = &stdout
 	cmd.Stderr = &stderr
 
 	err := cmd.Run()
 	if err != nil {
+		if ctx.Err() != nil {
+			return "", ctx.Err()
+		}
+		if runCtx.Err() != nil {
+			return "", fmt.Errorf("adb %s timed out: %w", strings.Join(args, " "), runCtx.Err())
+		}
 		errStr := strings.TrimSpace(stderr.String())
 		if errStr == "" {
 			errStr = err.Error()
@@ -88,10 +90,20 @@ func RunADB(timeout time.Duration, args ...string) (string, error) {
 	return strings.TrimSpace(stdout.String()), nil
 }
 
+// RunADB executes an ADB command with timeout and returns stdout.
+func RunADB(timeout time.Duration, args ...string) (string, error) {
+	return RunADBContext(context.Background(), timeout, args...)
+}
+
+// RunADBSerialContext executes an ADB command targeting a specific device serial with context.
+func RunADBSerialContext(ctx context.Context, serial string, timeout time.Duration, args ...string) (string, error) {
+	fullArgs := append([]string{"-s", serial}, args...)
+	return RunADBContext(ctx, timeout, fullArgs...)
+}
+
 // RunADBSerial executes an ADB command targeting a specific device serial.
 func RunADBSerial(serial string, timeout time.Duration, args ...string) (string, error) {
-	fullArgs := append([]string{"-s", serial}, args...)
-	return RunADB(timeout, fullArgs...)
+	return RunADBSerialContext(context.Background(), serial, timeout, args...)
 }
 
 // ListDevices returns all connected ADB devices.
@@ -231,88 +243,14 @@ func BrowseDir(serial, dirPath string) ([]DirEntry, error) {
 
 // RemoteFile represents a file discovered on the Android device.
 type RemoteFile struct {
-	Path string `json:"path"`
-	Size int64  `json:"size"`
+	Path        string `json:"path"`
+	Size        int64  `json:"size"`
+	SizeUnknown bool   `json:"size_unknown,omitempty"`
 }
 
 // ShellQuote single-quotes a string safely for adb shell.
 func ShellQuote(p string) string {
 	return "'" + strings.ReplaceAll(p, "'", "'\\''") + "'"
-}
-
-// ScanDir recursively scans a remote directory on the Android device.
-func ScanDir(serial, remoteDir string, includeFilters []string, onProgress func(int)) ([]RemoteFile, error) {
-	quoted := ShellQuote(remoteDir)
-	// Try toybox find first (fastest)
-	cmdStr := fmt.Sprintf("find %s -type f -exec stat -c '%%s %%n' {} + 2>/dev/null || find %s -type f 2>/dev/null", quoted, quoted)
-	out, err := RunADBSerial(serial, 120*time.Second, "shell", cmdStr)
-	if err != nil {
-		return nil, err
-	}
-
-	var files []RemoteFile
-	lines := strings.Split(out, "\n")
-	for _, line := range lines {
-		line = strings.TrimSpace(line)
-		if line == "" {
-			continue
-		}
-
-		// Check if line starts with a size: "12345 /path/to/file"
-		firstSpace := strings.Index(line, " ")
-		var filePath string
-		var fileSize int64
-
-		if firstSpace > 0 {
-			szStr := line[:firstSpace]
-			pStr := strings.TrimSpace(line[firstSpace+1:])
-			if sz, err := strconv.ParseInt(szStr, 10, 64); err == nil && strings.HasPrefix(pStr, "/") {
-				fileSize = sz
-				filePath = pStr
-			}
-		}
-
-		if filePath == "" {
-			filePath = line
-		}
-
-		// Filter matching
-		if len(includeFilters) > 0 && !MatchesFilters(filePath, includeFilters) {
-			continue
-		}
-
-		files = append(files, RemoteFile{
-			Path: filePath,
-			Size: fileSize,
-		})
-
-		if onProgress != nil && len(files)%100 == 0 {
-			onProgress(len(files))
-		}
-	}
-
-	return files, nil
-}
-
-// MatchesFilters checks if a filename matches glob patterns.
-func MatchesFilters(pathStr string, patterns []string) bool {
-	if len(patterns) == 0 {
-		return true
-	}
-	base := strings.ToLower(filepath.Base(pathStr))
-	for _, p := range patterns {
-		p = strings.ToLower(strings.TrimSpace(p))
-		if p == "" {
-			continue
-		}
-		if matched, _ := filepath.Match(p, base); matched {
-			return true
-		}
-		if strings.HasPrefix(p, "*.") && strings.HasSuffix(base, strings.TrimPrefix(p, "*")) {
-			return true
-		}
-	}
-	return false
 }
 
 // GetDeviceHardwareSerial queries the unique physical hardware serial (ro.serialno).
@@ -332,78 +270,4 @@ func GetDeviceModel(serial string) string {
 		return strings.TrimSpace(out)
 	}
 	return ""
-}
-
-// PullFile pulls a file from the device to local destination with NO console window flash.
-// Accepts context for immediate cancellation/pause and deletes incomplete/partial files if aborted or failed.
-func PullFile(ctx context.Context, serial, remotePath, localPath string) error {
-	dir := filepath.Dir(localPath)
-	if err := os.MkdirAll(dir, 0755); err != nil {
-		return fmt.Errorf("failed to create directory %s: %w", dir, err)
-	}
-
-	// Always delete any existing incomplete/corrupted file at localPath before pulling
-	_ = os.Remove(localPath)
-
-	pullCtx, cancel := context.WithTimeout(ctx, 30*time.Minute)
-	defer cancel()
-
-	cmd := getADBCommand(pullCtx, "-s", serial, "pull", "-a", remotePath, localPath)
-	var stderr bytes.Buffer
-	cmd.Stderr = &stderr
-
-	if err := cmd.Run(); err != nil {
-		// If transfer was stopped or interrupted, delete partial bytes immediately!
-		_ = os.Remove(localPath)
-		return fmt.Errorf("adb pull failed: %s (%v)", strings.TrimSpace(stderr.String()), err)
-	}
-	return nil
-}
-
-// GetRemoteHash calculates hash on Android device.
-func GetRemoteHash(serial, remotePath string) (*RemoteHash, error) {
-	quoted := ShellQuote(remotePath)
-
-	// Try sha256sum
-	out, err := RunADBSerial(serial, 30*time.Second, "shell", fmt.Sprintf("sha256sum %s 2>/dev/null", quoted))
-	if err == nil && len(out) >= 64 {
-		fields := strings.Fields(out)
-		if len(fields) >= 1 && len(fields[0]) == 64 {
-			return &RemoteHash{Hash: strings.ToLower(fields[0]), Algorithm: "sha256"}, nil
-		}
-	}
-
-	// Fallback to md5sum
-	out, err = RunADBSerial(serial, 30*time.Second, "shell", fmt.Sprintf("md5sum %s 2>/dev/null", quoted))
-	if err == nil && len(out) >= 32 {
-		fields := strings.Fields(out)
-		if len(fields) >= 1 && len(fields[0]) == 32 {
-			return &RemoteHash{Hash: strings.ToLower(fields[0]), Algorithm: "md5"}, nil
-		}
-	}
-
-	return nil, nil
-}
-
-// ComputeLocalHash computes SHA-256 or MD5 for a local file.
-func ComputeLocalHash(localPath, algorithm string) (string, error) {
-	f, err := os.Open(localPath)
-	if err != nil {
-		return "", err
-	}
-	defer f.Close()
-
-	if algorithm == "md5" {
-		h := md5.New()
-		if _, err := io.Copy(h, f); err != nil {
-			return "", err
-		}
-		return hex.EncodeToString(h.Sum(nil)), nil
-	}
-
-	h := sha256.New()
-	if _, err := io.Copy(h, f); err != nil {
-		return "", err
-	}
-	return hex.EncodeToString(h.Sum(nil)), nil
 }

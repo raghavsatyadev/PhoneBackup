@@ -23,6 +23,7 @@ class ServerProcess {
     if (isUp()) return true
     val exe = findServer()?.let(::runnable) ?: return false.also { System.err.println("PhoneBackup server not found") }
     logFile.parentFile.mkdirs()
+    rotateLogIfNeeded()
     val command = listOf(exe.path, "server", "-exit-with-parent") + extraArgs()
     process =
       ProcessBuilder(command)
@@ -63,11 +64,20 @@ class ServerProcess {
     }
   }
 
+  private fun rotateLogIfNeeded() {
+    if (logFile.isFile && logFile.length() > MAX_LOG_BYTES) {
+      val oldLog = File(logFile.parentFile, "${logFile.name}.old")
+      oldLog.delete()
+      logFile.renameTo(oldLog)
+    }
+  }
+
   private companion object {
     const val DASHBOARD_PORT = 9876
     const val START_TIMEOUT_S = 20L
     const val STOP_TIMEOUT_S = 5L
     const val POLL_MS = 250L
+    const val MAX_LOG_BYTES = 5L * 1024 * 1024
   }
 }
 

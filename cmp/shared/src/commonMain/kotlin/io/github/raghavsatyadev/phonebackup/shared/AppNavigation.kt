@@ -3,6 +3,7 @@
 package io.github.raghavsatyadev.phonebackup.shared
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
@@ -18,9 +19,9 @@ import io.github.raghavsatyadev.phonebackup.shared.nav.ServerEditKey
 import io.github.raghavsatyadev.phonebackup.shared.nav.ServersKey
 import io.github.raghavsatyadev.phonebackup.shared.nav.ShareKey
 import io.github.raghavsatyadev.phonebackup.shared.nav.open
+import io.github.raghavsatyadev.appkit.nav3.sharedContainer
 import io.github.raghavsatyadev.phonebackup.shared.nav.personContainerKey
 import io.github.raghavsatyadev.phonebackup.shared.nav.selectTab
-import io.github.raghavsatyadev.phonebackup.shared.nav.sharedContainer
 import io.github.raghavsatyadev.phonebackup.shared.ui.onboarding.DesktopPairingHost
 import io.github.raghavsatyadev.phonebackup.shared.ui.onboarding.OnboardingPermissions
 import io.github.raghavsatyadev.phonebackup.shared.ui.onboarding.PhoneBackupOnboardingRoute
@@ -68,7 +69,7 @@ class AppNav(
 val LocalAppNav = staticCompositionLocalOf<AppNav> { error("No AppNav") }
 
 private fun NavBackStack<NavKey>.back() {
-  removeLastOrNull()
+  if (size > 1) removeAt(lastIndex)
 }
 
 /** Every screen, one Koin `navigation` entry per key; [AppNavDisplay] shows them. */
@@ -117,7 +118,17 @@ val navigationModule = module {
   }
   navigation<PersonKey> { key ->
     val nav = LocalAppNav.current
-    Box(if (key.fromCard) Modifier.sharedContainer(personContainerKey(key.id), fullScreen = true) else Modifier) {
+    Box(
+      if (key.fromCard) {
+        Modifier.sharedContainer(
+          personContainerKey(key.id),
+          fullScreen = true,
+          backdrop = MaterialTheme.colorScheme.background,
+        )
+      } else {
+        Modifier
+      }
+    ) {
       PersonRoute(
         library = nav.library,
         initialId = key.id,

@@ -111,7 +111,11 @@ class PhoneBackupApp : Application(), KoinComponent {
 
   fun importPhotos(uris: List<Uri>) {
     if (uris.isEmpty()) return
-    scope.launch { queue.add(queue.copying(uris.size) { report -> importer.import(uris, report) }) }
+    scope.launch {
+      val result = queue.copying(uris.size) { report -> importer.import(uris, report) }
+      queue.add(result.imported)
+      queue.reportImportFailures(result.failed)
+    }
   }
 
   private inner class VisibilityTracker : ActivityLifecycleCallbacks {

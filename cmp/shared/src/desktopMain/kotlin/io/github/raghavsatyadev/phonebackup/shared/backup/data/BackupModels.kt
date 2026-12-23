@@ -51,8 +51,8 @@ data class FileItem(
 data class BackupFilters(val include: List<String> = emptyList(), val exclude: List<String> = emptyList())
 
 /**
- * A backup run, as the summary or a live update. The live update also carries the whole file
- * catalog (`files`), which is left out here on purpose.
+ * A backup run summary, returned by the HTTP API and streamed over WebSocket (`ToSummary()`).
+ * The full file catalog is not included; failed items are fetched on demand.
  */
 @Immutable
 @Serializable
@@ -123,7 +123,14 @@ data class DestinationInfo(
 
 @Serializable internal data class FailedResult(val items: List<FileItem> = emptyList())
 
-@Serializable internal data class ServerMessage(val message: String = "", val error: String = "")
+@Serializable
+internal data class ServerMessage(
+  val message: String = "",
+  val error: String = "",
+  val code: String = "",
+  @SerialName("expected_device") val expectedDevice: String = "",
+  @SerialName("actual_device") val actualDevice: String = "",
+)
 
 /** A WebSocket message. Only `transfer_update` carries a [transfer]; pairing messages are ignored. */
 @Serializable internal data class SocketMessage(val type: String = "", val transfer: Transfer? = null)

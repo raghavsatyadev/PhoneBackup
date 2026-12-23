@@ -56,7 +56,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import io.github.raghavsatyadev.appkit.components.IconTooltip
 import io.github.raghavsatyadev.phonebackup.shared.backup.data.AdbDevice
 import io.github.raghavsatyadev.phonebackup.shared.backup.data.Transfer
-import io.github.raghavsatyadev.phonebackup.shared.nav.sharedContainer
+import io.github.raghavsatyadev.appkit.nav3.sharedContainer
 import io.github.raghavsatyadev.phonebackup.shared.nav.transferContainerKey
 import io.github.raghavsatyadev.phonebackup.shared.resources.*
 import io.github.raghavsatyadev.phonebackup.shared.ui.PreviewTheme
@@ -64,6 +64,7 @@ import io.github.raghavsatyadev.phonebackup.shared.ui.theme.ThemeToggleButton
 import kotlinx.collections.immutable.persistentListOf
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /** What the Backup tab opens: the phone folder browser, a backup's detail screen, and settings. */
@@ -344,12 +345,19 @@ private fun LazyListScope.setup(
         )
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
           Text(
-            text = if (showRules) "Hide backup rules & folders" else "Configure device, folders & destination",
+            text =
+              stringResource(if (showRules) Res.string.backup_rules_hide else Res.string.backup_rules_configure),
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.Medium,
           )
           Text(
-            text = "${state.sources.size} folder(s) · ${state.destination.ifBlank { "No destination set" }}",
+            text =
+              pluralStringResource(
+                Res.plurals.backup_rules_summary,
+                state.sources.size,
+                state.sources.size,
+                state.destination.ifBlank { stringResource(Res.string.backup_no_destination) },
+              ),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
           )

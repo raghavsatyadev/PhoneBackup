@@ -48,7 +48,7 @@ import io.github.raghavsatyadev.phonebackup.shared.resources.ic_cloud_upload
 import io.github.raghavsatyadev.phonebackup.shared.resources.ic_close
 import io.github.raghavsatyadev.phonebackup.shared.resources.ic_error
 import io.github.raghavsatyadev.phonebackup.shared.resources.ic_event
-import io.github.raghavsatyadev.phonebackup.shared.resources.remove_photo
+import io.github.raghavsatyadev.phonebackup.shared.resources.remove_photo_named
 import io.github.raghavsatyadev.phonebackup.shared.resources.source_exif
 import io.github.raghavsatyadev.phonebackup.shared.resources.source_filename
 import io.github.raghavsatyadev.phonebackup.shared.resources.source_filetime
@@ -95,9 +95,10 @@ fun PhotoTile(
       }
       StatusPill(photo.status, Modifier.align(Alignment.TopStart).padding(8.dp))
       if (editable) {
-        IconTooltip(stringResource(Res.string.remove_photo), Modifier.align(Alignment.TopEnd).padding(4.dp)) {
+        val removeLabel = stringResource(Res.string.remove_photo_named, photo.fileName)
+        IconTooltip(removeLabel, Modifier.align(Alignment.TopEnd).padding(4.dp)) {
           FilledTonalIconButton(onClick = onRemove, shapes = IconButtonDefaults.shapes()) {
-            Icon(painterResource(Res.drawable.ic_close), stringResource(Res.string.remove_photo))
+            Icon(painterResource(Res.drawable.ic_close), removeLabel)
           }
         }
       }

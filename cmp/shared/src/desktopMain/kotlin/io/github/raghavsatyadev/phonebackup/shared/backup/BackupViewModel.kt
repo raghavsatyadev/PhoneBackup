@@ -3,6 +3,7 @@ package io.github.raghavsatyadev.phonebackup.shared.backup
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.raghavsatyadev.phonebackup.shared.backup.data.BackupApi
+import io.github.raghavsatyadev.phonebackup.shared.backup.data.DeviceMismatchException
 import io.github.raghavsatyadev.phonebackup.shared.backup.data.Transfer
 import io.github.raghavsatyadev.phonebackup.shared.backup.data.TransferFeed
 import io.github.raghavsatyadev.phonebackup.shared.resources.*
@@ -34,6 +35,10 @@ class BackupViewModel(
   private val _messages = Channel<BackupMessage>(Channel.BUFFERED)
   val messages: Flow<BackupMessage> = _messages.receiveAsFlow()
 
+  // B28: auto-select the first phone only until a device has been selected once;
+  // afterwards, if the selected phone disconnects, clear selection instead of jumping to another phone.
+  private var everSelectedDevice = false
+
   val canBrowse: Boolean get() = pickFolder != null
   val canImport: Boolean get() = pickStatusFile != null
 
@@ -58,7 +63,10 @@ class BackupViewModel(
   fun onEvent(event: BackupEvent) {
     when (event) {
       BackupEvent.RefreshDevices -> viewModelScope.launch { loadDevices() }
-      is BackupEvent.SelectDevice -> _state.update { it.copy(selectedSerial = event.serial) }
+      is BackupEvent.SelectDevice -> {
+        everSelectedDevice = true
+        _state.update { it.copy(selectedSerial = event.serial) }
+      }
       BackupEvent.OpenWifi -> _state.update { it.copy(wifiOpen = true, wifiError = null) }
       BackupEvent.CloseWifi -> _state.update { it.copy(wifiOpen = false, wifiBusy = false, wifiError = null) }
       is BackupEvent.WifiAddress -> _state.update { it.copy(wifiAddress = event.text, wifiError = null) }
@@ -84,7 +92,11 @@ class BackupViewModel(
       BackupEvent.ConfirmMismatch -> {
         val m = _state.value.mismatch ?: return
         _state.update { it.copy(mismatch = null) }
-        resume(m.transfer, m.newSerial)
+        when (m.action) {
+          MismatchAction.Start -> start(confirmedSerial = m.newSerial)
+          MismatchAction.Resume -> m.transfer?.let { resume(it, confirmedSerial = m.newSerial) }
+          MismatchAction.Retry -> m.transfer?.let { retryFailed(it, confirmedSerial = m.newSerial) }
+        }
       }
       BackupEvent.DismissMismatch -> _state.update { it.copy(mismatch = null) }
       is BackupEvent.RetryFailed -> retryFailed(event.transfer)
@@ -97,7 +109,16 @@ class BackupViewModel(
     _state.update { s ->
       if (devices == null) return@update s.copy(devicesLoaded = true)
       val keep = s.selectedSerial?.takeIf { serial -> devices.any { it.serial == serial } }
-      s.copy(devices = devices.toImmutableList(), devicesLoaded = true, selectedSerial = keep ?: devices.firstOrNull()?.serial)
+      val next =
+        when {
+          keep != null -> keep
+          !everSelectedDevice && devices.isNotEmpty() -> {
+            everSelectedDevice = true
+            devices.first().serial
+          }
+          else -> null
+        }
+      s.copy(devices = devices.toImmutableList(), devicesLoaded = true, selectedSerial = next)
     }
   }
 
@@ -180,18 +201,34 @@ class BackupViewModel(
     }
   }
 
-  private fun start() {
+  private fun start(confirmedSerial: String? = null) {
     val s = _state.value
-    val serial = s.selectedSerial ?: return
+    val serial = confirmedSerial ?: s.selectedSerial ?: return
     if (!s.canStart) return
+    val dest = s.destination.trim()
+    val existing =
+      s.detected
+        ?: s.transfers.firstOrNull { it.localDir.trimEnd('/', '\\').equals(dest.trimEnd('/', '\\'), ignoreCase = true) }
+    // B28 (D4): refuse Start into another phone's folder without confirmation.
+    if (confirmedSerial == null && existing != null && existing.activeSerial.isNotEmpty() && !existing.belongsTo(serial)) {
+      val newLabel = s.selectedDevice?.label ?: serial
+      val oldLabel = existing.deviceModel.ifBlank { existing.activeSerial }
+      _state.update { it.copy(mismatch = DeviceMismatch(existing, oldLabel, serial, newLabel, MismatchAction.Start)) }
+      return
+    }
     val include = s.filter.split(',').map { it.trim() }.filter { it.isNotEmpty() }
+    val confirm = confirmedSerial != null
     _state.update { it.copy(starting = true) }
     viewModelScope.launch {
       try {
-        feed.put(api.start(serial, s.sources, s.destination.trim(), include))
+        feed.put(api.start(serial, s.sources, dest, include, confirm = confirm))
         say(Res.string.backup_started)
       } catch (e: CancellationException) {
         throw e
+      } catch (e: DeviceMismatchException) {
+        val newLabel = _state.value.selectedDevice?.label ?: serial
+        val oldLabel = e.expectedDevice.ifBlank { existing?.deviceModel?.ifBlank { existing.activeSerial }.orEmpty() }
+        _state.update { it.copy(mismatch = DeviceMismatch(existing, oldLabel, serial, newLabel, MismatchAction.Start)) }
       } catch (e: Exception) {
         say(Res.string.backup_error, e.message.orEmpty())
       } finally {
@@ -207,17 +244,37 @@ class BackupViewModel(
     if (confirmedSerial == null && selected != null && transfer.activeSerial.isNotEmpty() && !transfer.belongsTo(selected)) {
       val newLabel = s.selectedDevice?.label ?: selected
       val oldLabel = transfer.deviceModel.ifBlank { transfer.activeSerial }
-      _state.update { it.copy(mismatch = DeviceMismatch(transfer, oldLabel, selected, newLabel)) }
+      _state.update { it.copy(mismatch = DeviceMismatch(transfer, oldLabel, selected, newLabel, MismatchAction.Resume)) }
       return
     }
     val serial = confirmedSerial ?: selected ?: transfer.activeSerial
-    act { feed.put(api.resume(transfer.id, serial)) }
+    val confirm = confirmedSerial != null
+    act(onMismatch = { e ->
+      val newLabel = _state.value.selectedDevice?.label ?: serial
+      val oldLabel = e.expectedDevice.ifBlank { transfer.deviceModel.ifBlank { transfer.activeSerial } }
+      _state.update { it.copy(mismatch = DeviceMismatch(transfer, oldLabel, serial, newLabel, MismatchAction.Resume)) }
+    }) {
+      feed.put(api.resume(transfer.id, serial, confirm = confirm))
+    }
   }
 
-  private fun retryFailed(transfer: Transfer) {
-    val serial = _state.value.selectedSerial?.takeIf { transfer.belongsTo(it) } ?: transfer.activeSerial
-    act {
-      val count = api.retryFailed(transfer.id, serial)
+  private fun retryFailed(transfer: Transfer, confirmedSerial: String? = null) {
+    val s = _state.value
+    val selected = s.selectedSerial
+    if (confirmedSerial == null && selected != null && transfer.activeSerial.isNotEmpty() && !transfer.belongsTo(selected)) {
+      val newLabel = s.selectedDevice?.label ?: selected
+      val oldLabel = transfer.deviceModel.ifBlank { transfer.activeSerial }
+      _state.update { it.copy(mismatch = DeviceMismatch(transfer, oldLabel, selected, newLabel, MismatchAction.Retry)) }
+      return
+    }
+    val serial = confirmedSerial ?: selected ?: transfer.activeSerial
+    val confirm = confirmedSerial != null
+    act(onMismatch = { e ->
+      val newLabel = _state.value.selectedDevice?.label ?: serial
+      val oldLabel = e.expectedDevice.ifBlank { transfer.deviceModel.ifBlank { transfer.activeSerial } }
+      _state.update { it.copy(mismatch = DeviceMismatch(transfer, oldLabel, serial, newLabel, MismatchAction.Retry)) }
+    }) {
+      val count = api.retryFailed(transfer.id, serial, confirm = confirm)
       say(Res.string.backup_retrying, count.toString())
     }
   }
@@ -241,12 +298,14 @@ class BackupViewModel(
   }
 
   /** Runs a server action, re-reads the list afterwards, and reports a refusal. */
-  private fun act(block: suspend () -> Unit) {
+  private fun act(onMismatch: ((DeviceMismatchException) -> Unit)? = null, block: suspend () -> Unit) {
     viewModelScope.launch {
       try {
         block()
       } catch (e: CancellationException) {
         throw e
+      } catch (e: DeviceMismatchException) {
+        if (onMismatch != null) onMismatch(e) else say(Res.string.backup_error, e.message.orEmpty())
       } catch (e: Exception) {
         say(Res.string.backup_error, e.message.orEmpty())
       }

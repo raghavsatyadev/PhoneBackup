@@ -17,27 +17,45 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.isSpecified
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.unit.DpSize
 import io.github.raghavsatyadev.phonebackup.shared.data.GalleryPhoto
 import io.github.raghavsatyadev.phonebackup.shared.data.ServerConfig
-import io.github.raghavsatyadev.phonebackup.shared.nav.LocalSharedTransitionScope
-import io.github.raghavsatyadev.phonebackup.shared.nav.rememberSeekableSharedContentState
+import io.github.raghavsatyadev.appkit.nav3.LocalSharedTransitionScope
+import io.github.raghavsatyadev.appkit.nav3.rememberSeekableSharedContentState
 
 /** What a photo grid and the viewer over it share, so a thumbnail grows into the viewer and back. */
 class ViewerShare(val transition: Transition<ViewerState?>) {
   /** The photo on the viewer's current page; null until the pager reports one. */
   var pagedId by mutableStateOf<String?>(null)
+
+  private val aspects = mutableStateMapOf<String, Float>()
+
+  /** Width / height of photo [id], once its picture has loaded somewhere. */
+  fun aspectOf(id: String): Float? = aspects[id]
+
+  fun onPhotoSize(id: String, size: Size) {
+    if (size.isSpecified && size.width > 0f && size.height > 0f) aspects[id] = size.width / size.height
+  }
 }
 
 val LocalViewerShare = staticCompositionLocalOf<ViewerShare?> { null }
@@ -115,13 +133,35 @@ internal fun SharedThumb(config: ServerConfig, photo: GalleryPhoto) {
     enter = EnterTransition.None,
     exit = fadeOut(tween(DURATION)),
   ) {
-    Thumb(config, photo, shared.photoBounds(photo.id, this).fillMaxSize())
+    Thumb(config, photo, shared.photoBounds(photo.id, this).fillMaxSize(), onSize = { share.onPhotoSize(photo.id, it) })
+  }
+}
+
+/**
+ * One viewer page. The shared bounds wrap the photo as shown, not the whole page, so the photo and
+ * its cropped thumbnail stay on top of each other all the way. [content] still gets the full page
+ * for zooming, tapping and flicking.
+ */
+@Composable
+internal fun ViewerPhotoPage(id: String, isCurrent: Boolean, content: @Composable () -> Unit) {
+  val aspect = LocalViewerShare.current?.aspectOf(id)
+  BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+    val page = DpSize(maxWidth, maxHeight)
+    val shown =
+      when {
+        aspect == null -> page
+        aspect > maxWidth / maxHeight -> DpSize(maxWidth, maxWidth / aspect)
+        else -> DpSize(maxHeight * aspect, maxHeight)
+      }
+    Box(Modifier.viewerPhotoShare(id, isCurrent).size(shown), contentAlignment = Alignment.Center) {
+      Box(Modifier.requiredSize(page)) { content() }
+    }
   }
 }
 
 /** The viewer's side of the shared photo; only the page on screen takes part. */
 @Composable
-internal fun Modifier.viewerPhotoShare(id: String, isCurrent: Boolean): Modifier {
+private fun Modifier.viewerPhotoShare(id: String, isCurrent: Boolean): Modifier {
   val scope = LocalViewerScope.current ?: return this
   val shared = LocalSharedTransitionScope.current ?: return this
   return if (isCurrent) then(shared.photoBounds(id, scope)) else this
@@ -134,4 +174,6 @@ private fun SharedTransitionScope.photoBounds(id: String, visibility: AnimatedVi
     animatedVisibilityScope = visibility,
     boundsTransform = BoundsTransform { _, _ -> tween(DURATION, easing = Emphasized) },
     resizeMode = SharedTransitionScope.ResizeMode.scaleToBounds(ContentScale.Crop, Alignment.Center),
+    // The photo keeps its proportions over a square thumbnail; trim what sticks out while it moves.
+    clipInOverlayDuringTransition = OverlayClip(RectangleShape),
   )

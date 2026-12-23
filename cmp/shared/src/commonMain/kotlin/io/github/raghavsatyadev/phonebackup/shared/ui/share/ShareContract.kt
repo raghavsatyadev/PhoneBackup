@@ -30,7 +30,11 @@ data class ShareUiState(
   val isUploading: Boolean = false,
   /** 0..1 for the photo being sent right now. */
   val currentProgress: Float = 0f,
+  /** 0..1 overall fraction of the active upload run (resets to 0 on retry). */
+  val uploadFraction: Float = 0f,
   val serverConfigured: Boolean = false,
+  /** True only after a successful ping to the active PC (U1). */
+  val serverReachable: Boolean = false,
   /** Paired PCs for the "Send to" picker, and the one photos go to. */
   val pcs: ImmutableList<PcChoice> = persistentListOf(),
   val activePc: String? = null,

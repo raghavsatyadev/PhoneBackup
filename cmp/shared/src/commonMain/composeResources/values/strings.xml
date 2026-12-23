@@ -34,6 +34,8 @@
   <string name="msg_upload_done">Uploaded %1$s photos.</string>
   <string name="msg_upload_cancelled">Upload stopped after %1$s photos. The rest are still waiting.</string>
   <string name="msg_upload_partial">%1$s photos failed. Check the PC connection, then retry.</string>
+  <string name="msg_import_failed_one">Could not read 1 photo.</string>
+  <string name="msg_import_failed_other">Could not read %1$s photos.</string>
 
   <!-- Date sources -->
   <string name="source_exif">from photo data</string>
@@ -77,6 +79,7 @@
   <string name="view_events">Events</string>
   <string name="hide_similar">Hide similar</string>
   <string name="action_refresh">Refresh</string>
+  <string name="library_not_paired">Your photos show up here once this phone is paired with your PC.</string>
   <string name="library_empty">No photos on the PC yet. Upload some from the Share tab.</string>
   <string name="library_error">Could not load photos: %1$s</string>
   <string name="action_retry">Retry</string>
@@ -297,4 +300,54 @@
   <string name="servers_remove_title">Remove %1$s?</string>
   <string name="servers_remove_body">This deletes the saved address and pairing token for this PC from this device.</string>
   <string name="onb_phone_pair_slow_hint">Still searching? Make sure both devices are on the same Wi-Fi network, PhoneBackup is open on the PC, and your firewall allows local connections.</string>
+
+  <!-- Share hero & organize -->
+  <string name="share_default_pc">Your PC</string>
+  <string name="share_status_connected">Connected · %1$s</string>
+  <string name="share_status_paired">Paired with %1$s</string>
+  <string name="share_status_not_paired">PC not paired</string>
+  <string name="share_action_add">Add</string>
+  <string name="share_hero_connect_title">Connect your PC vault</string>
+  <string name="share_hero_preparing">Preparing %1$d of %2$d photos</string>
+  <string name="share_hero_backing_up">Backing up to %1$s</string>
+  <string name="share_hero_ready_empty">Ready to back up</string>
+  <plurals name="share_hero_all_done">
+    <item quantity="one">%1$d photo backed up</item>
+    <item quantity="other">All %1$d photos backed up</item>
+  </plurals>
+  <plurals name="share_hero_need_retry">
+    <item quantity="one">%1$d photo needs retry</item>
+    <item quantity="other">%1$d photos need retry</item>
+  </plurals>
+  <plurals name="share_hero_ready">
+    <item quantity="one">%1$d photo ready to back up</item>
+    <item quantity="other">%1$d photos ready to back up</item>
+  </plurals>
+  <string name="share_supporting_not_paired">Pair over home Wi-Fi once to back up photos straight to your PC folder.</string>
+  <string name="share_supporting_copying">Copying selected photos into the upload queue.</string>
+  <string name="share_supporting_uploading">%1$d of %2$d finished over local Wi-Fi.</string>
+  <string name="share_supporting_done">Safely stored on %1$s. Duplicates are skipped automatically.</string>
+  <string name="share_supporting_waiting">Destination: %1$s · Local Wi-Fi transfer.</string>
+  <string name="share_supporting_empty">Pick photos or share from your gallery to send straight to %1$s.</string>
+  <string name="share_cta_connect_pc">Connect to PC</string>
+  <string name="share_cta_more_photos">Back Up More Photos</string>
+  <string name="share_cta_retry_count">Retry Backup (%1$d)</string>
+  <string name="share_cta_backup_count">Back Up Now (%1$d)</string>
+  <string name="share_cta_backup_now">Back Up Now</string>
+  <string name="share_organize_title">Organize photos</string>
+  <string name="share_organize_album">Album: %1$s</string>
+  <plurals name="share_organize_tags">
+    <item quantity="one">%1$d tag</item>
+    <item quantity="other">%1$d tags</item>
+  </plurals>
+  <string name="share_organize_hint">Optional album, tags &amp; date</string>
+  <string name="state_expanded">Expanded</string>
+  <string name="state_collapsed">Collapsed</string>
+  <string name="remove_photo_named">Remove %1$s</string>
+  <string name="action_show_token">Show</string>
+  <string name="action_hide_token">Hide</string>
+  <string name="settings_discard_title">Discard unsaved changes?</string>
+  <string name="settings_discard_body">Your edits to this PC have not been saved yet.</string>
+  <string name="action_discard">Discard</string>
+  <string name="action_keep_editing">Keep editing</string>
 </resources>

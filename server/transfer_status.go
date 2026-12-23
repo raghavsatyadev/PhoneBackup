@@ -1,7 +1,10 @@
 package main
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
+	"fmt"
 	"path"
 	"path/filepath"
 	"strings"
@@ -36,14 +39,15 @@ func (l *LogEntry) UnmarshalJSON(data []byte) error {
 
 // FileItem represents a single file being transferred.
 type FileItem struct {
-	RemotePath string `json:"remote_path"`
-	RemoteBase string `json:"remote_base,omitempty"`
-	LocalPath  string `json:"local_path"`
-	Size       int64  `json:"size"`
-	Status     string `json:"status"`
-	Hash       string `json:"hash,omitempty"`
-	Integrity  string `json:"integrity,omitempty"` // 'verified' | 'failed'
-	Error      string `json:"error,omitempty"`
+	RemotePath  string `json:"remote_path"`
+	RemoteBase  string `json:"remote_base,omitempty"`
+	LocalPath   string `json:"local_path"`
+	Size        int64  `json:"size"`
+	SizeUnknown bool   `json:"size_unknown,omitempty"`
+	Status      string `json:"status"`
+	Hash        string `json:"hash,omitempty"`
+	Integrity   string `json:"integrity,omitempty"` // 'verified' | 'failed'
+	Error       string `json:"error,omitempty"`
 }
 
 func (f *FileItem) UnmarshalJSON(data []byte) error {
@@ -107,27 +111,101 @@ type BackupStatus struct {
 	RecentLogs      []LogEntry   `json:"recent_logs,omitempty"`
 	FailedList      []*FileItem  `json:"failed_list,omitempty"`
 	CatalogFile     string       `json:"catalog_file,omitempty"`
+	NeedsScan       bool         `json:"needs_scan,omitempty"`
 	Files           []*FileItem  `json:"files,omitempty"`
 
 	mu sync.Mutex `json:"-"`
 }
 
-// ToSummary returns a lightweight map representation of the transfer state without the large file catalog.
+func isTransientSerial(serial string) bool {
+	return strings.Contains(serial, ":") || strings.HasPrefix(serial, "emulator-")
+}
+
+func (s *BackupStatus) hasSerialLocked(id string) bool {
+	if id == "" {
+		return false
+	}
+	if s.ActiveSerial == id {
+		return true
+	}
+	for _, x := range s.DeviceSerials {
+		if x == id {
+			return true
+		}
+	}
+	return false
+}
+
+func (s *BackupStatus) hasStoredHardwareSerialLocked() bool {
+	if s.ActiveSerial != "" && !isTransientSerial(s.ActiveSerial) {
+		return true
+	}
+	for _, x := range s.DeviceSerials {
+		if x != "" && !isTransientSerial(x) {
+			return true
+		}
+	}
+	return false
+}
+
+// SwitchDevice replaces the backup's device identity after user confirmation and resets
+// Done/Skipped entries to Pending so the previous phone's files never hide the new phone's files.
+func (s *BackupStatus) SwitchDevice(newSerial, newModel string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	s.ActiveSerial = newSerial
+	s.DeviceSerials = []string{newSerial}
+	s.DeviceModel = newModel
+	for _, f := range s.Files {
+		if f.Status == FileDone || f.Status == FileSkipped {
+			f.Status = FilePending
+			f.Integrity = ""
+			f.Hash = ""
+			f.Error = ""
+		}
+	}
+	s.DoneFiles = 0
+	s.DoneBytes = 0
+	s.SkippedFiles = 0
+	s.NeedsScan = true
+}
+
+// ToSummary returns a lightweight, race-free map representation of the transfer state without the large file catalog.
 func (s *BackupStatus) ToSummary() map[string]interface{} {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+
+	serials := append([]string(nil), s.DeviceSerials...)
+	sources := append([]string(nil), s.Sources...)
+	remoteDirs := append([]string(nil), s.RemoteDirs...)
+	filters := BackupFilter{
+		Include: append([]string(nil), s.Filters.Include...),
+		Exclude: append([]string(nil), s.Filters.Exclude...),
+	}
+	recentLogs := append([]LogEntry(nil), s.RecentLogs...)
+	var failedList []*FileItem
+	if len(s.FailedList) > 0 {
+		failedList = make([]*FileItem, len(s.FailedList))
+		for i, f := range s.FailedList {
+			if f != nil {
+				cp := *f
+				failedList[i] = &cp
+			}
+		}
+	}
 
 	return map[string]interface{}{
 		"version":           s.Version,
 		"id":                s.ID,
 		"active_serial":     s.ActiveSerial,
-		"known_serials":     s.DeviceSerials,
+		"known_serials":     serials,
 		"device_model":      s.DeviceModel,
-		"sources":           s.Sources,
-		"remote_dirs":       s.RemoteDirs,
+		"sources":           sources,
+		"remote_dirs":       remoteDirs,
 		"remote_dir":        s.RemoteDir,
 		"local_dir":         s.LocalDir,
-		"filters":           s.Filters,
+		"filters":           filters,
 		"status":            s.Status,
 		"total_files":       s.TotalFiles,
 		"done_files":        s.DoneFiles,
@@ -143,16 +221,77 @@ func (s *BackupStatus) ToSummary() map[string]interface{} {
 		"current_file_done": s.CurrentFileDone,
 		"speed_bps":         s.SpeedBps,
 		"eta_seconds":       s.EtaSeconds,
-		"recent_logs":       s.RecentLogs,
-		"failed_list":       s.FailedList,
+		"recent_logs":       recentLogs,
+		"failed_list":       failedList,
 		"catalog_file":      s.CatalogFile,
 	}
 }
 
+// sanitizeLocalSegment cleans one path segment so Windows accepts it (no :, ?, *, trailing dot/space, or reserved names).
+func sanitizeLocalSegment(seg string) string {
+	seg = unsafeNameChars.ReplaceAllString(seg, "_")
+	seg = strings.TrimRight(seg, ". ")
+	if seg == "" || seg == "." || seg == ".." {
+		return "_"
+	}
+	stem := strings.ToUpper(strings.TrimSuffix(seg, filepath.Ext(seg)))
+	if reservedWinNames[stem] {
+		return "_" + seg
+	}
+	return seg
+}
+
+// ComputeSourceFolderNames maps each source path to its destination folder name.
+// Existing single-source layouts keep path.Base(src); when two sources share the same base name,
+// later ones get a stable hash suffix so their files never collide.
+func ComputeSourceFolderNames(sources []string) map[string]string {
+	out := make(map[string]string, len(sources))
+	used := make(map[string]bool, len(sources))
+	for _, raw := range sources {
+		src := strings.TrimSpace(raw)
+		if src == "" {
+			continue
+		}
+		if _, seen := out[src]; seen {
+			continue
+		}
+		cleanSrc := path.Clean(src)
+		baseName := path.Base(cleanSrc)
+		if baseName == "" || cleanSrc == "/" || cleanSrc == "/sdcard" || cleanSrc == "/storage/emulated/0" {
+			out[src] = ""
+			continue
+		}
+		safeBase := sanitizeLocalSegment(baseName)
+		key := strings.ToLower(safeBase)
+		if !used[key] {
+			used[key] = true
+			out[src] = safeBase
+		} else {
+			sum := sha256.Sum256([]byte(cleanSrc))
+			suffixed := fmt.Sprintf("%s_%s", safeBase, hex.EncodeToString(sum[:3]))
+			used[strings.ToLower(suffixed)] = true
+			out[src] = suffixed
+		}
+	}
+	return out
+}
+
 // ComputeLocalPath maps an Android remote path to a local PC path, preserving folder hierarchy.
 func ComputeLocalPath(remoteBase, remotePath, localBase string) string {
+	cleanBase := path.Clean(strings.TrimSpace(remoteBase))
+	baseName := path.Base(cleanBase)
+	if baseName == "" || cleanBase == "/" || cleanBase == "/sdcard" || cleanBase == "/storage/emulated/0" {
+		baseName = ""
+	} else {
+		baseName = sanitizeLocalSegment(baseName)
+	}
+	return ComputeLocalPathWithBase(remoteBase, remotePath, localBase, baseName)
+}
+
+// ComputeLocalPathWithBase maps an Android remote path to a local PC path using a precomputed folder name for remoteBase.
+func ComputeLocalPathWithBase(remoteBase, remotePath, localBase, mappedBaseName string) string {
 	if remotePath == remoteBase {
-		return filepath.Join(localBase, path.Base(remotePath))
+		return filepath.Join(localBase, sanitizeLocalSegment(path.Base(remotePath)))
 	}
 
 	relative := remotePath
@@ -161,9 +300,17 @@ func ComputeLocalPath(remoteBase, remotePath, localBase string) string {
 	}
 	relative = strings.TrimPrefix(relative, "/")
 
-	baseName := path.Base(remoteBase)
-	if baseName == "" || remoteBase == "/" || remoteBase == "/sdcard" || remoteBase == "/storage/emulated/0" {
-		return filepath.Join(localBase, filepath.FromSlash(relative))
+	rawParts := strings.Split(relative, "/")
+	parts := make([]string, 0, len(rawParts)+2)
+	parts = append(parts, localBase)
+	if mappedBaseName != "" {
+		parts = append(parts, sanitizeLocalSegment(mappedBaseName))
 	}
-	return filepath.Join(localBase, baseName, filepath.FromSlash(relative))
+	for _, p := range rawParts {
+		if p == "" || p == "." {
+			continue
+		}
+		parts = append(parts, sanitizeLocalSegment(p))
+	}
+	return filepath.Join(parts...)
 }

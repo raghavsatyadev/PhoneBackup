@@ -3,6 +3,7 @@
 package io.github.raghavsatyadev.phonebackup.shared.ui.share
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -38,30 +39,32 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.AndroidUiModes
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import io.github.raghavsatyadev.phonebackup.shared.data.TransferPhase
 import io.github.raghavsatyadev.phonebackup.shared.data.TransferProgress
 import io.github.raghavsatyadev.phonebackup.shared.model.UploadStatus
 import io.github.raghavsatyadev.phonebackup.shared.model.isFinished
-import io.github.raghavsatyadev.phonebackup.shared.resources.Res
-import io.github.raghavsatyadev.phonebackup.shared.resources.app_title
-import io.github.raghavsatyadev.phonebackup.shared.resources.copying_photos
-import io.github.raghavsatyadev.phonebackup.shared.resources.ic_chevron_right
-import io.github.raghavsatyadev.phonebackup.shared.resources.ic_sell
-import io.github.raghavsatyadev.phonebackup.shared.resources.msg_upload_done
+import io.github.raghavsatyadev.phonebackup.shared.resources.*
 import io.github.raghavsatyadev.phonebackup.shared.ui.PreviewTheme
 import io.github.raghavsatyadev.phonebackup.shared.ui.previewShareQueueState
 import io.github.raghavsatyadev.phonebackup.shared.ui.theme.ThemeToggleButton
 import io.github.raghavsatyadev.phonebackup.shared.ui.theme.rememberHideOnScroll
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -69,6 +72,10 @@ fun ShareRoute(viewModel: ShareViewModel, onPickPhotos: () -> Unit, onOpenSettin
   val state by viewModel.state.collectAsStateWithLifecycle()
   val snackbar = remember { SnackbarHostState() }
   val haptics = LocalHapticFeedback.current
+  val lifecycle = LocalLifecycleOwner.current.lifecycle
+  LaunchedEffect(viewModel, lifecycle) {
+    lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) { viewModel.watchConnection() }
+  }
   LaunchedEffect(viewModel) {
     viewModel.messages.collect {
       val ok = it.text == Res.string.msg_upload_done
@@ -243,20 +250,20 @@ private fun OrganizeToggleSection(
   onEvent: (ShareEvent) -> Unit,
   onPickPhotos: () -> Unit,
 ) {
-  val summary =
-    buildList {
-        if (state.album.isNotBlank()) add("Album: ${state.album}")
-        if (state.tags.isNotEmpty()) add("${state.tags.size} tag(s)")
-      }
-      .joinToString(" · ")
-      .ifBlank { "Optional album, tags & date" }
+  val parts = buildList {
+    if (state.album.isNotBlank()) add(stringResource(Res.string.share_organize_album, state.album))
+    if (state.tags.isNotEmpty()) add(pluralStringResource(Res.plurals.share_organize_tags, state.tags.size, state.tags.size))
+  }
+  val summary = parts.joinToString(" · ").ifBlank { stringResource(Res.string.share_organize_hint) }
+  val stateDesc = stringResource(if (expanded) Res.string.state_expanded else Res.string.state_collapsed)
+  val chevronRotation by animateFloatAsState(if (expanded) 90f else 0f, label = "organizeChevron")
 
   Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
     Surface(
       onClick = onToggle,
       shape = RoundedCornerShape(18.dp),
       color = MaterialTheme.colorScheme.surfaceContainer,
-      modifier = Modifier.fillMaxWidth(),
+      modifier = Modifier.fillMaxWidth().semantics { stateDescription = stateDesc },
     ) {
       Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
@@ -271,7 +278,7 @@ private fun OrganizeToggleSection(
         )
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
           Text(
-            text = "Organize photos",
+            text = stringResource(Res.string.share_organize_title),
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.Medium,
           )
@@ -285,7 +292,7 @@ private fun OrganizeToggleSection(
           painterResource(Res.drawable.ic_chevron_right),
           contentDescription = null,
           tint = MaterialTheme.colorScheme.onSurfaceVariant,
-          modifier = Modifier.size(20.dp),
+          modifier = Modifier.size(20.dp).rotate(chevronRotation),
         )
       }
     }

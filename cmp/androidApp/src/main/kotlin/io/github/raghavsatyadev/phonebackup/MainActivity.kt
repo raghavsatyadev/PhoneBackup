@@ -39,7 +39,7 @@ class MainActivity : ComponentActivity() {
   // The system file picker, not the photo picker: the photo picker hides the real file
   // names (it reports "<id>.jpg"), and the name is a date clue for photos without EXIF.
   private val picker =
-    registerForActivityResult(OpenMultipleDocuments()) { uris -> app.importPhotos(uris.take(MAX_PICK)) }
+    registerForActivityResult(OpenMultipleDocuments()) { uris -> app.importPhotos(uris) }
 
   private var notificationsGranted by mutableStateOf(true)
   private var notificationsDenied by mutableStateOf(false)
@@ -191,9 +191,5 @@ class MainActivity : ComponentActivity() {
           PackageManager.PERMISSION_GRANTED
       if (!granted) notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
     }
-  }
-
-  private companion object {
-    const val MAX_PICK = 100
   }
 }
