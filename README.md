@@ -9,7 +9,7 @@ Copy Android folders to your PC over USB or local Wi-Fi with pause and resume, a
 [![CodeQL Security Scan](https://github.com/raghavsatyadev/PhoneBackup/actions/workflows/codeql.yml/badge.svg)](https://github.com/raghavsatyadev/PhoneBackup/actions/workflows/codeql.yml)
 [![Latest Release](https://img.shields.io/github/v/release/raghavsatyadev/PhoneBackup?style=flat-square&label=Release&color=3b4cca)](https://github.com/raghavsatyadev/PhoneBackup/releases/latest)
 [![Platforms](https://img.shields.io/badge/Platforms-Windows%20%7C%20macOS%20%7C%20Linux%20%7C%20Android-1b6b46?style=flat-square)](#install)
-[![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-d97706?style=flat-square)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/License-MIT-d97706?style=flat-square)](LICENSE)
 
 [Download](https://github.com/raghavsatyadev/PhoneBackup/releases/latest) · [Setup and CLI Guide](docs/guide.md)
 
@@ -126,4 +126,4 @@ My apps and tools are free and open source. If one saves you time, you can suppo
 
 ## License
 
-Licensed under the [Apache License 2.0](LICENSE).
+[MIT](LICENSE). Bundled third-party code keeps its own licence, in `server/third_party`.
