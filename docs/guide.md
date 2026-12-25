@@ -1,4 +1,4 @@
-# PhoneBackup — Setup, CLI & Local AI Guide
+# PhoneBackup: Setup, CLI and Local AI Guide
 
 Detailed instructions for building from source, using the CLI directly, configuring Wi-Fi photo transfers, and running optional local AI photo tagging and organizing.
 
@@ -10,12 +10,12 @@ Detailed instructions for building from source, using the CLI directly, configur
    - **Windows:** `winget install Google.PlatformTools`
    - **macOS:** `brew install android-platform-tools`
    - **Linux (Ubuntu/Debian):** `sudo apt install adb`
-2. **USB Debugging** enabled on your Android phone (**Settings → Developer Options → USB Debugging**).
-3. **Go 1.20+** *(only if building from source)*: download from [go.dev/dl](https://go.dev/dl/), or install via `winget install GoLang.Go` / `brew install go`.
+2. **USB Debugging** enabled on your Android phone (**Settings > Developer options > USB debugging**).
+3. **Go 1.27.5+** *(only if building the server from source)*: download from [go.dev/dl](https://go.dev/dl/), or install via `winget install GoLang.Go` / `brew install go`.
 
 ---
 
-## Building & Running from Source
+## Building and Running from Source
 
 The repository has two parts: `server/` (the Go backup engine and upload API) and `cmp/` (the Compose Multiplatform desktop and Android apps).
 
@@ -31,12 +31,12 @@ go build -o phonebackup.exe .   # Windows
 
 ```bash
 cd cmp
-./gradlew :desktopApp:run       # or :desktopApp:packageMsi for a Windows installer
+./gradlew :desktopApp:run       # or :desktopApp:packageMsi / packageMsix / packageDeb
 ```
 
 The PC app starts the bundled `phonebackup` engine in the background and stays in the system tray. By default, the backup API listens only on `127.0.0.1:9876`. Passing `phonebackup server -lan` opens it to your local network (use only on a trusted Wi-Fi network). The photo upload API for the Android app listens on port `9877` with token-based pairing.
 
-### 3. CLI backup & resume
+### 3. CLI backup and resume
 
 ```bash
 # Start a new backup
@@ -52,15 +52,15 @@ The PC app starts the bundled `phonebackup` engine in the background and stays i
 ## Android Photo Share App
 
 1. Start the PC app (allow it through your firewall on first run).
-2. Install the Android app (`cd cmp && ./gradlew :androidApp:installDebug`, or install from [Releases](../../releases)).
-3. Open the app, allow local network discovery, and tap **Pair** next to your PC. Confirm the matching 6-digit code on the PC. (If your PC isn't auto-discovered, use **Add by address**, e.g. `192.168.1.20:9877`.)
-4. Share photos to **PhoneBackup** from any app, add an album name, tags, or updated dates, and tap **Upload to PC**.
+2. Install the Android app (`cd cmp && ./gradlew :androidApp:installDevDebug`, or install a release APK from [Releases](../../releases)). Only `DevDebug`, `GitRelease`, and `ProdRelease` variants are configured.
+3. Open the app, allow local network discovery, and tap **Pair** next to your PC. Confirm the matching 6-digit code on the PC. (If your PC is not auto-discovered, use **Add by address**, for example `192.168.1.20:9877`.)
+4. Share photos (`image/*`) to **PhoneBackup** from any app, add an album name, tags, or updated dates, and tap **Upload to PC**.
 
-Photos are saved unchanged to `D:\PhoneBackup\<album>\` on Windows (`~/Pictures/PhoneBackup` on macOS/Linux). Change this folder in the desktop app under **Settings → This PC → Photo folder** (or override once with `-upload-dir`). File timestamps match each photo's capture date, and metadata lives in `<album>/.phonebackup/<file>.json`.
+Photos are saved unchanged to `D:\PhoneBackup\<album>\` on Windows (`~/Pictures/PhoneBackup` on macOS/Linux). Change this folder in the desktop app under **Settings > This PC > Photo folder** (or override once with `-upload-dir`). File timestamps match each photo's capture date, and metadata lives in `<upload-dir>/.phonebackup/library.db` (SQLite, WAL mode). Older per-album JSON sidecars are imported automatically on first open.
 
 ---
 
-## Optional Local AI Captions, Event Categories & Auto-Organize
+## Optional Local AI Captions, Event Categories and Auto-Organize
 
 Start the server with a local [Ollama](https://ollama.com) vision model so uploaded photos automatically receive searchable captions, tags, readable text, and event categories (stored locally in `.phonebackup/library.db`; your own tags are never overwritten):
 
@@ -69,8 +69,8 @@ ollama pull qwen3-vl:30b-a3b-instruct
 phonebackup server -vision-model qwen3-vl:30b-a3b-instruct
 ```
 
-- **GPU sizing:** `qwen3-vl:30b-a3b-instruct` (or `qwen3.6:35b-a3b`) is recommended for 16 GB GPUs (~4–5 s per photo); use `qwen3-vl:8b` on smaller GPUs.
-- **HEIC & videos:** Install [ffmpeg](https://ffmpeg.org) on `PATH` to support HEIC conversion and multi-frame video descriptions.
+- **GPU sizing:** `qwen3-vl:30b-a3b-instruct` (or `qwen3.6:35b-a3b`) is recommended for 16 GB GPUs (~4-5 s per photo); use `qwen3-vl:8b` on smaller GPUs.
+- **HEIC and videos:** Install [ffmpeg](https://ffmpeg.org) on `PATH` to support HEIC conversion and multi-frame video descriptions.
 - **Custom categories:** Place a `categories.json` file in your upload folder (the last entry acts as the fallback):
 
 ```json
@@ -94,3 +94,11 @@ Originals are never moved or deleted, and rerunning adds only new photos. Pass `
 ### Similar photo grouping
 
 Burst shots and retakes are automatically grouped so the viewer highlights the sharpest, best-exposed photo with a badge for the rest. Run `phonebackup group` to inspect groups in the console.
+
+### Optional local face grouping
+
+The server and Library People tab support local-only face detection and grouping using YuNet and SFace over ONNX Runtime (CPU). Release builds do not bundle the runtime library or model files; place `onnxruntime.dll` (or `libonnxruntime.so` / `libonnxruntime.dylib`), `face_detection_yunet_2023mar.onnx`, and `face_recognition_sface_2021dec.onnx` next to the `phonebackup` binary (or in a `models/` folder beside it, or pass `-face-models <folder>`), then run:
+
+```bash
+phonebackup faces
+```
