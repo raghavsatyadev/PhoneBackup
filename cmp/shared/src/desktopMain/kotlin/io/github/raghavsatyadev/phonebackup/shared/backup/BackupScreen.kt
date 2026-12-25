@@ -2,6 +2,7 @@
 
 package io.github.raghavsatyadev.phonebackup.shared.backup
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -45,6 +46,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.AndroidUiModes
 import androidx.compose.ui.tooling.preview.Preview
@@ -326,56 +330,63 @@ private fun LazyListScope.setup(
   item(key = "hero", contentType = "hero") { BackupHeroCard(state, onEvent) }
   if (!state.connected) item(key = "offline", contentType = "banner") { OfflineBanner() }
   item(key = "rules-toggle", contentType = "toggle") {
-    Surface(
-      onClick = onToggleRules,
-      shape = RoundedCornerShape(18.dp),
-      color = MaterialTheme.colorScheme.surfaceContainer,
-      modifier = Modifier.fillMaxWidth(),
-    ) {
-      Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-      ) {
-        Icon(
-          painterResource(Res.drawable.ic_folder),
-          contentDescription = null,
-          tint = MaterialTheme.colorScheme.primary,
-          modifier = Modifier.size(20.dp),
-        )
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-          Text(
-            text =
-              stringResource(if (showRules) Res.string.backup_rules_hide else Res.string.backup_rules_configure),
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.Medium,
-          )
-          Text(
-            text =
-              pluralStringResource(
-                Res.plurals.backup_rules_summary,
-                state.sources.size,
-                state.sources.size,
-                state.destination.ifBlank { stringResource(Res.string.backup_no_destination) },
-              ),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-          )
-        }
-        Icon(
-          painterResource(Res.drawable.ic_chevron_right),
-          contentDescription = null,
-          tint = MaterialTheme.colorScheme.onSurfaceVariant,
-          modifier = Modifier.size(20.dp),
-        )
-      }
-    }
+    RulesToggleRow(state = state, showRules = showRules, onToggleRules = onToggleRules)
   }
   if (showRules) {
     item(key = "device", contentType = "card") { DeviceCard(state, onEvent) }
     item(key = "sources", contentType = "card") { SourcesCard(state, onEvent, onBrowsePhone) }
     item(key = "filter", contentType = "card") { FilterCard(state, onEvent) }
     item(key = "destination", contentType = "card") { DestinationCard(state, canBrowse, onEvent) }
+  }
+}
+
+@Composable
+private fun RulesToggleRow(state: BackupUiState, showRules: Boolean, onToggleRules: () -> Unit) {
+  val stateDesc = stringResource(if (showRules) Res.string.state_expanded else Res.string.state_collapsed)
+  val chevronRotation by animateFloatAsState(if (showRules) 90f else 0f, label = "rulesChevron")
+  Surface(
+    onClick = onToggleRules,
+    shape = RoundedCornerShape(18.dp),
+    color = MaterialTheme.colorScheme.surfaceContainer,
+    modifier = Modifier.fillMaxWidth().semantics { stateDescription = stateDesc },
+  ) {
+    Row(
+      modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+      Icon(
+        painterResource(Res.drawable.ic_folder),
+        contentDescription = null,
+        tint = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.size(20.dp),
+      )
+      Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(
+          text =
+            stringResource(if (showRules) Res.string.backup_rules_hide else Res.string.backup_rules_configure),
+          style = MaterialTheme.typography.titleSmall,
+          fontWeight = FontWeight.Medium,
+        )
+        Text(
+          text =
+            pluralStringResource(
+              Res.plurals.backup_rules_summary,
+              state.sources.size,
+              state.sources.size,
+              state.destination.ifBlank { stringResource(Res.string.backup_no_destination) },
+            ),
+          style = MaterialTheme.typography.bodySmall,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+      }
+      Icon(
+        painterResource(Res.drawable.ic_chevron_right),
+        contentDescription = null,
+        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.size(20.dp).rotate(chevronRotation),
+      )
+    }
   }
 }
 
