@@ -336,6 +336,10 @@
   <string name="share_cta_backup_now">Back Up Now</string>
   <string name="share_organize_title">Organize photos</string>
   <string name="share_organize_album">Album: %1$s</string>
+  <string name="share_album_target_cd">Destination album %1$s, %2$d of %3$d uploaded</string>
+  <string name="library_empty_title">No photos on your PC yet</string>
+  <string name="library_not_paired_title">Pair with your PC</string>
+  <string name="library_error_title">Could not reach your library</string>
   <plurals name="share_organize_tags">
     <item quantity="one">%1$d tag</item>
     <item quantity="other">%1$d tags</item>

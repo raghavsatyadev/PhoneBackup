@@ -304,8 +304,14 @@ private fun DetectedBackup(transfer: Transfer, onEvent: (BackupEvent) -> Unit) {
           }
         }
       } else null,
-    colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.tertiaryContainer),
-    modifier = Modifier.fillMaxWidth().bringIntoViewRequester(bringIntoView),
+    colors =
+      ListItemDefaults.colors(
+        containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+        headlineColor = MaterialTheme.colorScheme.onTertiaryContainer,
+        supportingColor = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.82f),
+        leadingIconColor = MaterialTheme.colorScheme.onTertiaryContainer,
+      ),
+    modifier = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).bringIntoViewRequester(bringIntoView),
   )
 }
 

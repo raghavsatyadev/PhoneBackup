@@ -24,6 +24,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.unit.dp
+import io.github.raghavsatyadev.appkit.motion.AppMotion
 import io.github.raghavsatyadev.phonebackup.shared.model.UploadStatus
 import io.github.raghavsatyadev.phonebackup.shared.model.isFinished
 import io.github.raghavsatyadev.phonebackup.shared.resources.Res
@@ -52,8 +53,14 @@ fun UploadProgressBar(state: ShareUiState) {
     ) {
       state.copying?.let { CopyingProgress(it) }
       if (state.isUploading) {
-        val progress by animateFloatAsState(state.uploadFraction, MaterialTheme.motionScheme.slowEffectsSpec())
-        if (animationsEnabled()) {
+        val motionOn = animationsEnabled()
+        val progress by
+          animateFloatAsState(
+            targetValue = state.uploadFraction.coerceIn(0f, 1f),
+            animationSpec = AppMotion.effectsOrSnap(motionOn),
+            label = "bottomUpload",
+          )
+        if (motionOn) {
           LinearWavyProgressIndicator(progress = { progress }, amplitude = { 1f }, modifier = Modifier.fillMaxWidth())
         } else {
           LinearProgressIndicator(progress = { progress }, strokeCap = StrokeCap.Round, modifier = Modifier.fillMaxWidth())

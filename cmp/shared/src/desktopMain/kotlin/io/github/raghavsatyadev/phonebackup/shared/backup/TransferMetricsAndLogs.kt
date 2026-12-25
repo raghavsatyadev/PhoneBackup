@@ -44,6 +44,7 @@ import io.github.raghavsatyadev.phonebackup.shared.resources.*
 import io.github.raghavsatyadev.phonebackup.shared.ui.theme.AppMonoFontFamily
 import io.github.raghavsatyadev.phonebackup.shared.ui.theme.BackupSemanticTone
 import io.github.raghavsatyadev.phonebackup.shared.ui.theme.LocalBackupSemanticColors
+import io.github.raghavsatyadev.phonebackup.shared.ui.theme.rememberCountUpInt
 import kotlinx.collections.immutable.ImmutableList
 import org.jetbrains.compose.resources.stringResource
 
@@ -69,11 +70,16 @@ internal fun TransferMetricsBento(
       stringResource(Res.string.backup_speed_peak, formatSpeed(peakSpeed))
     }
 
-  val filesVal = "${transfer.handledFiles} / ${transfer.totalFiles}"
-  val pct = (transfer.progress * 100f).toInt().coerceIn(0, 100)
+  val animatedHandled = rememberCountUpInt(transfer.handledFiles)
+  val animatedPct = rememberCountUpInt((transfer.progress * 100f).toInt().coerceIn(0, 100))
+  val animatedSkipped = rememberCountUpInt(transfer.skippedFiles)
+  val animatedFailed = rememberCountUpInt(transfer.failedFiles)
+
+  val filesLabel = stringResource(Res.string.backup_metric_files)
+  val filesSub = stringResource(Res.string.backup_metric_of_total, transfer.totalFiles, animatedPct)
+  val bytesLabel = stringResource(Res.string.backup_metric_copied)
   val bytesVal = formatBytes(transfer.doneBytes)
-  val bytesSub =
-    stringResource(Res.string.backup_bytes_count, formatBytes(transfer.doneBytes), formatBytes(transfer.totalBytes))
+  val bytesSub = stringResource(Res.string.backup_metric_of_bytes, formatBytes(transfer.totalBytes))
 
   val healthTone =
     if (transfer.failedFiles > 0) {
@@ -81,20 +87,14 @@ internal fun TransferMetricsBento(
     } else {
       tones.plum
     }
-  val healthVal =
-    if (transfer.failedFiles > 0) {
-      stringResource(Res.string.backup_failed_count, transfer.failedFiles)
-    } else {
-      "${transfer.skippedFiles}"
-    }
+  val healthVal = if (transfer.failedFiles > 0) "$animatedFailed" else "$animatedSkipped"
   val healthSub =
-    if (transfer.skippedFiles > 0) {
-      stringResource(Res.string.backup_skipped_count, transfer.skippedFiles)
-    } else {
-      statusLabel(transfer.status)
+    when {
+      transfer.failedFiles > 0 && transfer.skippedFiles > 0 ->
+        stringResource(Res.string.backup_skipped_count, animatedSkipped)
+      else -> statusLabel(transfer.status)
     }
 
-  val filesLabel = stringResource(Res.string.backup_files_count, transfer.handledFiles, transfer.totalFiles)
   val speedLabel = stringResource(Res.string.backup_speed_title)
   val healthLabel =
     if (transfer.failedFiles > 0) stringResource(Res.string.backup_failed_title)
@@ -102,16 +102,16 @@ internal fun TransferMetricsBento(
 
   if (wide) {
     Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-      MetricTile(filesLabel, "$pct%", filesVal, tones.teal, Modifier.weight(1f))
-      MetricTile("Copied", bytesVal, bytesSub, tones.emerald, Modifier.weight(1f))
+      MetricTile(filesLabel, "$animatedHandled", filesSub, tones.teal, Modifier.weight(1f))
+      MetricTile(bytesLabel, bytesVal, bytesSub, tones.emerald, Modifier.weight(1f))
       MetricTile(speedLabel, liveSpeed, speedSubtitle, tones.amber, Modifier.weight(1f))
       MetricTile(healthLabel, healthVal, healthSub, healthTone, Modifier.weight(1f))
     }
   } else {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
       Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        MetricTile(filesLabel, "$pct%", filesVal, tones.teal, Modifier.weight(1f))
-        MetricTile("Copied", bytesVal, bytesSub, tones.emerald, Modifier.weight(1f))
+        MetricTile(filesLabel, "$animatedHandled", filesSub, tones.teal, Modifier.weight(1f))
+        MetricTile(bytesLabel, bytesVal, bytesSub, tones.emerald, Modifier.weight(1f))
       }
       Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         MetricTile(speedLabel, liveSpeed, speedSubtitle, tones.amber, Modifier.weight(1f))

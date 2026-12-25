@@ -2,6 +2,7 @@
 
 package io.github.raghavsatyadev.phonebackup.shared.ui.share
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -30,11 +31,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.AndroidUiModes
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import io.github.raghavsatyadev.appkit.motion.AppMotion
+import io.github.raghavsatyadev.appkit.motion.flyTarget
 import io.github.raghavsatyadev.phonebackup.shared.model.UploadStatus
 import io.github.raghavsatyadev.phonebackup.shared.model.isFinished
 import io.github.raghavsatyadev.phonebackup.shared.model.needsUpload
@@ -42,13 +47,14 @@ import io.github.raghavsatyadev.phonebackup.shared.resources.*
 import io.github.raghavsatyadev.phonebackup.shared.ui.PreviewTheme
 import io.github.raghavsatyadev.phonebackup.shared.ui.previewShareQueueState
 import io.github.raghavsatyadev.phonebackup.shared.ui.theme.animationsEnabled
+import io.github.raghavsatyadev.phonebackup.shared.ui.theme.rememberCountUpInt
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Focused Phone Home hero card: connection status pill, live backup status/progress,
- * and ONE prominent "Back Up Now" primary action.
+ * Focused Phone Home hero card: connection status pill, destination album target pill with live
+ * count-up, orbital sync progress ring, and ONE prominent "Back Up Now" primary action.
  */
 @Composable
 fun ShareHeroCard(
@@ -57,14 +63,17 @@ fun ShareHeroCard(
   onPickPhotos: () -> Unit,
   onOpenSettings: () -> Unit,
   modifier: Modifier = Modifier,
+  landedFinishedCount: Int = state.photos.count { it.isFinished },
+  onOpenAlbum: (() -> Unit)? = null,
 ) {
   val colors = MaterialTheme.colorScheme
+  val motionOn = animationsEnabled()
   val activePcLabel =
     state.pcs.firstOrNull { it.localId == state.activePc }?.label ?: stringResource(Res.string.share_default_pc)
   val waitingCount = state.photos.count { it.needsUpload }
-  val finishedCount = state.photos.count { it.isFinished }
   val allDone = state.photos.isNotEmpty() && state.photos.all { it.isFinished }
   val hasFailed = state.photos.any { it.status == UploadStatus.Failed }
+  val animatedFinished = rememberCountUpInt(landedFinishedCount)
 
   Surface(
     modifier = modifier.fillMaxWidth(),
@@ -142,7 +151,7 @@ fun ShareHeroCard(
           !state.serverConfigured -> stringResource(Res.string.share_hero_connect_title)
           state.copying != null -> stringResource(Res.string.share_hero_preparing, state.copying.done, state.copying.total)
           state.isUploading -> stringResource(Res.string.share_hero_backing_up, activePcLabel)
-          allDone -> pluralStringResource(Res.plurals.share_hero_all_done, finishedCount, finishedCount)
+          allDone -> pluralStringResource(Res.plurals.share_hero_all_done, animatedFinished, animatedFinished)
           hasFailed -> pluralStringResource(Res.plurals.share_hero_need_retry, waitingCount, waitingCount)
           waitingCount > 0 -> pluralStringResource(Res.plurals.share_hero_ready, waitingCount, waitingCount)
           else -> stringResource(Res.string.share_hero_ready_empty)
@@ -151,7 +160,7 @@ fun ShareHeroCard(
         when {
           !state.serverConfigured -> stringResource(Res.string.share_supporting_not_paired)
           state.copying != null -> stringResource(Res.string.share_supporting_copying)
-          state.isUploading -> stringResource(Res.string.share_supporting_uploading, finishedCount, state.photos.size)
+          state.isUploading -> stringResource(Res.string.share_supporting_uploading, animatedFinished, state.photos.size)
           allDone -> stringResource(Res.string.share_supporting_done, activePcLabel)
           waitingCount > 0 -> stringResource(Res.string.share_supporting_waiting, activePcLabel)
           else -> stringResource(Res.string.share_supporting_empty, activePcLabel)
@@ -191,17 +200,47 @@ fun ShareHeroCard(
         }
       }
 
+      // Destination album target pill: catches flying thumbnails as photos finish uploading.
+      if (state.photos.isNotEmpty()) {
+        DestinationAlbumPill(
+          album = state.album.trim().ifBlank { stringResource(Res.string.album_placeholder) },
+          uploadedCount = animatedFinished,
+          totalCount = state.photos.size,
+          allDone = allDone,
+          enabled = !state.isUploading && onOpenAlbum != null,
+          onClick = { onOpenAlbum?.invoke() },
+        )
+      }
+
       // Live progress bar while copying or uploading (U6: use uploadFraction so retry starts at 0)
       if (state.copying != null) {
         if (state.copying.total == 0) {
           LinearWavyProgressIndicator(Modifier.fillMaxWidth())
         } else {
-          LinearWavyProgressIndicator(progress = { state.copying.fraction }, modifier = Modifier.fillMaxWidth())
+          val copyProgress by
+            animateFloatAsState(
+              targetValue = state.copying.fraction.coerceIn(0f, 1f),
+              animationSpec = AppMotion.effectsOrSnap(motionOn),
+              label = "heroCopy",
+            )
+          if (motionOn) {
+            LinearWavyProgressIndicator(progress = { copyProgress }, modifier = Modifier.fillMaxWidth())
+          } else {
+            LinearProgressIndicator(
+              progress = { copyProgress },
+              strokeCap = StrokeCap.Round,
+              modifier = Modifier.fillMaxWidth(),
+            )
+          }
         }
       } else if (state.isUploading) {
         val progress by
-          animateFloatAsState(state.uploadFraction, MaterialTheme.motionScheme.slowEffectsSpec(), label = "heroUpload")
-        if (animationsEnabled()) {
+          animateFloatAsState(
+            targetValue = state.uploadFraction.coerceIn(0f, 1f),
+            animationSpec = AppMotion.effectsOrSnap(motionOn),
+            label = "heroUpload",
+          )
+        if (motionOn) {
           LinearWavyProgressIndicator(progress = { progress }, amplitude = { 1f }, modifier = Modifier.fillMaxWidth())
         } else {
           LinearProgressIndicator(progress = { progress }, strokeCap = StrokeCap.Round, modifier = Modifier.fillMaxWidth())
@@ -287,6 +326,80 @@ fun ShareHeroCard(
             Text(stringResource(Res.string.share_cta_backup_now), style = ButtonDefaults.textStyleFor(ctaHeight))
           }
         }
+      }
+    }
+  }
+}
+
+@Composable
+private fun DestinationAlbumPill(
+  album: String,
+  uploadedCount: Int,
+  totalCount: Int,
+  allDone: Boolean,
+  enabled: Boolean,
+  onClick: () -> Unit,
+) {
+  val colors = MaterialTheme.colorScheme
+  val motionOn = animationsEnabled()
+  val containerColor by
+    animateColorAsState(
+      targetValue = if (allDone) colors.primaryContainer else colors.secondaryContainer,
+      animationSpec = AppMotion.effectsOrSnap(motionOn),
+      label = "albumPillBg",
+    )
+  val contentColor by
+    animateColorAsState(
+      targetValue = if (allDone) colors.onPrimaryContainer else colors.onSecondaryContainer,
+      animationSpec = AppMotion.effectsOrSnap(motionOn),
+      label = "albumPillFg",
+    )
+  val badgeBg = if (allDone) colors.primary else colors.surfaceContainerLowest
+  val badgeFg = if (allDone) colors.onPrimary else colors.onSurface
+  val cd = stringResource(Res.string.share_album_target_cd, album, uploadedCount, totalCount)
+
+  Surface(
+    onClick = onClick,
+    enabled = enabled,
+    shape = RoundedCornerShape(999.dp),
+    color = containerColor,
+    contentColor = contentColor,
+    modifier =
+      Modifier.flyTarget(key = ALBUM_FLY_TARGET_KEY)
+        .semantics { contentDescription = cd },
+  ) {
+    Row(
+      modifier = Modifier.heightIn(min = 40.dp).padding(start = 14.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+      Icon(
+        painterResource(Res.drawable.ic_folder),
+        contentDescription = null,
+        tint = contentColor,
+        modifier = Modifier.size(18.dp),
+      )
+      Text(
+        text = album,
+        style = MaterialTheme.typography.labelLarge,
+        fontWeight = FontWeight.SemiBold,
+        color = contentColor,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = Modifier.weight(1f, fill = false),
+      )
+      Surface(
+        shape = RoundedCornerShape(999.dp),
+        color = badgeBg,
+        contentColor = badgeFg,
+      ) {
+        Text(
+          text = "$uploadedCount / $totalCount",
+          style = MaterialTheme.typography.labelMedium,
+          fontWeight = FontWeight.SemiBold,
+          color = badgeFg,
+          modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
+        )
       }
     }
   }

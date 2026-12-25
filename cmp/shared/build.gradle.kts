@@ -40,6 +40,7 @@ kotlin {
       api(appkit.bundles.appkit.diagnostics)
       api(appkit.bundles.appkit.theme)
       api(appkit.bundles.appkit.ui)
+      api(appkit.appkit.ui.motion)
       api(appkit.appkit.onboarding)
       api(appkit.appkit.settings.transfer)
       api(appkit.appkit.sample.mode)

@@ -21,25 +21,34 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import io.github.raghavsatyadev.appkit.motion.animateCountUp
+import io.github.raghavsatyadev.appkit.motion.animationsEnabled as appKitAnimationsEnabled
+import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 
 /**
- * False when the device has animations off. Compose animations end at once by themselves then; this
- * is for motion Compose does not time, such as an endless loop or the moving wave of a wavy bar.
+ * False when the device has animations off or AppKit's reduce-motion preference is active.
+ * Compose animations end at once by themselves on 0x duration scale; this flag also gates endless
+ * loops, wavy bars, and non-essential motion.
  */
 @Composable
-fun animationsEnabled(): Boolean {
-  val scale = rememberCoroutineScope().coroutineContext[MotionDurationScale]?.scaleFactor ?: 1f
-  return scale > 0f
+fun animationsEnabled(): Boolean = appKitAnimationsEnabled()
+
+/**
+ * Animates a whole number using AppKit's [animateCountUp], snapping directly to [target] in
+ * Compose previews so frame-0 renders never show a blank `0`.
+ */
+@Composable
+internal fun rememberCountUpInt(target: Int): Int {
+  val animated by animateCountUp(target)
+  return if (LocalInspectionMode.current) target else animated.roundToInt()
 }
 
 /**

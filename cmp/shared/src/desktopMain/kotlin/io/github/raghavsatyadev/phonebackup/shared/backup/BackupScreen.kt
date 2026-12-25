@@ -58,6 +58,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import io.github.raghavsatyadev.appkit.components.IconTooltip
+import io.github.raghavsatyadev.appkit.motion.AppMotion
 import io.github.raghavsatyadev.phonebackup.shared.backup.data.AdbDevice
 import io.github.raghavsatyadev.phonebackup.shared.backup.data.Transfer
 import io.github.raghavsatyadev.appkit.nav3.sharedContainer
@@ -65,6 +66,7 @@ import io.github.raghavsatyadev.phonebackup.shared.nav.transferContainerKey
 import io.github.raghavsatyadev.phonebackup.shared.resources.*
 import io.github.raghavsatyadev.phonebackup.shared.ui.PreviewTheme
 import io.github.raghavsatyadev.phonebackup.shared.ui.theme.ThemeToggleButton
+import io.github.raghavsatyadev.phonebackup.shared.ui.theme.animationsEnabled
 import kotlinx.collections.immutable.persistentListOf
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.painterResource
@@ -343,7 +345,12 @@ private fun LazyListScope.setup(
 @Composable
 private fun RulesToggleRow(state: BackupUiState, showRules: Boolean, onToggleRules: () -> Unit) {
   val stateDesc = stringResource(if (showRules) Res.string.state_expanded else Res.string.state_collapsed)
-  val chevronRotation by animateFloatAsState(if (showRules) 90f else 0f, label = "rulesChevron")
+  val chevronRotation by
+    animateFloatAsState(
+      targetValue = if (showRules) 90f else 0f,
+      animationSpec = AppMotion.effectsOrSnap(animationsEnabled(), fast = true),
+      label = "rulesChevron",
+    )
   Surface(
     onClick = onToggleRules,
     shape = RoundedCornerShape(18.dp),
@@ -395,7 +402,7 @@ private fun LazyListScope.transfers(list: List<Transfer>, actions: TransferActio
     Text(stringResource(Res.string.backup_transfers_title), style = MaterialTheme.typography.titleMedium)
   }
   if (list.isEmpty()) {
-    item(key = "transfers-empty", contentType = "hint") { Hint(stringResource(Res.string.backup_transfers_empty)) }
+    item(key = "transfers-empty", contentType = "hint") { EmptyTransfersCard() }
   }
   items(list, key = { it.id }, contentType = { "transfer" }) { transfer ->
     // The card (shapes.large, 24.dp like the default card corner) grows into its detail screen.
@@ -405,6 +412,47 @@ private fun LazyListScope.transfers(list: List<Transfer>, actions: TransferActio
       onOpen = { onOpenTransfer(transfer.id) },
       modifier = Modifier.animateItem().sharedContainer(transferContainerKey(transfer.id)),
     )
+  }
+}
+
+@Composable
+private fun EmptyTransfersCard() {
+  val scheme = MaterialTheme.colorScheme
+  Surface(
+    modifier = Modifier.fillMaxWidth(),
+    shape = MaterialTheme.shapes.large,
+    color = scheme.surfaceContainerLow,
+  ) {
+    Row(
+      modifier = Modifier.fillMaxWidth().padding(20.dp),
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+      Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = scheme.secondaryContainer,
+        contentColor = scheme.onSecondaryContainer,
+      ) {
+        Icon(
+          painterResource(Res.drawable.ic_history),
+          contentDescription = null,
+          modifier = Modifier.padding(10.dp).size(22.dp),
+        )
+      }
+      Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(
+          stringResource(Res.string.backup_transfers_empty),
+          style = MaterialTheme.typography.titleSmall,
+          fontWeight = FontWeight.SemiBold,
+          color = scheme.onSurface,
+        )
+        Text(
+          stringResource(Res.string.backup_transfers_empty_hint),
+          style = MaterialTheme.typography.bodySmall,
+          color = scheme.onSurfaceVariant,
+        )
+      }
+    }
   }
 }
 

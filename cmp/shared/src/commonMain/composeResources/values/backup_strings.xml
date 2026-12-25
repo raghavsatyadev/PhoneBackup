@@ -74,6 +74,11 @@
 
   <string name="backup_transfers_title">Backups</string>
   <string name="backup_transfers_empty">No backups yet.</string>
+  <string name="backup_transfers_empty_hint">Start a backup on the left or open an existing status file to resume one.</string>
+  <string name="backup_metric_files">Files</string>
+  <string name="backup_metric_of_total">of %1$d · %2$d%%</string>
+  <string name="backup_metric_copied">Data copied</string>
+  <string name="backup_metric_of_bytes">of %1$s</string>
   <string name="backup_started">Backup started</string>
   <string name="backup_retrying">Retrying %1$s files</string>
   <string name="backup_imported">Backup loaded from the status file</string>

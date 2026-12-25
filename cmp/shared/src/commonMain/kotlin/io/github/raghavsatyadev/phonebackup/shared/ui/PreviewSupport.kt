@@ -150,7 +150,14 @@ internal fun previewShareQueueState(
     tags = persistentListOf("family", "evening"),
     isUploading = isUploading,
     currentProgress = if (isUploading) 0.62f else 0f,
+    uploadFraction =
+      when {
+        allDone -> 1f
+        isUploading -> 0.42f
+        else -> 0f
+      },
     serverConfigured = true,
+    serverReachable = true,
     pcs = persistentListOf(PcChoice("pc-1", "Living Room PC"), PcChoice("pc-2", "Workstation")),
     activePc = "pc-1",
   )

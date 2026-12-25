@@ -21,6 +21,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -40,6 +41,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -53,6 +55,9 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
+import io.github.raghavsatyadev.appkit.motion.AppMotion
+import io.github.raghavsatyadev.appkit.motion.FlyToTargetHost
+import io.github.raghavsatyadev.appkit.motion.rememberFlyToTargetState
 import io.github.raghavsatyadev.phonebackup.shared.data.TransferPhase
 import io.github.raghavsatyadev.phonebackup.shared.data.TransferProgress
 import io.github.raghavsatyadev.phonebackup.shared.model.UploadStatus
@@ -61,6 +66,7 @@ import io.github.raghavsatyadev.phonebackup.shared.resources.*
 import io.github.raghavsatyadev.phonebackup.shared.ui.PreviewTheme
 import io.github.raghavsatyadev.phonebackup.shared.ui.previewShareQueueState
 import io.github.raghavsatyadev.phonebackup.shared.ui.theme.ThemeToggleButton
+import io.github.raghavsatyadev.phonebackup.shared.ui.theme.animationsEnabled
 import io.github.raghavsatyadev.phonebackup.shared.ui.theme.rememberHideOnScroll
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.painterResource
@@ -106,55 +112,91 @@ fun ShareContent(
   val scroll = TopAppBarDefaults.enterAlwaysScrollBehavior()
   val bars = rememberHideOnScroll()
   var showOrganize by rememberSaveable { mutableStateOf(false) }
-  Scaffold(
-    modifier = modifier.imePadding().nestedScroll(bars.connection).nestedScroll(scroll.nestedScrollConnection),
-    topBar = {
-      TopAppBar(
-        scrollBehavior = scroll,
-        title = { Text(stringResource(Res.string.app_title)) },
-        actions = {
-          ThemeToggleButton()
-          ShareMenu(state, onEvent, onOpenSettings)
-        },
-      )
-    },
-    snackbarHost = { SnackbarHost(snackbar) },
-    // Only while copying or uploading when photos are scrolled off-screen.
-    bottomBar = { if (state.photos.isNotEmpty()) UploadProgressBar(state) },
-  ) { padding ->
-    LazyVerticalGrid(
-      columns = GridCells.Adaptive(minSize = 150.dp),
-      modifier = Modifier.fillMaxSize().padding(padding),
-      contentPadding = PaddingValues(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 32.dp),
-      horizontalArrangement = Arrangement.spacedBy(12.dp),
-      verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-      item(key = "hero", span = { GridItemSpan(maxLineSpan) }) {
-        ShareHeroCard(
-          state = state,
-          onEvent = onEvent,
-          onPickPhotos = onPickPhotos,
-          onOpenSettings = onOpenSettings,
-        )
+  val flyState = rememberFlyToTargetState()
+  // Track photos already confirmed finished so returning to the tab never replays old flights.
+  var seenFinishedIds by remember { mutableStateOf(state.photos.filter { it.isFinished }.map { it.id }.toSet()) }
+  var inFlightIds by remember { mutableStateOf(emptySet<String>()) }
+
+  LaunchedEffect(state.photos) {
+    val currentFinished = state.photos.filter { it.isFinished }
+    val newlyFinished = currentFinished.filter { it.id !in seenFinishedIds }
+    val finishedIdSet = currentFinished.map { it.id }.toSet()
+    seenFinishedIds = finishedIdSet
+    if (inFlightIds.isNotEmpty()) {
+      inFlightIds = inFlightIds.intersect(finishedIdSet)
+    }
+    newlyFinished.forEach { photo ->
+      inFlightIds = inFlightIds + photo.id
+      flyState.launch(
+        sourceKey = photoFlySourceKey(photo.id),
+        targetKey = ALBUM_FLY_TARGET_KEY,
+        maxDurationMillis = 480,
+        onLand = { inFlightIds = inFlightIds - photo.id },
+      ) {
+        FlyingPhotoToken(photo = photo)
       }
-      if (state.photos.isNotEmpty()) {
-        item(key = "organize", span = { GridItemSpan(maxLineSpan) }) {
-          OrganizeToggleSection(
+    }
+  }
+
+  val actualFinished = state.photos.count { it.isFinished }
+  val activeInFlight = inFlightIds.count { id -> state.photos.any { it.id == id && it.isFinished } }
+  val landedFinishedCount = (actualFinished - activeInFlight).coerceAtLeast(0)
+
+  FlyToTargetHost(state = flyState, modifier = modifier) {
+    Scaffold(
+      modifier = Modifier.imePadding().nestedScroll(bars.connection).nestedScroll(scroll.nestedScrollConnection),
+      containerColor = MaterialTheme.colorScheme.background,
+      topBar = {
+        TopAppBar(
+          scrollBehavior = scroll,
+          colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
+          title = { Text(stringResource(Res.string.app_title)) },
+          actions = {
+            ThemeToggleButton()
+            ShareMenu(state, onEvent, onOpenSettings)
+          },
+        )
+      },
+      snackbarHost = { SnackbarHost(snackbar) },
+      // Only while copying or uploading when photos are scrolled off-screen.
+      bottomBar = { if (state.photos.isNotEmpty()) UploadProgressBar(state) },
+    ) { padding ->
+      LazyVerticalGrid(
+        columns = GridCells.Adaptive(minSize = 150.dp),
+        modifier = Modifier.fillMaxSize().padding(padding),
+        contentPadding = PaddingValues(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 32.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+      ) {
+        item(key = "hero", span = { GridItemSpan(maxLineSpan) }) {
+          ShareHeroCard(
             state = state,
-            expanded = showOrganize,
-            onToggle = { showOrganize = !showOrganize },
             onEvent = onEvent,
             onPickPhotos = onPickPhotos,
+            onOpenSettings = onOpenSettings,
+            landedFinishedCount = landedFinishedCount,
+            onOpenAlbum = { showOrganize = !showOrganize },
           )
         }
-        items(state.photos, key = { it.id }) { photo ->
-          PhotoTile(
-            photo = photo,
-            progress = if (photo.status == UploadStatus.Uploading) state.currentProgress else 0f,
-            onEditDate = { onEvent(ShareEvent.EditDate(DateTarget.One(photo.id))) },
-            onRemove = { onEvent(ShareEvent.RemovePhoto(photo.id)) },
-            modifier = Modifier.animateItem(),
-          )
+        if (state.photos.isNotEmpty()) {
+          item(key = "organize", span = { GridItemSpan(maxLineSpan) }) {
+            OrganizeToggleSection(
+              state = state,
+              expanded = showOrganize,
+              onToggle = { showOrganize = !showOrganize },
+              onEvent = onEvent,
+              onPickPhotos = onPickPhotos,
+            )
+          }
+          items(state.photos, key = { it.id }) { photo ->
+            PhotoTile(
+              photo = photo,
+              progress = if (photo.status == UploadStatus.Uploading) state.currentProgress else 0f,
+              onEditDate = { onEvent(ShareEvent.EditDate(DateTarget.One(photo.id))) },
+              onRemove = { onEvent(ShareEvent.RemovePhoto(photo.id)) },
+              modifier = Modifier.animateItem(),
+            )
+          }
         }
       }
     }
@@ -256,7 +298,12 @@ private fun OrganizeToggleSection(
   }
   val summary = parts.joinToString(" · ").ifBlank { stringResource(Res.string.share_organize_hint) }
   val stateDesc = stringResource(if (expanded) Res.string.state_expanded else Res.string.state_collapsed)
-  val chevronRotation by animateFloatAsState(if (expanded) 90f else 0f, label = "organizeChevron")
+  val chevronRotation by
+    animateFloatAsState(
+      targetValue = if (expanded) 90f else 0f,
+      animationSpec = AppMotion.effectsOrSnap(animationsEnabled(), fast = true),
+      label = "organizeChevron",
+    )
 
   Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
     Surface(
@@ -304,12 +351,23 @@ private fun OrganizeToggleSection(
 
 @Composable
 internal fun CopyingProgress(copy: TransferProgress, modifier: Modifier = Modifier) {
+  val motionOn = animationsEnabled()
   Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
     Text(stringResource(Res.string.copying_photos, copy.done, copy.total), style = MaterialTheme.typography.bodyLarge)
     if (copy.total == 0) {
       LinearWavyProgressIndicator(Modifier.fillMaxWidth())
     } else {
-      LinearWavyProgressIndicator(progress = { copy.fraction }, modifier = Modifier.fillMaxWidth())
+      val smooth by
+        animateFloatAsState(
+          targetValue = copy.fraction.coerceIn(0f, 1f),
+          animationSpec = AppMotion.effectsOrSnap(motionOn),
+          label = "copyProgress",
+        )
+      if (motionOn) {
+        LinearWavyProgressIndicator(progress = { smooth }, modifier = Modifier.fillMaxWidth())
+      } else {
+        LinearProgressIndicator(progress = { smooth }, strokeCap = StrokeCap.Round, modifier = Modifier.fillMaxWidth())
+      }
     }
   }
 }

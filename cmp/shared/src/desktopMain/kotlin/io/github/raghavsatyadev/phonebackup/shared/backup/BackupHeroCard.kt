@@ -23,13 +23,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.AndroidUiModes
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import io.github.raghavsatyadev.phonebackup.shared.backup.data.AdbDevice
-import io.github.raghavsatyadev.phonebackup.shared.backup.data.Transfer
 import io.github.raghavsatyadev.phonebackup.shared.resources.*
 import io.github.raghavsatyadev.phonebackup.shared.ui.PreviewTheme
+import io.github.raghavsatyadev.phonebackup.shared.ui.theme.rememberCountUpInt
 import kotlinx.collections.immutable.persistentListOf
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.pluralStringResource
@@ -123,6 +124,7 @@ fun BackupHeroCard(
           activeDevice != null -> activeDevice.label
           else -> stringResource(Res.string.backup_hero_connect_phone)
         }
+      val latestHandled = rememberCountUpInt(latestTransfer?.handledFiles ?: 0)
       val subtitle =
         when {
           !state.connected -> stringResource(Res.string.backup_hero_sub_offline)
@@ -132,9 +134,9 @@ fun BackupHeroCard(
           latestTransfer != null ->
             stringResource(
               Res.string.backup_hero_latest,
-              latestTransfer.handledFiles,
+              latestHandled,
               latestTransfer.totalFiles,
-              latestTransfer.status,
+              statusLabel(latestTransfer.status),
             )
           else -> stringResource(Res.string.backup_hero_sub_ready)
         }
@@ -145,11 +147,15 @@ fun BackupHeroCard(
           style = MaterialTheme.typography.headlineSmall,
           fontWeight = FontWeight.SemiBold,
           color = colors.onSurface,
+          maxLines = 2,
+          overflow = TextOverflow.Ellipsis,
         )
         Text(
           text = subtitle,
           style = MaterialTheme.typography.bodyMedium,
           color = colors.onSurfaceVariant,
+          maxLines = 2,
+          overflow = TextOverflow.Ellipsis,
         )
       }
 

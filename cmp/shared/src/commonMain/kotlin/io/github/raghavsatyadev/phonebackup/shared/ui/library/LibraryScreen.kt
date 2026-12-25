@@ -34,6 +34,7 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.TopAppBar
@@ -43,11 +44,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.AndroidUiModes
@@ -73,11 +76,17 @@ import io.github.raghavsatyadev.phonebackup.shared.resources.action_settings
 import io.github.raghavsatyadev.phonebackup.shared.resources.hide_similar
 import io.github.raghavsatyadev.phonebackup.shared.resources.ic_arrow_back
 import io.github.raghavsatyadev.phonebackup.shared.resources.ic_burst
+import io.github.raghavsatyadev.phonebackup.shared.resources.ic_error
+import io.github.raghavsatyadev.phonebackup.shared.resources.ic_photo_library
 import io.github.raghavsatyadev.phonebackup.shared.resources.ic_refresh
 import io.github.raghavsatyadev.phonebackup.shared.resources.ic_settings
+import io.github.raghavsatyadev.phonebackup.shared.resources.ic_wifi
 import io.github.raghavsatyadev.phonebackup.shared.resources.library_empty
+import io.github.raghavsatyadev.phonebackup.shared.resources.library_empty_title
 import io.github.raghavsatyadev.phonebackup.shared.resources.library_error
+import io.github.raghavsatyadev.phonebackup.shared.resources.library_error_title
 import io.github.raghavsatyadev.phonebackup.shared.resources.library_not_paired
+import io.github.raghavsatyadev.phonebackup.shared.resources.library_not_paired_title
 import io.github.raghavsatyadev.phonebackup.shared.resources.library_title
 import io.github.raghavsatyadev.phonebackup.shared.resources.no_category
 import io.github.raghavsatyadev.phonebackup.shared.resources.share_cta_connect_pc
@@ -89,6 +98,7 @@ import io.github.raghavsatyadev.phonebackup.shared.resources.view_people
 import io.github.raghavsatyadev.phonebackup.shared.ui.PreviewTheme
 import io.github.raghavsatyadev.phonebackup.shared.ui.previewLibraryState
 import io.github.raghavsatyadev.phonebackup.shared.ui.theme.ThemeToggleButton
+import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -300,19 +310,38 @@ private fun LibraryScaffold(
             val error = page.error
             when {
               error != null && page.photos.isEmpty() ->
-                Message(stringResource(Res.string.library_error, error)) {
+                Message(
+                  icon = Res.drawable.ic_error,
+                  iconContainer = MaterialTheme.colorScheme.errorContainer,
+                  iconTint = MaterialTheme.colorScheme.onErrorContainer,
+                  title = stringResource(Res.string.library_error_title),
+                  text = stringResource(Res.string.library_error, error),
+                ) {
                   Button(onClick = { onEvent(LibraryEvent.Refresh) }, shapes = ButtonDefaults.shapes()) {
                     Text(stringResource(Res.string.action_retry))
                   }
                 }
               // Before pairing there is no PC to list, so point to pairing instead of uploading.
               page.photos.isEmpty() && !page.config.isComplete ->
-                Message(stringResource(Res.string.library_not_paired)) {
+                Message(
+                  icon = Res.drawable.ic_wifi,
+                  iconContainer = MaterialTheme.colorScheme.tertiaryContainer,
+                  iconTint = MaterialTheme.colorScheme.onTertiaryContainer,
+                  title = stringResource(Res.string.library_not_paired_title),
+                  text = stringResource(Res.string.library_not_paired),
+                ) {
                   Button(onClick = onOpenSettings, shapes = ButtonDefaults.shapes()) {
                     Text(stringResource(Res.string.share_cta_connect_pc))
                   }
                 }
-              page.photos.isEmpty() && !page.loading -> Message(stringResource(Res.string.library_empty)) {}
+              page.photos.isEmpty() && !page.loading ->
+                Message(
+                  icon = Res.drawable.ic_photo_library,
+                  iconContainer = MaterialTheme.colorScheme.primaryContainer,
+                  iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
+                  title = stringResource(Res.string.library_empty_title),
+                  text = stringResource(Res.string.library_empty),
+                ) {}
               page.view == LibraryView.People && page.bucket == null ->
                 PeopleGrid(page, onOpenPerson = { id, name -> onEvent(LibraryEvent.OpenPerson(id, name)) })
               page.view != LibraryView.All && page.bucket == null ->
@@ -396,20 +425,43 @@ private fun SimilarChipAndBusy(state: LibraryUiState, onEvent: (LibraryEvent) ->
 }
 
 @Composable
-private fun Message(text: String, action: @Composable () -> Unit) {
-  Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-    Column(
-      Modifier.widthIn(max = 520.dp).padding(32.dp),
-      horizontalAlignment = Alignment.CenterHorizontally,
-      verticalArrangement = Arrangement.spacedBy(16.dp),
+private fun Message(
+  icon: DrawableResource,
+  iconContainer: Color,
+  iconTint: Color,
+  title: String,
+  text: String,
+  action: @Composable () -> Unit,
+) {
+  Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
+    Surface(
+      modifier = Modifier.widthIn(max = 420.dp).fillMaxWidth(),
+      shape = MaterialTheme.shapes.large,
+      color = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
-      Text(
-        text,
-        textAlign = TextAlign.Center,
-        style = MaterialTheme.typography.bodyLarge,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-      )
-      action()
+      Column(
+        Modifier.fillMaxWidth().padding(28.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+      ) {
+        Surface(shape = MaterialTheme.shapes.medium, color = iconContainer, contentColor = iconTint) {
+          Icon(painterResource(icon), contentDescription = null, modifier = Modifier.padding(14.dp).size(28.dp))
+        }
+        Text(
+          title,
+          textAlign = TextAlign.Center,
+          style = MaterialTheme.typography.titleMedium,
+          fontWeight = FontWeight.SemiBold,
+          color = MaterialTheme.colorScheme.onSurface,
+        )
+        Text(
+          text,
+          textAlign = TextAlign.Center,
+          style = MaterialTheme.typography.bodyMedium,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        action()
+      }
     }
   }
 }

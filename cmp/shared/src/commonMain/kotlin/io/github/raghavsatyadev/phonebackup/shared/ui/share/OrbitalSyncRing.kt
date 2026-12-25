@@ -33,6 +33,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.AndroidUiModes
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import io.github.raghavsatyadev.appkit.motion.AppMotion
 import io.github.raghavsatyadev.phonebackup.shared.resources.Res
 import io.github.raghavsatyadev.phonebackup.shared.resources.ic_check_circle
 import io.github.raghavsatyadev.phonebackup.shared.resources.ic_cloud_upload
@@ -64,7 +65,7 @@ internal fun OrbitalSyncRing(
   val smoothProgress by
     animateFloatAsState(
       targetValue = if (allDone) 1f else clamped,
-      animationSpec = tween(durationMillis = 360),
+      animationSpec = AppMotion.effectsOrSnap(motionOn),
       label = "orbitalProgress",
     )
 
@@ -155,9 +156,9 @@ internal fun OrbitalSyncRing(
         }
       }
 
-      // Determinate progress arc
-      val sweep = (smoothProgress * 360f).coerceAtLeast(if (active) 18f else 0f)
-      if (sweep > 0f) {
+      // Determinate progress arc reflecting real byte/file progress only (never fake progress)
+      val sweep = smoothProgress * 360f
+      if (sweep > 0.5f) {
         drawArc(
           brush = Brush.sweepGradient(listOf(primary, tertiary, primary), center = center),
           startAngle = -90f,
@@ -182,7 +183,7 @@ internal fun OrbitalSyncRing(
       modifier = Modifier.size(62.dp).background(coreBg, CircleShape),
       contentAlignment = Alignment.Center,
     ) {
-      if (active && smoothProgress > 0f) {
+      if (active && smoothProgress > 0.005f) {
         Text(
           text = "${(smoothProgress * 100f).roundToInt()}%",
           style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
