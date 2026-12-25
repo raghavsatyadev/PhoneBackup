@@ -23,7 +23,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -191,25 +190,10 @@ fun ServersContent(
         },
       )
     },
-    floatingActionButton = {
-      val addLabel = stringResource(Res.string.action_add_by_address)
-      ExtendedFloatingActionButton(
-        // Its own label, so TalkBack names the button, not just "Button", whatever the text does.
-        modifier =
-          Modifier.sharedContainer(NEW_SERVER_CONTAINER_KEY, cardCorner = NewServerCorner).semantics {
-            contentDescription = addLabel
-          },
-        // Pinned so the form it opens morphs from this exact corner (see NewServerCorner).
-        shape = RoundedCornerShape(NewServerCorner),
-        onClick = onAdd,
-        icon = { Icon(painterResource(Res.drawable.ic_add), null) },
-        text = { Text(addLabel) },
-      )
-    },
   ) { padding ->
     LazyColumn(
       modifier = Modifier.fillMaxSize().padding(padding),
-      contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 16.dp, end = 16.dp, bottom = 96.dp),
+      contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
       verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
       if (state.canSearch) {
@@ -231,6 +215,21 @@ fun ServersContent(
           onRemove = { pendingDeleteId = row.localId },
           onPair = { onPair(row.address, row.label) },
         )
+      }
+      item(key = "add-by-address") {
+        val addLabel = stringResource(Res.string.action_add_by_address)
+        FilledTonalButton(
+          modifier =
+            Modifier.fillMaxWidth().padding(top = 4.dp).sharedContainer(NEW_SERVER_CONTAINER_KEY, cardCorner = NewServerCorner).semantics {
+              contentDescription = addLabel
+            },
+          // Pinned so the form it opens morphs from this exact corner (see NewServerCorner).
+          shape = RoundedCornerShape(NewServerCorner),
+          onClick = onAdd,
+        ) {
+          Icon(painterResource(Res.drawable.ic_add), null, modifier = Modifier.size(ButtonDefaults.IconSize))
+          Text(addLabel, modifier = Modifier.padding(start = ButtonDefaults.IconSpacing))
+        }
       }
       if (showSampleEntry) item { SampleModeEntryContent(onStartSample) }
       item(key = "header-appearance") { Header(stringResource(Res.string.servers_appearance)) }
