@@ -36,6 +36,12 @@ cd cmp
 
 The PC app starts the bundled `phonebackup` engine in the background and stays in the system tray. By default, the backup API listens only on `127.0.0.1:9876`. Passing `phonebackup server -lan` opens it to your local network (use only on a trusted Wi-Fi network). The photo upload API for the Android app listens on port `9877` with token-based pairing.
 
+To run an isolated desktop profile for development or testing (without touching your normal settings, registry preferences, or single-instance lock), set:
+
+- `PHONEBACKUP_INSTANCE_DIR` — folder for the single-instance lock (lets another build run beside the installed app).
+- `PHONEBACKUP_PREFS_DIR` — folder for `preferences.properties` instead of Java preferences (`HKCU\Software\JavaSoft\Prefs\io\github\raghavsatyadev\phonebackup` on Windows).
+- `APPDATA` (Windows) / `XDG_CONFIG_HOME` (Linux) — overrides the shared config directory used by the desktop app and Go server (`upload_token`, `server_id`, `server.log`).
+
 ### 3. CLI backup and resume
 
 ```bash

@@ -85,6 +85,7 @@ fun main() {
   StartAtSignIn("PhoneBackup").removeOldEntry()
 
   val host = runCatching { java.net.InetAddress.getLocalHost().hostName }.getOrNull() ?: System.getProperty("user.name").orEmpty()
+  // PHONEBACKUP_PREFS_DIR stores preferences in a file inside that folder instead of Java preferences.
   val settings = SettingsStore(DesktopKeyValueStore())
   addThisPc(settings) // after the server is up: it writes the token on first start
   startKoin {
