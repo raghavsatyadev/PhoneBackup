@@ -179,7 +179,7 @@
   <string name="onb_phone_features_title">Your photos, safe on your PC</string>
   <string name="onb_phone_features_subtitle">Photos go straight to your PC over your own Wi-Fi. No cloud account needed.</string>
   <string name="onb_phone_feat_backup_title">Back up to your PC</string>
-  <string name="onb_phone_feat_backup_desc">Share photos and videos from your gallery, or pick them in PhoneBackup.</string>
+  <string name="onb_phone_feat_backup_desc">Share photos from your gallery, or pick them in PhoneBackup.</string>
   <string name="onb_phone_feat_library_title">Browse your library</string>
   <string name="onb_phone_feat_library_desc">See albums, people, tags and events saved on your PC.</string>
   <string name="onb_phone_feat_restore_title">Restore anytime</string>
