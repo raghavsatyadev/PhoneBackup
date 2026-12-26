@@ -28,7 +28,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.AndroidUiModes
 import androidx.compose.ui.tooling.preview.Preview
@@ -133,28 +132,6 @@ internal fun OrbitalSyncRing(
         size = arcSize,
         style = Stroke(width = strokePx, cap = StrokeCap.Round),
       )
-
-      // Active rotating orbital energy sweep
-      if (active) {
-        rotate(degrees = orbitAngle, pivot = center) {
-          drawArc(
-            brush =
-              Brush.sweepGradient(
-                0.0f to Color.Transparent,
-                0.65f to primary.copy(alpha = 0.35f),
-                0.92f to tertiary.copy(alpha = 0.85f),
-                1.0f to primary,
-                center = center,
-              ),
-            startAngle = 0f,
-            sweepAngle = 360f,
-            useCenter = false,
-            topLeft = topLeft,
-            size = arcSize,
-            style = Stroke(width = strokePx, cap = StrokeCap.Round),
-          )
-        }
-      }
 
       // Determinate progress arc reflecting real byte/file progress only (never fake progress)
       val sweep = smoothProgress * 360f

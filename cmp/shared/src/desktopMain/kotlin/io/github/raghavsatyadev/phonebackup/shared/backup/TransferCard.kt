@@ -23,6 +23,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.ProgressIndicatorDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -80,7 +81,7 @@ fun TransferCard(transfer: Transfer, actions: TransferActions, onOpen: (() -> Un
   ) {
     Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
       TransferSummary(transfer, secondaryInk = secondaryInk, activeSurface = transfer.isActive)
-      TransferControls(transfer, actions, onOpen)
+      TransferControls(transfer, actions, onOpen, activeSurface = transfer.isActive)
     }
   }
 }
@@ -152,7 +153,7 @@ fun TransferSummary(
     }
     StatusBadge(transfer.status)
   }
-  ProgressBar(transfer.progress)
+  ProgressBar(transfer.progress, activeSurface = activeSurface)
   FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
     Stat(stringResource(Res.string.backup_files_count, animatedHandled, transfer.totalFiles), secondaryInk)
     Stat(stringResource(Res.string.backup_bytes_count, formatBytes(transfer.doneBytes), formatBytes(transfer.totalBytes)), secondaryInk)
@@ -261,8 +262,12 @@ private fun TransferProgressRing(
 }
 
 @Composable
-private fun ProgressBar(progress: Float) {
+private fun ProgressBar(progress: Float, activeSurface: Boolean) {
   val motionOn = animationsEnabled()
+  val scheme = MaterialTheme.colorScheme
+  val color = if (activeSurface) scheme.onSecondaryContainer else ProgressIndicatorDefaults.linearColor
+  val trackColor =
+    if (activeSurface) scheme.onSecondaryContainer.copy(alpha = 0.16f) else ProgressIndicatorDefaults.linearTrackColor
   val shown by
     animateFloatAsState(
       targetValue = progress.coerceIn(0f, 1f),
@@ -271,9 +276,21 @@ private fun ProgressBar(progress: Float) {
     )
   // Wavy whatever the value (a bar that turns flat near the ends reads as a flicker).
   if (motionOn) {
-    LinearWavyProgressIndicator(progress = { shown }, modifier = Modifier.fillMaxWidth(), amplitude = { 1f })
+    LinearWavyProgressIndicator(
+      progress = { shown },
+      modifier = Modifier.fillMaxWidth(),
+      color = color,
+      trackColor = trackColor,
+      amplitude = { 1f },
+    )
   } else {
-    LinearProgressIndicator(progress = { shown }, modifier = Modifier.fillMaxWidth(), strokeCap = StrokeCap.Round)
+    LinearProgressIndicator(
+      progress = { shown },
+      modifier = Modifier.fillMaxWidth(),
+      color = color,
+      trackColor = trackColor,
+      strokeCap = StrokeCap.Round,
+    )
   }
 }
 
@@ -303,10 +320,17 @@ fun StatusBadge(status: String) {
 }
 
 @Composable
-fun TransferControls(transfer: Transfer, actions: TransferActions, onOpen: (() -> Unit)?) {
+fun TransferControls(
+  transfer: Transfer,
+  actions: TransferActions,
+  onOpen: (() -> Unit)?,
+  activeSurface: Boolean = false,
+) {
   FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
     if (transfer.isActive) {
-      ActionButton(Res.drawable.ic_pause, Res.string.backup_pause, tonal = true) { actions.onPause(transfer.id) }
+      ActionButton(Res.drawable.ic_pause, Res.string.backup_pause, tonal = true, activeSurface = activeSurface) {
+        actions.onPause(transfer.id)
+      }
     }
     if (transfer.canResume) {
       ActionButton(Res.drawable.ic_play, Res.string.backup_resume, tonal = true) { actions.onResume(transfer) }
@@ -328,6 +352,7 @@ private fun ActionButton(
   icon: DrawableResource,
   label: org.jetbrains.compose.resources.StringResource,
   tonal: Boolean = false,
+  activeSurface: Boolean = false,
   onClick: () -> Unit,
 ) {
   val inner: @Composable () -> Unit = {
@@ -336,7 +361,17 @@ private fun ActionButton(
     Text(stringResource(label))
   }
   if (tonal) {
-    FilledTonalButton(onClick = onClick, shapes = ButtonDefaults.shapes()) { inner() }
+    val scheme = MaterialTheme.colorScheme
+    val colors =
+      if (activeSurface) {
+        ButtonDefaults.filledTonalButtonColors(
+          containerColor = scheme.surfaceContainerLowest,
+          contentColor = scheme.onSurface,
+        )
+      } else {
+        ButtonDefaults.filledTonalButtonColors()
+      }
+    FilledTonalButton(onClick = onClick, shapes = ButtonDefaults.shapes(), colors = colors) { inner() }
   } else {
     OutlinedButton(onClick = onClick, shapes = ButtonDefaults.shapes()) { inner() }
   }

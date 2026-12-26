@@ -17,11 +17,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroupDefaults
@@ -433,34 +435,39 @@ private fun Message(
   text: String,
   action: @Composable () -> Unit,
 ) {
-  Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
-    Surface(
-      modifier = Modifier.widthIn(max = 420.dp).fillMaxWidth(),
-      shape = MaterialTheme.shapes.large,
-      color = MaterialTheme.colorScheme.surfaceContainerLow,
+  BoxWithConstraints(Modifier.fillMaxSize()) {
+    Box(
+      Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = maxHeight).padding(24.dp),
+      contentAlignment = Alignment.Center,
     ) {
-      Column(
-        Modifier.fillMaxWidth().padding(28.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+      Surface(
+        modifier = Modifier.widthIn(max = 420.dp).fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
       ) {
-        Surface(shape = MaterialTheme.shapes.medium, color = iconContainer, contentColor = iconTint) {
-          Icon(painterResource(icon), contentDescription = null, modifier = Modifier.padding(14.dp).size(28.dp))
+        Column(
+          Modifier.fillMaxWidth().padding(28.dp),
+          horizontalAlignment = Alignment.CenterHorizontally,
+          verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+          Surface(shape = MaterialTheme.shapes.medium, color = iconContainer, contentColor = iconTint) {
+            Icon(painterResource(icon), contentDescription = null, modifier = Modifier.padding(14.dp).size(28.dp))
+          }
+          Text(
+            title,
+            textAlign = TextAlign.Center,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurface,
+          )
+          Text(
+            text,
+            textAlign = TextAlign.Center,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+          )
+          action()
         }
-        Text(
-          title,
-          textAlign = TextAlign.Center,
-          style = MaterialTheme.typography.titleMedium,
-          fontWeight = FontWeight.SemiBold,
-          color = MaterialTheme.colorScheme.onSurface,
-        )
-        Text(
-          text,
-          textAlign = TextAlign.Center,
-          style = MaterialTheme.typography.bodyMedium,
-          color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        action()
       }
     }
   }

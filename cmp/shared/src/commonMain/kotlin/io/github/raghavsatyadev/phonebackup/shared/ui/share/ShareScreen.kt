@@ -17,6 +17,7 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -33,6 +34,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -111,6 +113,8 @@ fun ShareContent(
   // The top bar slides away while scrolling so the photos get the screen.
   val scroll = TopAppBarDefaults.enterAlwaysScrollBehavior()
   val bars = rememberHideOnScroll()
+  val gridState = rememberLazyGridState()
+  val showBottomProgress by remember { derivedStateOf { gridState.firstVisibleItemIndex > 0 } }
   var showOrganize by rememberSaveable { mutableStateOf(false) }
   val flyState = rememberFlyToTargetState()
   // Track photos already confirmed finished so returning to the tab never replays old flights.
@@ -159,9 +163,10 @@ fun ShareContent(
       },
       snackbarHost = { SnackbarHost(snackbar) },
       // Only while copying or uploading when photos are scrolled off-screen.
-      bottomBar = { if (state.photos.isNotEmpty()) UploadProgressBar(state) },
+      bottomBar = { if (state.photos.isNotEmpty() && showBottomProgress) UploadProgressBar(state) },
     ) { padding ->
       LazyVerticalGrid(
+        state = gridState,
         columns = GridCells.Adaptive(minSize = 150.dp),
         modifier = Modifier.fillMaxSize().padding(padding),
         contentPadding = PaddingValues(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 32.dp),

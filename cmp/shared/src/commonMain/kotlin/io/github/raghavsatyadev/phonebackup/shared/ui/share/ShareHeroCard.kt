@@ -151,7 +151,7 @@ fun ShareHeroCard(
           !state.serverConfigured -> stringResource(Res.string.share_hero_connect_title)
           state.copying != null -> stringResource(Res.string.share_hero_preparing, state.copying.done, state.copying.total)
           state.isUploading -> stringResource(Res.string.share_hero_backing_up, activePcLabel)
-          allDone -> pluralStringResource(Res.plurals.share_hero_all_done, animatedFinished, animatedFinished)
+          allDone -> pluralStringResource(Res.plurals.share_hero_all_done, state.photos.size, state.photos.size)
           hasFailed -> pluralStringResource(Res.plurals.share_hero_need_retry, waitingCount, waitingCount)
           waitingCount > 0 -> pluralStringResource(Res.plurals.share_hero_ready, waitingCount, waitingCount)
           else -> stringResource(Res.string.share_hero_ready_empty)
