@@ -2,6 +2,10 @@
 
 package io.github.raghavsatyadev.phonebackup.shared.ui.library
 
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 
 import androidx.compose.animation.animateColorAsState
@@ -103,30 +107,36 @@ fun PeopleGrid(
 ) {
   Column(modifier.fillMaxSize()) {
     if (state.people.isEmpty()) {
-      Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        LuminousContactSheetHero(
-          active = state.facesScanning,
-          modifier = Modifier.widthIn(max = 420.dp).padding(24.dp),
+      // Centred, and scrollable when a short (landscape) window cannot fit the card.
+      BoxWithConstraints(Modifier.fillMaxSize()) {
+        Box(
+          Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = maxHeight),
+          contentAlignment = Alignment.Center,
         ) {
-          Column(
-            Modifier.fillMaxWidth().padding(24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+          LuminousContactSheetHero(
+            active = state.facesScanning,
+            modifier = Modifier.widthIn(max = 420.dp).padding(24.dp),
           ) {
-            if (state.facesScanning && state.facesTotal > 0) {
+            Column(
+              Modifier.fillMaxWidth().padding(24.dp),
+              horizontalAlignment = Alignment.CenterHorizontally,
+              verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+              if (state.facesScanning && state.facesTotal > 0) {
+                Text(
+                  stringResource(Res.string.people_indexing, state.facesScanned, state.facesTotal),
+                  style = MaterialTheme.typography.titleSmall,
+                  textAlign = TextAlign.Center,
+                )
+                LuminousPulseStrip(active = true)
+              }
               Text(
-                stringResource(Res.string.people_indexing, state.facesScanned, state.facesTotal),
-                style = MaterialTheme.typography.titleSmall,
+                stringResource(Res.string.people_empty),
                 textAlign = TextAlign.Center,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
               )
-              LuminousPulseStrip(active = true)
             }
-            Text(
-              stringResource(Res.string.people_empty),
-              textAlign = TextAlign.Center,
-              style = MaterialTheme.typography.bodyMedium,
-              color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
           }
         }
       }

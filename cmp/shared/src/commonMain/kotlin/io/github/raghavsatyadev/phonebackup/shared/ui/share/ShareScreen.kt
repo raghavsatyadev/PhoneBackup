@@ -171,12 +171,16 @@ fun ShareContent(
       // Only while copying or uploading when photos are scrolled off-screen.
       bottomBar = {
         val motionOn = animationsEnabled()
+        // Keep the last busy state so the bar still has content while it slides out.
+        val active = state.copying != null || state.isUploading
+        var lastActive by remember { mutableStateOf(state) }
+        if (active) lastActive = state
         AnimatedVisibility(
-          visible = state.photos.isNotEmpty() && showBottomProgress,
+          visible = active && state.photos.isNotEmpty() && showBottomProgress,
           enter = if (motionOn) slideInVertically { it } + fadeIn() else EnterTransition.None,
           exit = if (motionOn) slideOutVertically { it } + fadeOut() else ExitTransition.None,
         ) {
-          UploadProgressBar(state)
+          UploadProgressBar(if (active) state else lastActive)
         }
       },
     ) { padding ->
@@ -375,7 +379,11 @@ internal fun CopyingProgress(copy: TransferProgress, modifier: Modifier = Modifi
   Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
     Text(stringResource(Res.string.copying_photos, copy.done, copy.total), style = MaterialTheme.typography.bodyLarge)
     if (copy.total == 0) {
-      LinearWavyProgressIndicator(Modifier.fillMaxWidth())
+      if (motionOn) {
+        LinearWavyProgressIndicator(Modifier.fillMaxWidth())
+      } else {
+        LinearProgressIndicator(strokeCap = StrokeCap.Round, modifier = Modifier.fillMaxWidth())
+      }
     } else {
       val smooth by
         animateFloatAsState(

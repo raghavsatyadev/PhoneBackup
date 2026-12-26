@@ -173,6 +173,8 @@ fun AppContent(
   // Only the bottom bar scrolls away; the rail stays while a tab is open.
   val showSuite = onTab && (bars.visible || !isBar)
   LaunchedEffect(showSuite) { if (showSuite) suite.show() else suite.hide() }
+  // A tab that cannot scroll could never bring a hidden bar back.
+  LaunchedEffect(selectedTab) { bars.show() }
   SampleBannerOver(visible = sampleBannerVisible, onExit = onExitSample, modifier = modifier) {
     NavigationSuiteScaffold(
       navigationItems = {
@@ -259,7 +261,7 @@ fun ViewerApp(desktopPairing: DesktopPairingHost = DesktopPairingHost()) {
     val backStack = rememberStartStack(BackupKey)
     WatchNetwork()
     val top = backStack.lastOrNull()
-    val inBackup = BackupKey in backStack
+    val inBackup = LibraryKey !in backStack
     val appNav = AppNav(backStack, library, share = null, onPickPhotos = {}, isDesktop = true, desktopPairing = desktopPairing)
     // Movable, so opening the PC list from the setup guide (which brings in the rail) keeps screen state.
     val navDisplay = remember { movableContentOf<AppNav> { AppNavDisplay(it) } }

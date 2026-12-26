@@ -23,6 +23,10 @@ class HideOnScroll {
   var visible by mutableStateOf(true)
     private set
 
+  fun show() {
+    visible = true
+  }
+
   val connection =
     object : NestedScrollConnection {
       override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {

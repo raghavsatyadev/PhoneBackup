@@ -3,6 +3,7 @@
 package io.github.raghavsatyadev.phonebackup.shared.backup
 
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -339,7 +340,9 @@ fun TransferControls(
       ActionButton(Res.drawable.ic_refresh, Res.string.backup_retry_failed) { actions.onRetry(transfer) }
     }
     if (transfer.isActive || transfer.status == Transfer.STATUS_PAUSED) {
-      ActionButton(Res.drawable.ic_close, Res.string.backup_cancel) { actions.onCancel(transfer.id) }
+      ActionButton(Res.drawable.ic_close, Res.string.backup_cancel, activeSurface = activeSurface) {
+        actions.onCancel(transfer.id)
+      }
     }
     if (onOpen != null) {
       TextButton(onClick = onOpen, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.backup_details)) }
@@ -372,6 +375,17 @@ private fun ActionButton(
         ButtonDefaults.filledTonalButtonColors()
       }
     FilledTonalButton(onClick = onClick, shapes = ButtonDefaults.shapes(), colors = colors) { inner() }
+  } else if (activeSurface) {
+    // The default outline disappears on secondaryContainer.
+    val ink = MaterialTheme.colorScheme.onSecondaryContainer
+    OutlinedButton(
+      onClick = onClick,
+      shapes = ButtonDefaults.shapes(),
+      colors = ButtonDefaults.outlinedButtonColors(contentColor = ink),
+      border = BorderStroke(1.dp, ink.copy(alpha = 0.5f)),
+    ) {
+      inner()
+    }
   } else {
     OutlinedButton(onClick = onClick, shapes = ButtonDefaults.shapes()) { inner() }
   }

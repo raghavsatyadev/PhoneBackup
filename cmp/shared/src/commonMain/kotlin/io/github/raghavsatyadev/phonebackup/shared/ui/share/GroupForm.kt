@@ -36,6 +36,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.StrokeCap
@@ -112,7 +113,8 @@ fun GroupForm(state: ShareUiState, onEvent: (ShareEvent) -> Unit, onPickPhotos: 
               selected = false,
               onClick = { onEvent(ShareEvent.RemoveTag(tag)) },
               enabled = !locked,
-              label = { Text(tag) },
+              // The chip says "Remove <tag>"; the label would read the tag a second time.
+              label = { Text(tag, Modifier.clearAndSetSemantics {}) },
               trailingIcon = {
                 Icon(painterResource(Res.drawable.ic_close), null, Modifier.size(InputChipDefaults.IconSize))
               },

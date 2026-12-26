@@ -5,6 +5,8 @@ package io.github.raghavsatyadev.phonebackup.shared.backup
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Modifier
+import androidx.navigation3.runtime.NavBackStack
+import androidx.navigation3.runtime.NavKey
 import io.github.raghavsatyadev.appkit.nav3.sharedContainer
 import io.github.raghavsatyadev.phonebackup.shared.LocalAppNav
 import io.github.raghavsatyadev.phonebackup.shared.backup.data.BackupApi
@@ -52,10 +54,10 @@ fun backupModule(pickFolder: (suspend (String) -> String?)?, pickStatusFile: (su
     val backup = koinInject<BackupViewModel>()
     PhoneFoldersRoute(
       koinViewModel<PhoneFoldersViewModel> { parametersOf(key.serial) },
-      onBack = { backStack.removeLastOrNull() },
+      onBack = { backStack.pop(key) },
       onAdd = {
         backup.onEvent(BackupEvent.AddSources(it))
-        backStack.removeLastOrNull()
+        backStack.pop(key)
       },
     )
   }
@@ -73,8 +75,13 @@ fun backupModule(pickFolder: (suspend (String) -> String?)?, pickStatusFile: (su
       TransferRoute(
         koinViewModel<TransferViewModel> { parametersOf(key.id) },
         rememberConfirmingActions(rememberTransferActions(backup::onEvent)),
-        onBack = { backStack.removeLastOrNull() },
+        onBack = { backStack.pop(key) },
       )
     }
   }
+}
+
+/** Pops [key] only while it is on top, so a second tap during the exit cannot pop the root. */
+private fun NavBackStack<NavKey>.pop(key: NavKey) {
+  if (size > 1 && lastOrNull() == key) removeAt(lastIndex)
 }

@@ -4,7 +4,6 @@ package io.github.raghavsatyadev.phonebackup.shared.ui.servers
 
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -220,9 +219,7 @@ fun ServersContent(
         val addLabel = stringResource(Res.string.action_add_by_address)
         FilledTonalButton(
           modifier =
-            Modifier.fillMaxWidth().padding(top = 4.dp).sharedContainer(NEW_SERVER_CONTAINER_KEY, cardCorner = NewServerCorner).semantics {
-              contentDescription = addLabel
-            },
+            Modifier.fillMaxWidth().padding(top = 4.dp).sharedContainer(NEW_SERVER_CONTAINER_KEY, cardCorner = NewServerCorner),
           // Pinned so the form it opens morphs from this exact corner (see NewServerCorner).
           shape = RoundedCornerShape(NewServerCorner),
           onClick = onAdd,

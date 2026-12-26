@@ -31,6 +31,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -215,7 +216,11 @@ fun ShareHeroCard(
       // Live progress bar while copying or uploading (U6: use uploadFraction so retry starts at 0)
       if (state.copying != null) {
         if (state.copying.total == 0) {
-          LinearWavyProgressIndicator(Modifier.fillMaxWidth())
+          if (motionOn) {
+            LinearWavyProgressIndicator(Modifier.fillMaxWidth())
+          } else {
+            LinearProgressIndicator(strokeCap = StrokeCap.Round, modifier = Modifier.fillMaxWidth())
+          }
         } else {
           val copyProgress by
             animateFloatAsState(
@@ -369,7 +374,11 @@ private fun DestinationAlbumPill(
         .semantics { contentDescription = cd },
   ) {
     Row(
-      modifier = Modifier.heightIn(min = 40.dp).padding(start = 14.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
+      // The pill's own description already says all of this.
+      modifier =
+        Modifier.heightIn(min = 40.dp)
+          .padding(start = 14.dp, end = 8.dp, top = 6.dp, bottom = 6.dp)
+          .clearAndSetSemantics {},
       verticalAlignment = Alignment.CenterVertically,
       horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
