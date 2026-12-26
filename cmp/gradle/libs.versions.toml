@@ -13,8 +13,8 @@ minSdk = "26"
 compileSdk = "37"
 buildTools = "37.0.0"
 
-versionCode = "10"
-versionName = "1.1.9"
+versionCode = "11"
+versionName = "1.1.10"
 
 # Libraries not in AppKit
 exifinterface = "1.5.0-beta03"
