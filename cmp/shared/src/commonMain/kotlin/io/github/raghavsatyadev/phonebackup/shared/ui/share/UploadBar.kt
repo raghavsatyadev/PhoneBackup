@@ -88,7 +88,7 @@ fun UploadFab(state: ShareUiState, onEvent: (ShareEvent) -> Unit, expanded: Bool
   ExtendedFloatingActionButton(
     onClick = { onEvent(event) },
     // Collapsed on scroll it shows only the icon; the label keeps TalkBack naming it.
-    modifier = Modifier.semantics { contentDescription = labelText },
+    modifier = Modifier.semantics { if (!expanded) contentDescription = labelText },
     expanded = expanded,
     icon = { Icon(painterResource(icon), null) },
     text = { Text(labelText) },

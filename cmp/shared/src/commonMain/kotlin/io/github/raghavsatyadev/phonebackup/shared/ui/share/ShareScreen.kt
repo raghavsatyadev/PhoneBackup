@@ -3,7 +3,13 @@
 package io.github.raghavsatyadev.phonebackup.shared.ui.share
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -163,7 +169,16 @@ fun ShareContent(
       },
       snackbarHost = { SnackbarHost(snackbar) },
       // Only while copying or uploading when photos are scrolled off-screen.
-      bottomBar = { if (state.photos.isNotEmpty() && showBottomProgress) UploadProgressBar(state) },
+      bottomBar = {
+        val motionOn = animationsEnabled()
+        AnimatedVisibility(
+          visible = state.photos.isNotEmpty() && showBottomProgress,
+          enter = if (motionOn) slideInVertically { it } + fadeIn() else EnterTransition.None,
+          exit = if (motionOn) slideOutVertically { it } + fadeOut() else ExitTransition.None,
+        ) {
+          UploadProgressBar(state)
+        }
+      },
     ) { padding ->
       LazyVerticalGrid(
         state = gridState,

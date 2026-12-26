@@ -13,6 +13,7 @@ import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.Transition
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -42,6 +43,7 @@ import io.github.raghavsatyadev.phonebackup.shared.data.GalleryPhoto
 import io.github.raghavsatyadev.phonebackup.shared.data.ServerConfig
 import io.github.raghavsatyadev.appkit.nav3.LocalSharedTransitionScope
 import io.github.raghavsatyadev.appkit.nav3.rememberSeekableSharedContentState
+import io.github.raghavsatyadev.phonebackup.shared.ui.theme.animationsEnabled
 
 /** What a photo grid and the viewer over it share, so a thumbnail grows into the viewer and back. */
 class ViewerShare(val transition: Transition<ViewerState?>) {
@@ -82,16 +84,21 @@ internal fun ViewerHost(
   onEvent: (LibraryEvent) -> Unit,
   grid: @Composable () -> Unit,
 ) {
+  val motionOn = animationsEnabled()
   val share = remember(transition) { ViewerShare(transition) }
   CompositionLocalProvider(LocalViewerShare provides share) {
     grid()
     transition.AnimatedContent(
       // Fades only: the shared photo carries the motion. No size animation, so nothing clips it.
       transitionSpec = {
-        when {
-          targetState != null -> fadeIn(tween(DURATION)) togetherWith ExitTransition.None
-          // Both tracks span DURATION so predictive back can seek the close under the finger.
-          else -> fadeIn(tween(DURATION), initialAlpha = 0.99f) togetherWith fadeOut(tween(DURATION))
+        if (!motionOn) {
+          EnterTransition.None togetherWith ExitTransition.None
+        } else {
+          when {
+            targetState != null -> fadeIn(tween(DURATION)) togetherWith ExitTransition.None
+            // Both tracks span DURATION so predictive back can seek the close under the finger.
+            else -> fadeIn(tween(DURATION), initialAlpha = 0.99f) togetherWith fadeOut(tween(DURATION))
+          }
         } using null
       },
       contentKey = { it != null },
@@ -114,7 +121,14 @@ internal fun ViewerHost(
 @Composable
 internal fun Modifier.viewerChromeExit(): Modifier {
   val scope = LocalViewerScope.current ?: return this
-  val exit = with(scope) { Modifier.animateEnterExit(enter = EnterTransition.None, exit = fadeOut(tween(DURATION / 4))) }
+  val motionOn = animationsEnabled()
+  val exit =
+    with(scope) {
+      Modifier.animateEnterExit(
+        enter = EnterTransition.None,
+        exit = if (motionOn) fadeOut(tween(DURATION / 4)) else ExitTransition.None,
+      )
+    }
   return then(exit)
 }
 
@@ -127,11 +141,12 @@ internal fun SharedThumb(config: ServerConfig, photo: GalleryPhoto) {
     Thumb(config, photo, Modifier.fillMaxSize())
     return
   }
+  val motionOn = animationsEnabled()
   share.transition.AnimatedVisibility(
     visible = { open -> open == null || (share.pagedId ?: open.ids.getOrNull(open.index)) != photo.id },
     modifier = Modifier.fillMaxSize(),
     enter = EnterTransition.None,
-    exit = fadeOut(tween(DURATION)),
+    exit = if (motionOn) fadeOut(tween(DURATION)) else ExitTransition.None,
   ) {
     Thumb(config, photo, shared.photoBounds(photo.id, this).fillMaxSize(), onSize = { share.onPhotoSize(photo.id, it) })
   }
@@ -168,12 +183,16 @@ private fun Modifier.viewerPhotoShare(id: String, isCurrent: Boolean): Modifier 
 }
 
 @Composable
-private fun SharedTransitionScope.photoBounds(id: String, visibility: AnimatedVisibilityScope): Modifier =
-  Modifier.sharedBounds(
+private fun SharedTransitionScope.photoBounds(id: String, visibility: AnimatedVisibilityScope): Modifier {
+  val motionOn = animationsEnabled()
+  return Modifier.sharedBounds(
     sharedContentState = rememberSeekableSharedContentState(key = photoKey(id)),
     animatedVisibilityScope = visibility,
-    boundsTransform = BoundsTransform { _, _ -> tween(DURATION, easing = Emphasized) },
+    boundsTransform =
+      if (motionOn) BoundsTransform { _, _ -> tween(DURATION, easing = Emphasized) }
+      else BoundsTransform { _, _ -> snap() },
     resizeMode = SharedTransitionScope.ResizeMode.scaleToBounds(ContentScale.Crop, Alignment.Center),
     // The photo keeps its proportions over a square thumbnail; trim what sticks out while it moves.
     clipInOverlayDuringTransition = OverlayClip(RectangleShape),
   )
+}
