@@ -61,6 +61,8 @@ Help me install and set up PhoneBackup: https://github.com/raghavsatyadev/PhoneB
 2. For full folder backups over ADB, turn on **USB debugging** (or **Wireless debugging**) in Developer options: on Android, open **Settings > About phone**, tap **Build number** 7 times, then open **Settings > System > Developer options**.
 3. Launch **PhoneBackup** on your PC to pick your photo folder and approve incoming phones (or copy folders over ADB). Open **PhoneBackup** on your phone on the same Wi-Fi network to pair with the 6-digit code, or tap **Try with sample data** to explore first.
 
+Tip: you can keep PhoneBackup updated automatically from GitHub Releases with [ReleaseDeck](https://github.com/raghavsatyadev/ReleaseDeck).
+
 ---
 
 ## What It Does
@@ -115,6 +117,12 @@ PhoneBackup has no accounts, no analytics, and no external servers. Files move d
 - **File picker / share target:** reads only the photos you pick or share into PhoneBackup.
 - **Diagnostics:** opt-in only, saved locally on your device unless you attach them to a GitHub issue.
 - **Security checks:** commits run [GitHub CodeQL](.github/workflows/codeql.yml). Wi-Fi uploads require a bearer token obtained through 6-digit PC-approved pairing.
+
+## Related Projects
+
+- [DeskDeck](https://github.com/raghavsatyadev/DeskDeck): wake or unlock your Windows PC and start PhoneBackup from your phone.
+- [DashLink](https://github.com/raghavsatyadev/DashLink): spare-phone dashcam whose recordings can be archived to your PC with PhoneBackup.
+- [AppKit](https://github.com/raghavsatyadev/AppKit): shared Kotlin and Compose Multiplatform modules.
 
 ## Acknowledgements
 
