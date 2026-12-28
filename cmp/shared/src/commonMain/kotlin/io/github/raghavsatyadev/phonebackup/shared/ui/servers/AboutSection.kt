@@ -15,6 +15,8 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.unit.dp
+import io.github.raghavsatyadev.appkit.components.EcosystemApps
+import io.github.raghavsatyadev.appkit.components.RelatedAppsSection
 import io.github.raghavsatyadev.phonebackup.shared.resources.Res
 import io.github.raghavsatyadev.phonebackup.shared.resources.about_title
 import io.github.raghavsatyadev.phonebackup.shared.resources.check_updates
@@ -51,4 +53,12 @@ fun AboutSection(modifier: Modifier = Modifier, onCheckForUpdates: (() -> Unit)?
       colors = ListItemDefaults.colors(containerColor = Color.Transparent),
     )
   }
+  RelatedAppsSection(
+    apps =
+      listOfNotNull(
+        EcosystemApps.DeskDeck,
+        EcosystemApps.DashLink,
+        EcosystemApps.ReleaseDeck.takeIf { onCheckForUpdates != null },
+      ),
+  )
 }
