@@ -7,6 +7,7 @@
   journey: core
   driver: androidworld
   tier: smoke
+  showcase: true
   precondition: none
   privacy_blur: true
   component_tags: ["PhoneBackup", "TransferService", "PhotoImporter"]
