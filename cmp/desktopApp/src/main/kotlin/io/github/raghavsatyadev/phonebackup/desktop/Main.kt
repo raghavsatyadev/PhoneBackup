@@ -43,9 +43,15 @@ import io.github.raghavsatyadev.phonebackup.shared.backup.backupModule
 import io.github.raghavsatyadev.phonebackup.shared.data.DesktopKeyValueStore
 import io.github.raghavsatyadev.phonebackup.shared.data.SettingsStore
 import io.github.raghavsatyadev.phonebackup.shared.ui.theme.AppTheme
+import io.github.vinceglb.filekit.FileKit
+import io.github.vinceglb.filekit.PlatformFile
+import io.github.vinceglb.filekit.dialogs.FileKitDialogParent
+import io.github.vinceglb.filekit.dialogs.FileKitDialogSettings
+import io.github.vinceglb.filekit.dialogs.FileKitType
+import io.github.vinceglb.filekit.dialogs.openDirectoryPicker
+import io.github.vinceglb.filekit.dialogs.openFilePicker
+import java.awt.KeyboardFocusManager
 import java.io.File
-import javax.swing.JFileChooser
-import javax.swing.filechooser.FileNameExtensionFilter
 import kotlin.system.exitProcess
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -249,24 +255,30 @@ private fun appIcon(): Painter? =
     BitmapPainter(loadImageBitmap(it))
   }
 
-/** The system folder chooser, starting at [start]; null when cancelled. */
-private suspend fun chooseFolder(start: String, title: String): String? =
-  withContext(Dispatchers.Swing) {
-    val chooser =
-      JFileChooser(File(start).takeIf { it.isDirectory } ?: File(start).parentFile).apply {
-        fileSelectionMode = JFileChooser.DIRECTORIES_ONLY
-        dialogTitle = title
-      }
-    if (chooser.showOpenDialog(null) == JFileChooser.APPROVE_OPTION) chooser.selectedFile.absolutePath else null
-  }
+private suspend fun dialogSettings(title: String): FileKitDialogSettings {
+  val owner =
+    withContext(Dispatchers.Swing) {
+      KeyboardFocusManager.getCurrentKeyboardFocusManager().activeWindow
+    }
+  return FileKitDialogSettings(title = title, parent = owner?.let { FileKitDialogParent.awt(it) })
+}
 
-/** The system file chooser for a saved `phonebackup_status.json`; null when cancelled. */
+/** The native OS folder picker (Windows 11 Explorer dialog), starting at [start]; null when cancelled. */
+private suspend fun chooseFolder(start: String, title: String): String? {
+  val initial = File(start).takeIf { it.isDirectory } ?: File(start).parentFile?.takeIf { it.isDirectory }
+  return FileKit.openDirectoryPicker(
+      directory = initial?.let(::PlatformFile),
+      dialogSettings = dialogSettings(title),
+    )
+    ?.file
+    ?.absolutePath
+}
+
+/** The native OS file picker for a saved `phonebackup_status.json`; null when cancelled. */
 private suspend fun chooseStatusFile(): String? =
-  withContext(Dispatchers.Swing) {
-    val chooser =
-      JFileChooser().apply {
-        dialogTitle = "Open a backup status file"
-        fileFilter = FileNameExtensionFilter("Backup status (*.json)", "json")
-      }
-    if (chooser.showOpenDialog(null) == JFileChooser.APPROVE_OPTION) chooser.selectedFile.absolutePath else null
-  }
+  FileKit.openFilePicker(
+      type = FileKitType.File(setOf("json")),
+      dialogSettings = dialogSettings("Open a backup status file"),
+    )
+    ?.file
+    ?.absolutePath

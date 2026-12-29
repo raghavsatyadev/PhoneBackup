@@ -20,6 +20,7 @@ dependencies {
   implementation(appkit.kotlinx.coroutines.swing)
   implementation(appkit.kotlinx.serialization.json)
   implementation(appkit.jna.platform)
+  implementation(appkit.filekit.dialogs)
   implementation(appkit.bundles.appkit.desktop)
 }
 
