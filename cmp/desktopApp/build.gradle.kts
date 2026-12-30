@@ -140,3 +140,5 @@ afterEvaluate {
 extra["msixAppName"] = if (isDevVariant) "PhoneBackup [D]" else "PhoneBackup"
 extra["msixVersion"] = libs.versions.versionName.get()
 apply(from = "msix.gradle.kts")
+
+apply(from = "msi-ui.gradle.kts")
