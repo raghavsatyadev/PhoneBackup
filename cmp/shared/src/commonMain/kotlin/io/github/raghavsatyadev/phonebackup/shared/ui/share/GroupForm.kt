@@ -1,73 +1,46 @@
-@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
-
 package io.github.raghavsatyadev.phonebackup.shared.ui.share
 
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.InputChip
-import androidx.compose.material3.InputChipDefaults
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
-import io.github.raghavsatyadev.phonebackup.shared.model.UploadStatus
+import io.github.raghavsatyadev.appkit.energy.EnergyChip
+import io.github.raghavsatyadev.appkit.energy.EnergyHue
+import io.github.raghavsatyadev.appkit.energy.EnergySecondaryButton
+import io.github.raghavsatyadev.appkit.energy.EnergyTextField
+import io.github.raghavsatyadev.appkit.energy.GlassPanel
 import io.github.raghavsatyadev.phonebackup.shared.model.isFinished
 import io.github.raghavsatyadev.phonebackup.shared.resources.Res
 import io.github.raghavsatyadev.phonebackup.shared.resources.action_add_more
 import io.github.raghavsatyadev.phonebackup.shared.resources.action_add_tag
-import io.github.raghavsatyadev.phonebackup.shared.resources.action_clear_finished
-import io.github.raghavsatyadev.phonebackup.shared.resources.action_retry_failed
 import io.github.raghavsatyadev.phonebackup.shared.resources.action_set_date_all
-import io.github.raghavsatyadev.phonebackup.shared.resources.action_upload
-import io.github.raghavsatyadev.phonebackup.shared.resources.action_cancel_upload
-import io.github.raghavsatyadev.phonebackup.shared.resources.ic_close
 import io.github.raghavsatyadev.phonebackup.shared.resources.ic_add_photo_alternate
-import io.github.raghavsatyadev.phonebackup.shared.resources.ic_check_circle
 import io.github.raghavsatyadev.phonebackup.shared.resources.ic_close
-import io.github.raghavsatyadev.phonebackup.shared.resources.ic_cloud_upload
 import io.github.raghavsatyadev.phonebackup.shared.resources.ic_event
-import io.github.raghavsatyadev.phonebackup.shared.resources.ic_refresh
 import io.github.raghavsatyadev.phonebackup.shared.resources.ic_sell
 import io.github.raghavsatyadev.phonebackup.shared.resources.photo_count
 import io.github.raghavsatyadev.phonebackup.shared.resources.remove_tag
 import io.github.raghavsatyadev.phonebackup.shared.resources.tags_label
 import io.github.raghavsatyadev.phonebackup.shared.resources.tags_placeholder
-import io.github.raghavsatyadev.phonebackup.shared.ui.theme.animationsEnabled
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.pluralStringResource
@@ -77,46 +50,49 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 fun GroupForm(state: ShareUiState, onEvent: (ShareEvent) -> Unit, onPickPhotos: () -> Unit) {
   val locked = state.isUploading
-  Card(
-    shape = MaterialTheme.shapes.extraLarge,
-    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-  ) {
+  GlassPanel(shape = MaterialTheme.shapes.extraLarge, modifier = Modifier.fillMaxWidth()) {
     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-      AlbumField(state.album, state.albums, enabled = !locked) { onEvent(ShareEvent.AlbumChanged(it)) }
-      Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        OutlinedTextField(
+      AlbumField(state.album, state.albums, enabled = !locked) {
+        onEvent(ShareEvent.AlbumChanged(it))
+      }
+      Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+      ) {
+        EnergyTextField(
           value = state.tagInput,
           onValueChange = { onEvent(ShareEvent.TagInputChanged(it)) },
-          label = { Text(stringResource(Res.string.tags_label)) },
-          placeholder = { Text(stringResource(Res.string.tags_placeholder)) },
-          leadingIcon = { Icon(painterResource(Res.drawable.ic_sell), null) },
+          label = stringResource(Res.string.tags_label),
+          placeholder = stringResource(Res.string.tags_placeholder),
+          leadingIcon = { Icon(painterResource(Res.drawable.ic_sell), null, Modifier.size(18.dp)) },
           singleLine = true,
           enabled = !locked,
-          shape = MaterialTheme.shapes.medium,
           keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
           keyboardActions = KeyboardActions(onDone = { onEvent(ShareEvent.AddTag) }),
           modifier = Modifier.weight(1f),
         )
-        FilledTonalButton(
+        EnergySecondaryButton(
           onClick = { onEvent(ShareEvent.AddTag) },
           enabled = !locked && state.tagInput.isNotBlank(),
-          shapes = ButtonDefaults.shapes(),
         ) {
           Text(stringResource(Res.string.action_add_tag))
         }
       }
       if (state.tags.isNotEmpty()) {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(
+          horizontalArrangement = Arrangement.spacedBy(8.dp),
+          verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
           state.tags.forEach { tag ->
             val remove = stringResource(Res.string.remove_tag, tag)
-            InputChip(
+            EnergyChip(
               selected = false,
               onClick = { onEvent(ShareEvent.RemoveTag(tag)) },
               enabled = !locked,
-              // The chip says "Remove <tag>"; the label would read the tag a second time.
+              hue = EnergyHue.Aqua,
               label = { Text(tag, Modifier.clearAndSetSemantics {}) },
               trailingIcon = {
-                Icon(painterResource(Res.drawable.ic_close), null, Modifier.size(InputChipDefaults.IconSize))
+                Icon(painterResource(Res.drawable.ic_close), null, Modifier.size(16.dp))
               },
               modifier = Modifier.semantics { contentDescription = remove },
             )
@@ -128,8 +104,16 @@ fun GroupForm(state: ShareUiState, onEvent: (ShareEvent) -> Unit, onPickPhotos: 
         style = MaterialTheme.typography.titleMedium,
         fontWeight = FontWeight.SemiBold,
       )
-      FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        TonalAction(Res.drawable.ic_add_photo_alternate, Res.string.action_add_more, enabled = !locked, onClick = onPickPhotos)
+      FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+      ) {
+        TonalAction(
+          Res.drawable.ic_add_photo_alternate,
+          Res.string.action_add_more,
+          enabled = !locked,
+          onClick = onPickPhotos,
+        )
         TonalAction(
           Res.drawable.ic_event,
           Res.string.action_set_date_all,
@@ -148,8 +132,9 @@ private fun TonalAction(
   enabled: Boolean,
   onClick: () -> Unit,
 ) {
-  FilledTonalButton(onClick = onClick, enabled = enabled, shapes = ButtonDefaults.shapes()) {
-    Icon(painterResource(icon), null, Modifier.size(ButtonDefaults.IconSize))
-    Text(stringResource(label), Modifier.padding(start = ButtonDefaults.IconSpacing))
+  EnergySecondaryButton(onClick = onClick, enabled = enabled) {
+    Icon(painterResource(icon), null, Modifier.size(18.dp))
+    Spacer(Modifier.width(6.dp))
+    Text(stringResource(label))
   }
 }

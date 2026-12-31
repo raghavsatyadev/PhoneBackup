@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -37,13 +36,14 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import io.github.raghavsatyadev.appkit.energy.EnergyHue
+import io.github.raghavsatyadev.appkit.energy.GlassPanel
+import io.github.raghavsatyadev.appkit.energy.fill
 import io.github.raghavsatyadev.phonebackup.shared.backup.data.FileItem
 import io.github.raghavsatyadev.phonebackup.shared.backup.data.LogEntry
 import io.github.raghavsatyadev.phonebackup.shared.backup.data.Transfer
 import io.github.raghavsatyadev.phonebackup.shared.resources.*
 import io.github.raghavsatyadev.phonebackup.shared.ui.theme.AppMonoFontFamily
-import io.github.raghavsatyadev.phonebackup.shared.ui.theme.BackupSemanticTone
-import io.github.raghavsatyadev.phonebackup.shared.ui.theme.LocalBackupSemanticColors
 import io.github.raghavsatyadev.phonebackup.shared.ui.theme.rememberCountUpInt
 import kotlinx.collections.immutable.ImmutableList
 import org.jetbrains.compose.resources.stringResource
@@ -58,11 +58,10 @@ internal fun TransferMetricsBento(
   wide: Boolean,
   modifier: Modifier = Modifier,
 ) {
-  val tones = LocalBackupSemanticColors.current
-  val scheme = MaterialTheme.colorScheme
   val peakSpeed = speeds.maxOrNull()?.toDouble() ?: 0.0
   val liveSpeed =
-    if (transfer.status == Transfer.STATUS_RUNNING) formatSpeed(transfer.speedBps) else formatSpeed(peakSpeed)
+    if (transfer.status == Transfer.STATUS_RUNNING) formatSpeed(transfer.speedBps)
+    else formatSpeed(peakSpeed)
   val speedSubtitle =
     if (transfer.status == Transfer.STATUS_RUNNING && transfer.etaSeconds > 0) {
       stringResource(Res.string.backup_eta, formatDuration(transfer.etaSeconds))
@@ -81,12 +80,7 @@ internal fun TransferMetricsBento(
   val bytesVal = formatBytes(transfer.doneBytes)
   val bytesSub = stringResource(Res.string.backup_metric_of_bytes, formatBytes(transfer.totalBytes))
 
-  val healthTone =
-    if (transfer.failedFiles > 0) {
-      BackupSemanticTone(scheme.errorContainer, scheme.onErrorContainer, scheme.error)
-    } else {
-      tones.plum
-    }
+  val healthHue = if (transfer.failedFiles > 0) EnergyHue.Coral else EnergyHue.Violet
   val healthVal = if (transfer.failedFiles > 0) "$animatedFailed" else "$animatedSkipped"
   val healthSub =
     when {
@@ -102,20 +96,20 @@ internal fun TransferMetricsBento(
 
   if (wide) {
     Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-      MetricTile(filesLabel, "$animatedHandled", filesSub, tones.teal, Modifier.weight(1f))
-      MetricTile(bytesLabel, bytesVal, bytesSub, tones.emerald, Modifier.weight(1f))
-      MetricTile(speedLabel, liveSpeed, speedSubtitle, tones.amber, Modifier.weight(1f))
-      MetricTile(healthLabel, healthVal, healthSub, healthTone, Modifier.weight(1f))
+      MetricTile(filesLabel, "$animatedHandled", filesSub, EnergyHue.Aqua, Modifier.weight(1f))
+      MetricTile(bytesLabel, bytesVal, bytesSub, EnergyHue.Emerald, Modifier.weight(1f))
+      MetricTile(speedLabel, liveSpeed, speedSubtitle, EnergyHue.Gold, Modifier.weight(1f))
+      MetricTile(healthLabel, healthVal, healthSub, healthHue, Modifier.weight(1f))
     }
   } else {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
       Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        MetricTile(filesLabel, "$animatedHandled", filesSub, tones.teal, Modifier.weight(1f))
-        MetricTile(bytesLabel, bytesVal, bytesSub, tones.emerald, Modifier.weight(1f))
+        MetricTile(filesLabel, "$animatedHandled", filesSub, EnergyHue.Aqua, Modifier.weight(1f))
+        MetricTile(bytesLabel, bytesVal, bytesSub, EnergyHue.Emerald, Modifier.weight(1f))
       }
       Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        MetricTile(speedLabel, liveSpeed, speedSubtitle, tones.amber, Modifier.weight(1f))
-        MetricTile(healthLabel, healthVal, healthSub, healthTone, Modifier.weight(1f))
+        MetricTile(speedLabel, liveSpeed, speedSubtitle, EnergyHue.Gold, Modifier.weight(1f))
+        MetricTile(healthLabel, healthVal, healthSub, healthHue, Modifier.weight(1f))
       }
     }
   }
@@ -126,30 +120,53 @@ private fun MetricTile(
   label: String,
   value: String,
   subtitle: String,
-  tone: BackupSemanticTone,
+  hue: EnergyHue,
   modifier: Modifier = Modifier,
 ) {
-  Surface(
+  GlassPanel(
     modifier = modifier,
     shape = MaterialTheme.shapes.large,
-    color = tone.container,
-    contentColor = tone.onContainer,
-    tonalElevation = 0.dp,
-    shadowElevation = 0.dp,
+    hue = hue,
+    glow = { 0.35f },
   ) {
-    Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-      Text(label, style = MaterialTheme.typography.labelLarge, color = tone.secondaryInk, maxLines = 1, overflow = TextOverflow.Ellipsis)
-      Text(value, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold, color = tone.onContainer, maxLines = 1, overflow = TextOverflow.Ellipsis)
-      Text(subtitle, style = MaterialTheme.typography.labelMedium, color = tone.secondaryInk, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    Column(
+      Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+      verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+      Text(
+        label,
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+      )
+      Text(
+        value,
+        style = MaterialTheme.typography.headlineSmall.copy(fontFeatureSettings = "tnum"),
+        fontWeight = FontWeight.SemiBold,
+        color = MaterialTheme.colorScheme.onSurface,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+      )
+      Text(
+        subtitle,
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+      )
     }
   }
 }
 
-/** The last two minutes of speed, as a smooth line with a gradient area fill scaled to peak. */
+/**
+ * The last two minutes of speed, as a smooth luminous line with a gradient area fill scaled to
+ * peak.
+ */
 @Composable
 internal fun SpeedChart(samples: ImmutableList<Float>) {
-  val line = MaterialTheme.colorScheme.primary
-  val grid = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+  val stops = EnergyHue.Gold.fill()
+  val grid = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
   val peak = samples.maxOrNull() ?: 0f
   Text(
     stringResource(Res.string.backup_speed_peak, formatSpeed(peak.toDouble())),
@@ -185,11 +202,11 @@ internal fun SpeedChart(samples: ImmutableList<Float>) {
     fillPath.close()
     drawPath(
       path = fillPath,
-      brush = Brush.verticalGradient(listOf(line.copy(alpha = 0.26f), Color.Transparent)),
+      brush = Brush.verticalGradient(listOf(stops.first().copy(alpha = 0.30f), Color.Transparent)),
     )
     drawPath(
       path = strokePath,
-      color = line,
+      brush = Brush.horizontalGradient(stops),
       style = Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
     )
   }
@@ -199,34 +216,31 @@ internal fun SpeedChart(samples: ImmutableList<Float>) {
 internal fun FailedRow(item: FileItem) {
   val interactionSource = remember { MutableInteractionSource() }
   val hovered by interactionSource.collectIsHoveredAsState()
-  val bg by
-    animateColorAsState(
-      targetValue =
-        if (hovered) MaterialTheme.colorScheme.surfaceContainerHigh
-        else MaterialTheme.colorScheme.surfaceContainerLow,
-      animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
-      label = "failedHover",
-    )
-  Column(
-    Modifier.widthIn(max = TRANSFER_SINGLE_COLUMN_MAX)
-      .fillMaxWidth()
-      .clip(MaterialTheme.shapes.medium)
-      .background(bg, MaterialTheme.shapes.medium)
-      .hoverable(interactionSource)
-      .padding(horizontal = 14.dp, vertical = 10.dp),
-    verticalArrangement = Arrangement.spacedBy(2.dp),
+  GlassPanel(
+    shape = MaterialTheme.shapes.medium,
+    hue = EnergyHue.Coral,
+    glow = { if (hovered) 0.50f else 0.25f },
+    modifier =
+      Modifier.widthIn(max = TRANSFER_SINGLE_COLUMN_MAX)
+        .fillMaxWidth()
+        .hoverable(interactionSource),
   ) {
-    Text(
-      item.remotePath,
-      style = MaterialTheme.typography.bodyMedium.copy(fontFamily = AppMonoFontFamily),
-      maxLines = 1,
-      overflow = TextOverflow.StartEllipsis,
-    )
-    Text(
-      listOf(formatBytes(item.size), item.error).filter { it.isNotBlank() }.joinToString(" · "),
-      style = MaterialTheme.typography.bodySmall,
-      color = MaterialTheme.colorScheme.error,
-    )
+    Column(
+      Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+      verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+      Text(
+        item.remotePath,
+        style = MaterialTheme.typography.bodyMedium.copy(fontFamily = AppMonoFontFamily),
+        maxLines = 1,
+        overflow = TextOverflow.StartEllipsis,
+      )
+      Text(
+        listOf(formatBytes(item.size), item.error).filter { it.isNotBlank() }.joinToString(" · "),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.error,
+      )
+    }
   }
 }
 
@@ -236,7 +250,8 @@ internal fun LogRow(entry: LogEntry) {
   val hovered by interactionSource.collectIsHoveredAsState()
   val bg by
     animateColorAsState(
-      targetValue = if (hovered) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f) else Color.Transparent,
+      targetValue =
+        if (hovered) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f) else Color.Transparent,
       animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
       label = "logHover",
     )
@@ -261,7 +276,11 @@ internal fun LogRow(entry: LogEntry) {
       style = MaterialTheme.typography.bodySmall.copy(fontFamily = AppMonoFontFamily),
       color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
-    Text(statusLabelForLog(entry.status), style = MaterialTheme.typography.labelMedium, color = color)
+    Text(
+      statusLabelForLog(entry.status),
+      style = MaterialTheme.typography.labelMedium,
+      color = color,
+    )
     Text(
       fileName(entry.remotePath) + if (entry.error.isNotBlank()) " — ${entry.error}" else "",
       style = MaterialTheme.typography.bodySmall,
@@ -272,7 +291,11 @@ internal fun LogRow(entry: LogEntry) {
     )
     if (entry.size > 0) {
       Spacer(Modifier.width(4.dp))
-      Text(formatBytes(entry.size), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+      Text(
+        formatBytes(entry.size),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+      )
     }
   }
 }

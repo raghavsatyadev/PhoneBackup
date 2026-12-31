@@ -1,9 +1,11 @@
 package io.github.raghavsatyadev.phonebackup.shared.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
 import coil3.ColorImage
 import coil3.annotation.ExperimentalCoilApi
@@ -28,7 +30,14 @@ import kotlinx.collections.immutable.toImmutableList
 import kotlinx.datetime.LocalDateTime
 
 private val PreviewPhotoColors =
-  intArrayOf(0xFF8C5A3C.toInt(), 0xFF4F6D7A.toInt(), 0xFF6B705C.toInt(), 0xFF9E6B55.toInt(), 0xFF4A6FA5.toInt(), 0xFF7B5E7B.toInt())
+  intArrayOf(
+    0xFF8C5A3C.toInt(),
+    0xFF4F6D7A.toInt(),
+    0xFF6B705C.toInt(),
+    0xFF9E6B55.toInt(),
+    0xFF4A6FA5.toInt(),
+    0xFF7B5E7B.toInt(),
+  )
 
 /**
  * Wraps a preview in [AppTheme], a themed surface, and a fake Coil preview handler so photo tiles
@@ -47,7 +56,7 @@ internal fun PreviewTheme(dark: Boolean = false, content: @Composable () -> Unit
       ColorImage(color = color, width = 600, height = 450)
     }
     CompositionLocalProvider(LocalAsyncImagePreviewHandler provides handler) {
-      Surface(color = MaterialTheme.colorScheme.background) { content() }
+      Box(Modifier.background(MaterialTheme.colorScheme.background)) { content() }
     }
   }
 }
@@ -131,15 +140,64 @@ internal fun previewShareQueueState(
   val photos =
     if (allDone) {
       persistentListOf(
-        PhotoItem("1", "IMG_20261108_194200.jpg", "sample/1.jpg", 2_400_000, LocalDateTime(2026, 11, 8, 19, 42), DateSource.Exif, UploadStatus.Done),
-        PhotoItem("2", "IMG_20261108_194512.jpg", "sample/2.jpg", 3_100_000, LocalDateTime(2026, 11, 8, 19, 45), DateSource.Exif, UploadStatus.Skipped),
+        PhotoItem(
+          "1",
+          "IMG_20261108_194200.jpg",
+          "sample/1.jpg",
+          2_400_000,
+          LocalDateTime(2026, 11, 8, 19, 42),
+          DateSource.Exif,
+          UploadStatus.Done,
+        ),
+        PhotoItem(
+          "2",
+          "IMG_20261108_194512.jpg",
+          "sample/2.jpg",
+          3_100_000,
+          LocalDateTime(2026, 11, 8, 19, 45),
+          DateSource.Exif,
+          UploadStatus.Skipped,
+        ),
       )
     } else {
       persistentListOf(
-        PhotoItem("1", "IMG_20261108_194200.jpg", "sample/1.jpg", 2_400_000, LocalDateTime(2026, 11, 8, 19, 42), DateSource.Exif, UploadStatus.Uploading),
-        PhotoItem("2", "IMG_20261108_194512.jpg", "sample/2.jpg", 3_100_000, LocalDateTime(2026, 11, 8, 19, 45), DateSource.MediaStore, UploadStatus.Pending),
-        PhotoItem("3", "IMG_20261108_200105.jpg", "sample/3.jpg", 1_900_000, LocalDateTime(2026, 11, 8, 20, 1), DateSource.Manual, UploadStatus.Done),
-        PhotoItem("4", "WA_20261108.jpg", "sample/4.jpg", 850_000, LocalDateTime(2026, 11, 8, 21, 10), DateSource.Unknown, UploadStatus.Failed, error = "Connection reset"),
+        PhotoItem(
+          "1",
+          "IMG_20261108_194200.jpg",
+          "sample/1.jpg",
+          2_400_000,
+          LocalDateTime(2026, 11, 8, 19, 42),
+          DateSource.Exif,
+          UploadStatus.Uploading,
+        ),
+        PhotoItem(
+          "2",
+          "IMG_20261108_194512.jpg",
+          "sample/2.jpg",
+          3_100_000,
+          LocalDateTime(2026, 11, 8, 19, 45),
+          DateSource.MediaStore,
+          UploadStatus.Pending,
+        ),
+        PhotoItem(
+          "3",
+          "IMG_20261108_200105.jpg",
+          "sample/3.jpg",
+          1_900_000,
+          LocalDateTime(2026, 11, 8, 20, 1),
+          DateSource.Manual,
+          UploadStatus.Done,
+        ),
+        PhotoItem(
+          "4",
+          "WA_20261108.jpg",
+          "sample/4.jpg",
+          850_000,
+          LocalDateTime(2026, 11, 8, 21, 10),
+          DateSource.Unknown,
+          UploadStatus.Failed,
+          error = "Connection reset",
+        ),
       )
     }
   return ShareUiState(

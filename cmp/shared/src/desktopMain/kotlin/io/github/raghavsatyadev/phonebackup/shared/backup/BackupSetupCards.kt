@@ -1,10 +1,7 @@
-@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class, ExperimentalLayoutApi::class)
+@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 
 package io.github.raghavsatyadev.phonebackup.shared.backup
 
-import androidx.compose.material3.ExperimentalMaterial3Api
-
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
@@ -18,61 +15,56 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.InputChip
-import androidx.compose.material3.InputChipDefaults
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.foundation.relocation.BringIntoViewRequester
-import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+import io.github.raghavsatyadev.appkit.components.IconTooltip
+import io.github.raghavsatyadev.appkit.energy.EnergyChip
+import io.github.raghavsatyadev.appkit.energy.EnergyGhostButton
+import io.github.raghavsatyadev.appkit.energy.EnergyHue
+import io.github.raghavsatyadev.appkit.energy.EnergyIconButton
+import io.github.raghavsatyadev.appkit.energy.EnergyRadio
+import io.github.raghavsatyadev.appkit.energy.EnergySecondaryButton
+import io.github.raghavsatyadev.appkit.energy.EnergyTextField
+import io.github.raghavsatyadev.appkit.energy.GlassPanel
 import io.github.raghavsatyadev.phonebackup.shared.backup.data.Transfer
 import io.github.raghavsatyadev.phonebackup.shared.resources.*
-import io.github.raghavsatyadev.appkit.components.IconTooltip
 import io.github.raghavsatyadev.phonebackup.shared.ui.theme.DelayedLoadingIndicator
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
-internal fun SetupCard(title: StringResource, action: (@Composable () -> Unit)? = null, content: @Composable () -> Unit) {
-  Surface(
-    modifier = Modifier.fillMaxWidth(),
-    shape = MaterialTheme.shapes.large,
-    color = MaterialTheme.colorScheme.surfaceContainerLow,
-    tonalElevation = 0.dp,
-    shadowElevation = 0.dp,
-  ) {
+internal fun SetupCard(
+  title: StringResource,
+  action: (@Composable () -> Unit)? = null,
+  content: @Composable () -> Unit,
+) {
+  GlassPanel(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large) {
     Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
       Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(stringResource(title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+        Text(
+          stringResource(title),
+          style = MaterialTheme.typography.titleMedium,
+          fontWeight = FontWeight.SemiBold,
+          modifier = Modifier.weight(1f),
+        )
         action?.invoke()
       }
       content()
@@ -86,57 +78,26 @@ internal fun DeviceCard(state: BackupUiState, onEvent: (BackupEvent) -> Unit) {
     Res.string.backup_phone_title,
     action = {
       IconTooltip(stringResource(Res.string.backup_reload)) {
-        IconButton(onClick = { onEvent(BackupEvent.RefreshDevices) }, shapes = IconButtonDefaults.shapes()) {
+        EnergyIconButton(onClick = { onEvent(BackupEvent.RefreshDevices) }, hue = EnergyHue.Aqua) {
           Icon(painterResource(Res.drawable.ic_refresh), stringResource(Res.string.backup_reload))
         }
       }
     },
   ) {
     when {
-      !state.devicesLoaded -> DelayedLoadingIndicator(Modifier.size(40.dp))
+      !state.devicesLoaded -> DelayedLoadingIndicator(size = 36.dp)
       state.devices.isEmpty() -> Hint(stringResource(Res.string.backup_no_phone))
     }
     state.devices.forEach { device ->
       val interactionSource = remember { MutableInteractionSource() }
       val hovered by interactionSource.collectIsHoveredAsState()
       val selected = device.serial == state.selectedSerial
-      val rowColor by
-        animateColorAsState(
-          targetValue =
-            when {
-              selected -> MaterialTheme.colorScheme.secondaryContainer
-              hovered -> MaterialTheme.colorScheme.surfaceContainerHigh
-              else -> MaterialTheme.colorScheme.surfaceContainer
-            },
-          animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
-          label = "deviceRowHover",
-        )
-      ListItem(
-        headlineContent = { Text(device.label) },
-        supportingContent = {
-          Text(
-            stringResource(if (device.isWifi) Res.string.backup_phone_wifi else Res.string.backup_phone_usb, device.serial)
-          )
-        },
-        leadingContent = { RadioButton(selected = selected, onClick = null) },
-        trailingContent =
-          if (device.isWifi) {
-            {
-              TextButton(onClick = { onEvent(BackupEvent.DisconnectWifi(device.serial)) }, shapes = ButtonDefaults.shapes()) {
-                Text(stringResource(Res.string.backup_disconnect))
-              }
-            }
-          } else null,
-        colors =
-          ListItemDefaults.colors(
-            containerColor = rowColor,
-            headlineColor = if (selected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurface,
-            supportingColor =
-              if (selected) MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.76f)
-              else MaterialTheme.colorScheme.onSurfaceVariant,
-          ),
+      GlassPanel(
+        shape = MaterialTheme.shapes.medium,
+        hue = if (selected) EnergyHue.Emerald else if (hovered) EnergyHue.Aqua else null,
+        glow = { if (selected) 0.45f else if (hovered) 0.20f else 0f },
         modifier =
-          Modifier.clip(MaterialTheme.shapes.medium)
+          Modifier.fillMaxWidth()
             .hoverable(interactionSource)
             .selectable(
               selected = selected,
@@ -145,70 +106,132 @@ internal fun DeviceCard(state: BackupUiState, onEvent: (BackupEvent) -> Unit) {
               role = Role.RadioButton,
               onClick = { onEvent(BackupEvent.SelectDevice(device.serial)) },
             ),
-      )
+      ) {
+        Row(
+          modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+          EnergyRadio(
+            selected = selected,
+            onClick = { onEvent(BackupEvent.SelectDevice(device.serial)) },
+            hue = EnergyHue.Emerald,
+          )
+          Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+              device.label,
+              style = MaterialTheme.typography.titleSmall,
+              fontWeight = FontWeight.Medium,
+            )
+            Text(
+              stringResource(
+                if (device.isWifi) Res.string.backup_phone_wifi else Res.string.backup_phone_usb,
+                device.serial,
+              ),
+              style = MaterialTheme.typography.bodySmall,
+              color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+          }
+          if (device.isWifi) {
+            EnergyGhostButton(
+              onClick = { onEvent(BackupEvent.DisconnectWifi(device.serial)) },
+              hue = EnergyHue.Coral,
+            ) {
+              Text(stringResource(Res.string.backup_disconnect))
+            }
+          }
+        }
+      }
     }
-    OutlinedButton(onClick = { onEvent(BackupEvent.OpenWifi) }, shapes = ButtonDefaults.shapes()) {
-      Icon(painterResource(Res.drawable.ic_wifi), null, Modifier.size(ButtonDefaults.IconSize))
-      Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+    EnergySecondaryButton(onClick = { onEvent(BackupEvent.OpenWifi) }) {
+      Icon(painterResource(Res.drawable.ic_wifi), null, Modifier.size(18.dp))
+      Spacer(Modifier.width(8.dp))
       Text(stringResource(Res.string.backup_connect_wifi))
     }
   }
 }
 
 @Composable
-internal fun SourcesCard(state: BackupUiState, onEvent: (BackupEvent) -> Unit, onBrowse: (String) -> Unit) {
+internal fun SourcesCard(
+  state: BackupUiState,
+  onEvent: (BackupEvent) -> Unit,
+  onBrowse: (String) -> Unit,
+) {
   SetupCard(
     Res.string.backup_sources_title,
     action = {
       if (state.sources.isNotEmpty()) {
-        TextButton(onClick = { onEvent(BackupEvent.ClearSources) }, shapes = ButtonDefaults.shapes()) {
+        EnergyGhostButton(onClick = { onEvent(BackupEvent.ClearSources) }, hue = EnergyHue.Coral) {
           Text(stringResource(Res.string.backup_clear))
         }
       }
     },
   ) {
     if (state.sources.isEmpty()) Hint(stringResource(Res.string.backup_sources_empty))
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    FlowRow(
+      horizontalArrangement = Arrangement.spacedBy(8.dp),
+      verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
       state.sources.forEach { path ->
-        InputChip(
+        EnergyChip(
           selected = true,
           onClick = { onEvent(BackupEvent.RemoveSource(path)) },
+          hue = EnergyHue.Aqua,
           label = { Text(path.removePrefix("/storage/emulated/0")) },
           trailingIcon = {
-            Icon(painterResource(Res.drawable.ic_close), stringResource(Res.string.backup_remove), Modifier.size(InputChipDefaults.IconSize))
+            Icon(
+              painterResource(Res.drawable.ic_close),
+              stringResource(Res.string.backup_remove),
+              Modifier.size(16.dp),
+            )
           },
         )
       }
     }
-    Text(stringResource(Res.string.backup_quick_title), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Text(
+      stringResource(Res.string.backup_quick_title),
+      style = MaterialTheme.typography.labelLarge,
+      color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    FlowRow(
+      horizontalArrangement = Arrangement.spacedBy(8.dp),
+      verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
       QuickSource.entries.forEach { quick ->
-        AssistChip(
+        EnergyChip(
+          selected = false,
           onClick = { onEvent(BackupEvent.AddSources(listOf(quick.path))) },
-          label = { Text(stringResource(quick.label)) },
           enabled = quick.path !in state.sources,
+          hue = EnergyHue.Aqua,
+          label = { Text(stringResource(quick.label)) },
         )
       }
     }
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-      OutlinedTextField(
+    Row(
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+      EnergyTextField(
         value = state.pathDraft,
         onValueChange = { onEvent(BackupEvent.PathDraft(it)) },
-        label = { Text(stringResource(Res.string.backup_path_label)) },
-        placeholder = { Text("/storage/emulated/0/Recordings") },
+        label = stringResource(Res.string.backup_path_label),
+        placeholder = "/storage/emulated/0/Recordings",
         singleLine = true,
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
         keyboardActions = KeyboardActions(onDone = { onEvent(BackupEvent.AddDraft) }),
         modifier = Modifier.weight(1f),
       )
-      FilledTonalButton(onClick = { onEvent(BackupEvent.AddDraft) }, enabled = state.pathDraft.isNotBlank(), shapes = ButtonDefaults.shapes()) {
+      EnergySecondaryButton(
+        onClick = { onEvent(BackupEvent.AddDraft) },
+        enabled = state.pathDraft.isNotBlank(),
+      ) {
         Text(stringResource(Res.string.backup_add))
       }
     }
     val serial = state.selectedSerial
-    OutlinedButton(onClick = { serial?.let(onBrowse) }, enabled = serial != null, shapes = ButtonDefaults.shapes()) {
-      Icon(painterResource(Res.drawable.ic_folder), null, Modifier.size(ButtonDefaults.IconSize))
-      Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+    EnergySecondaryButton(onClick = { serial?.let(onBrowse) }, enabled = serial != null) {
+      Icon(painterResource(Res.drawable.ic_folder), null, Modifier.size(18.dp))
+      Spacer(Modifier.width(8.dp))
       Text(stringResource(Res.string.backup_browse_phone))
     }
   }
@@ -217,20 +240,24 @@ internal fun SourcesCard(state: BackupUiState, onEvent: (BackupEvent) -> Unit, o
 @Composable
 internal fun FilterCard(state: BackupUiState, onEvent: (BackupEvent) -> Unit) {
   SetupCard(Res.string.backup_filter_title) {
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    FlowRow(
+      horizontalArrangement = Arrangement.spacedBy(8.dp),
+      verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
       FilterPreset.entries.forEach { preset ->
-        FilterChip(
+        EnergyChip(
           selected = state.filter.trim() == preset.patterns,
           onClick = { onEvent(BackupEvent.Filter(preset.patterns)) },
+          hue = EnergyHue.Aqua,
           label = { Text(stringResource(preset.label)) },
         )
       }
     }
-    OutlinedTextField(
+    EnergyTextField(
       value = state.filter,
       onValueChange = { onEvent(BackupEvent.Filter(it)) },
-      label = { Text(stringResource(Res.string.backup_filter_label)) },
-      supportingText = { Text(stringResource(Res.string.backup_filter_hint)) },
+      label = stringResource(Res.string.backup_filter_label),
+      supportingText = stringResource(Res.string.backup_filter_hint),
       singleLine = true,
       modifier = Modifier.fillMaxWidth(),
     )
@@ -238,40 +265,44 @@ internal fun FilterCard(state: BackupUiState, onEvent: (BackupEvent) -> Unit) {
 }
 
 @Composable
-internal fun DestinationCard(state: BackupUiState, canBrowse: Boolean, onEvent: (BackupEvent) -> Unit) {
+internal fun DestinationCard(
+  state: BackupUiState,
+  canBrowse: Boolean,
+  onEvent: (BackupEvent) -> Unit,
+) {
   SetupCard(Res.string.backup_destination_title) {
-    OutlinedTextField(
+    val noteText = state.destinationError ?: state.destinationNote?.let { stringResource(it) }
+    EnergyTextField(
       value = state.destination,
       onValueChange = { onEvent(BackupEvent.Destination(it)) },
-      label = { Text(stringResource(Res.string.backup_destination_label)) },
-      placeholder = { Text("D:\\PhoneBackup\\Phone") },
+      label = stringResource(Res.string.backup_destination_label),
+      placeholder = "D:\\PhoneBackup\\Phone",
       singleLine = true,
       isError = state.destinationError != null,
-      supportingText =
-        state.destinationError?.let { { Text(it) } }
-          ?: state.destinationNote?.let { note ->
-            { Text(stringResource(note), color = MaterialTheme.colorScheme.primary) }
-          },
+      supportingText = noteText,
       keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
       keyboardActions = KeyboardActions(onDone = { onEvent(BackupEvent.CheckDestination) }),
       modifier = Modifier.fillMaxWidth(),
     )
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
       if (canBrowse) {
-        OutlinedButton(onClick = { onEvent(BackupEvent.BrowseDestination) }, shapes = ButtonDefaults.shapes()) {
-          Icon(painterResource(Res.drawable.ic_folder), null, Modifier.size(ButtonDefaults.IconSize))
-          Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+        EnergySecondaryButton(onClick = { onEvent(BackupEvent.BrowseDestination) }) {
+          Icon(painterResource(Res.drawable.ic_folder), null, Modifier.size(18.dp))
+          Spacer(Modifier.width(8.dp))
           Text(stringResource(Res.string.backup_browse_pc))
         }
       }
-      TextButton(
+      EnergyGhostButton(
         onClick = { onEvent(BackupEvent.CheckDestination) },
         enabled = state.destination.isNotBlank() && !state.checkingDestination,
-        shapes = ButtonDefaults.shapes(),
+        hue = EnergyHue.Aqua,
       ) {
         Text(stringResource(Res.string.backup_check_folder))
       }
-      if (state.checkingDestination) DelayedLoadingIndicator(Modifier.size(32.dp))
+      if (state.checkingDestination) DelayedLoadingIndicator(size = 28.dp)
     }
     state.detected?.let { DetectedBackup(it, onEvent) }
   }
@@ -280,42 +311,60 @@ internal fun DestinationCard(state: BackupUiState, canBrowse: Boolean, onEvent: 
 /** A backup already saved in the chosen folder: offer to carry on with it. */
 @Composable
 private fun DetectedBackup(transfer: Transfer, onEvent: (BackupEvent) -> Unit) {
-  // The card can land below the visible part of the form; scroll it into view once shown.
   val bringIntoView = remember { BringIntoViewRequester() }
   LaunchedEffect(transfer.id) { bringIntoView.bringIntoView() }
   val phone = transfer.deviceModel.ifBlank { transfer.activeSerial }
-  ListItem(
-    leadingContent = { Icon(painterResource(Res.drawable.ic_history), null) },
-    headlineContent = { Text(stringResource(Res.string.backup_detected_title)) },
-    supportingContent = {
-      Text(
-        if (transfer.status == Transfer.STATUS_COMPLETED) {
-          stringResource(Res.string.backup_detected_done, transfer.totalFiles, phone)
-        } else {
-          stringResource(Res.string.backup_detected_body, transfer.handledFiles, transfer.totalFiles, phone)
-        }
+  GlassPanel(
+    shape = MaterialTheme.shapes.medium,
+    hue = EnergyHue.Gold,
+    glow = { 0.45f },
+    modifier = Modifier.fillMaxWidth().bringIntoViewRequester(bringIntoView),
+  ) {
+    Row(
+      modifier = Modifier.fillMaxWidth().padding(14.dp),
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+      Icon(
+        painterResource(Res.drawable.ic_history),
+        null,
+        tint = MaterialTheme.colorScheme.tertiary,
       )
-    },
-    trailingContent =
+      Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(
+          stringResource(Res.string.backup_detected_title),
+          style = MaterialTheme.typography.titleSmall,
+          fontWeight = FontWeight.SemiBold,
+        )
+        Text(
+          if (transfer.status == Transfer.STATUS_COMPLETED) {
+            stringResource(Res.string.backup_detected_done, transfer.totalFiles, phone)
+          } else {
+            stringResource(
+              Res.string.backup_detected_body,
+              transfer.handledFiles,
+              transfer.totalFiles,
+              phone,
+            )
+          },
+          style = MaterialTheme.typography.bodySmall,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+      }
       if (transfer.canResume) {
-        {
-          FilledTonalButton(onClick = { onEvent(BackupEvent.Resume(transfer)) }, shapes = ButtonDefaults.shapes()) {
-            Text(stringResource(Res.string.backup_resume))
-          }
+        EnergySecondaryButton(onClick = { onEvent(BackupEvent.Resume(transfer)) }) {
+          Text(stringResource(Res.string.backup_resume))
         }
-      } else null,
-    colors =
-      ListItemDefaults.colors(
-        containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-        headlineColor = MaterialTheme.colorScheme.onTertiaryContainer,
-        supportingColor = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.82f),
-        leadingIconColor = MaterialTheme.colorScheme.onTertiaryContainer,
-      ),
-    modifier = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).bringIntoViewRequester(bringIntoView),
-  )
+      }
+    }
+  }
 }
 
 @Composable
 internal fun Hint(text: String) {
-  Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+  Text(
+    text,
+    style = MaterialTheme.typography.bodyMedium,
+    color = MaterialTheme.colorScheme.onSurfaceVariant,
+  )
 }

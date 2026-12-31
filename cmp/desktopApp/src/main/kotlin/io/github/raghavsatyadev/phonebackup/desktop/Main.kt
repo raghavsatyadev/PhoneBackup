@@ -1,8 +1,6 @@
 package io.github.raghavsatyadev.phonebackup.desktop
 
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -17,14 +15,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
-import java.awt.Desktop
-import kotlinx.coroutines.launch
-import io.github.raghavsatyadev.appkit.diagnostics.DesktopDiagnosticsPlatform
-import io.github.raghavsatyadev.appkit.diagnostics.DiagnosticsConfig
-import io.github.raghavsatyadev.appkit.diagnostics.DiagnosticsManager
-import io.github.raghavsatyadev.phonebackup.desktop.server.PairingDialog
-import io.github.raghavsatyadev.phonebackup.desktop.server.PairingRequests
-import io.github.raghavsatyadev.phonebackup.desktop.server.ServerProcess
 import io.github.raghavsatyadev.appkit.desktop.tray.TrayFlyoutIcons
 import io.github.raghavsatyadev.appkit.desktop.tray.TrayFlyoutWindow
 import io.github.raghavsatyadev.appkit.desktop.tray.TrayIcon
@@ -34,14 +24,24 @@ import io.github.raghavsatyadev.appkit.desktop.window.AppWindowFrame
 import io.github.raghavsatyadev.appkit.desktop.window.SingleInstance
 import io.github.raghavsatyadev.appkit.desktop.window.StartAtSignIn
 import io.github.raghavsatyadev.appkit.desktop.window.StartupLog
+import io.github.raghavsatyadev.appkit.diagnostics.DesktopDiagnosticsPlatform
+import io.github.raghavsatyadev.appkit.diagnostics.DiagnosticsConfig
+import io.github.raghavsatyadev.appkit.diagnostics.DiagnosticsManager
+import io.github.raghavsatyadev.appkit.energy.EnergyButton
+import io.github.raghavsatyadev.appkit.energy.EnergyDialog
+import io.github.raghavsatyadev.appkit.energy.EnergyGhostButton
+import io.github.raghavsatyadev.appkit.energy.EnergyHue
+import io.github.raghavsatyadev.phonebackup.desktop.server.PairingDialog
+import io.github.raghavsatyadev.phonebackup.desktop.server.PairingRequests
+import io.github.raghavsatyadev.phonebackup.desktop.server.ServerProcess
 import io.github.raghavsatyadev.phonebackup.desktop.server.dataDir
 import io.github.raghavsatyadev.phonebackup.shared.ViewerApp
-import io.github.raghavsatyadev.phonebackup.shared.ui.onboarding.DesktopPairingHost
-import io.github.raghavsatyadev.phonebackup.shared.ui.onboarding.PairRequestInfo
 import io.github.raghavsatyadev.phonebackup.shared.appModule
 import io.github.raghavsatyadev.phonebackup.shared.backup.backupModule
 import io.github.raghavsatyadev.phonebackup.shared.data.DesktopKeyValueStore
 import io.github.raghavsatyadev.phonebackup.shared.data.SettingsStore
+import io.github.raghavsatyadev.phonebackup.shared.ui.onboarding.DesktopPairingHost
+import io.github.raghavsatyadev.phonebackup.shared.ui.onboarding.PairRequestInfo
 import io.github.raghavsatyadev.phonebackup.shared.ui.theme.AppTheme
 import io.github.vinceglb.filekit.FileKit
 import io.github.vinceglb.filekit.PlatformFile
@@ -50,6 +50,7 @@ import io.github.vinceglb.filekit.dialogs.FileKitDialogSettings
 import io.github.vinceglb.filekit.dialogs.FileKitType
 import io.github.vinceglb.filekit.dialogs.openDirectoryPicker
 import io.github.vinceglb.filekit.dialogs.openFilePicker
+import java.awt.Desktop
 import java.awt.KeyboardFocusManager
 import java.io.File
 import kotlin.system.exitProcess
@@ -60,6 +61,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.swing.Swing
 import kotlinx.coroutines.withContext
 import org.koin.core.context.GlobalContext
@@ -87,17 +89,28 @@ fun main() {
   )
   val server = ServerProcess()
   val initialServerUp = server.start()
-  if (!initialServerUp) System.err.println("The PhoneBackup server did not start; see ${server.logFile}")
+  if (!initialServerUp)
+    System.err.println("The PhoneBackup server did not start; see ${server.logFile}")
   StartAtSignIn("PhoneBackup").removeOldEntry()
 
-  val host = runCatching { java.net.InetAddress.getLocalHost().hostName }.getOrNull() ?: System.getProperty("user.name").orEmpty()
-  // PHONEBACKUP_PREFS_DIR stores preferences in a file inside that folder instead of Java preferences.
+  val host =
+    runCatching { java.net.InetAddress.getLocalHost().hostName }.getOrNull()
+      ?: System.getProperty("user.name").orEmpty()
+  // PHONEBACKUP_PREFS_DIR stores preferences in a file inside that folder instead of Java
+  // preferences.
   val settings = SettingsStore(DesktopKeyValueStore())
   addThisPc(settings) // after the server is up: it writes the token on first start
   startKoin {
     modules(
-      appModule(settings, deviceName = host, pickFolder = { chooseFolder(it, "Folder for photos from phones") }),
-      backupModule(pickFolder = { chooseFolder(it, "Folder to back the phone up into") }, pickStatusFile = ::chooseStatusFile),
+      appModule(
+        settings,
+        deviceName = host,
+        pickFolder = { chooseFolder(it, "Folder for photos from phones") },
+      ),
+      backupModule(
+        pickFolder = { chooseFolder(it, "Folder to back the phone up into") },
+        pickStatusFile = ::chooseStatusFile,
+      ),
     )
   }
 
@@ -131,7 +144,11 @@ fun main() {
           val new = list.filter { it.id !in known }
           known = list.map { it.id }.toSet()
           new.firstOrNull()?.let {
-            tray.notify("Allow ${it.name.ifBlank { "a phone" }}?", "Code ${it.code}. Open PhoneBackup to answer.", sound = true)
+            tray.notify(
+              "Allow ${it.name.ifBlank { "a phone" }}?",
+              "Code ${it.code}. Open PhoneBackup to answer.",
+              sound = true,
+            )
             visible.value = true
           }
         }
@@ -154,7 +171,11 @@ fun main() {
             visible.value = false
             if (!toldAboutTray) {
               toldAboutTray = true
-              tray.notify("PhoneBackup is still running", "Phones can keep sending photos. Quit from the tray icon.", sound = false)
+              tray.notify(
+                "PhoneBackup is still running",
+                "Phones can keep sending photos. Quit from the tray icon.",
+                sound = false,
+              )
             }
           } else {
             exitApplication()
@@ -183,7 +204,8 @@ fun main() {
         val desktopPairing =
           remember(pendingPairs, lastAllowedName) {
             DesktopPairingHost(
-              pendingRequests = pendingPairs.map { PairRequestInfo(it.id, it.name, it.code, it.ip) },
+              pendingRequests =
+                pendingPairs.map { PairRequestInfo(it.id, it.name, it.code, it.ip) },
               lastPairedPhoneName = lastAllowedName,
               onDecidePair = pairing::decide,
             )
@@ -197,7 +219,7 @@ fun main() {
             }
             if (!serverUp) {
               AppTheme(dark = dark) {
-                AlertDialog(
+                EnergyDialog(
                   onDismissRequest = {},
                   title = { Text("Local server could not start") },
                   text = {
@@ -207,8 +229,9 @@ fun main() {
                     )
                   },
                   confirmButton = {
-                    TextButton(
+                    EnergyButton(
                       enabled = !retryingServer,
+                      hue = EnergyHue.Aqua,
                       onClick = {
                         retryingServer = true
                         uiScope.launch(Dispatchers.IO) {
@@ -223,14 +246,14 @@ fun main() {
                     }
                   },
                   dismissButton = {
-                    TextButton(
+                    EnergyGhostButton(
                       onClick = {
                         runCatching {
                           if (Desktop.isDesktopSupported() && server.logFile.exists()) {
                             Desktop.getDesktop().open(server.logFile)
                           }
                         }
-                      },
+                      }
                     ) {
                       Text("Open log")
                     }
@@ -263,9 +286,13 @@ private suspend fun dialogSettings(title: String): FileKitDialogSettings {
   return FileKitDialogSettings(title = title, parent = owner?.let { FileKitDialogParent.awt(it) })
 }
 
-/** The native OS folder picker (Windows 11 Explorer dialog), starting at [start]; null when cancelled. */
+/**
+ * The native OS folder picker (Windows 11 Explorer dialog), starting at [start]; null when
+ * cancelled.
+ */
 private suspend fun chooseFolder(start: String, title: String): String? {
-  val initial = File(start).takeIf { it.isDirectory } ?: File(start).parentFile?.takeIf { it.isDirectory }
+  val initial =
+    File(start).takeIf { it.isDirectory } ?: File(start).parentFile?.takeIf { it.isDirectory }
   return FileKit.openDirectoryPicker(
       directory = initial?.let(::PlatformFile),
       dialogSettings = dialogSettings(title),

@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class, ExperimentalTelephotoApi::class)
+@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalTelephotoApi::class)
 
 package io.github.raghavsatyadev.phonebackup.shared.ui.library
 
@@ -23,20 +23,15 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateMapOf
@@ -55,9 +50,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.isCtrlPressed
 import androidx.compose.ui.input.key.isMetaPressed
-import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
@@ -66,12 +61,15 @@ import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.tooling.preview.AndroidUiModes
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import io.github.raghavsatyadev.appkit.components.IconTooltip
-import io.github.raghavsatyadev.phonebackup.shared.ui.PreviewTheme
-import io.github.raghavsatyadev.phonebackup.shared.ui.previewViewerPair
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import coil3.compose.AsyncImagePainter
 import coil3.compose.rememberAsyncImagePainter
+import io.github.raghavsatyadev.appkit.components.IconTooltip
+import io.github.raghavsatyadev.appkit.energy.EnergyHue
+import io.github.raghavsatyadev.appkit.energy.EnergyIconButton
+import io.github.raghavsatyadev.appkit.energy.EnergySnackbarHost
+import io.github.raghavsatyadev.appkit.energy.GlassPanel
 import io.github.raghavsatyadev.phonebackup.shared.data.GalleryClient
 import io.github.raghavsatyadev.phonebackup.shared.data.GalleryPhoto
 import io.github.raghavsatyadev.phonebackup.shared.data.ServerConfig
@@ -80,7 +78,9 @@ import io.github.raghavsatyadev.phonebackup.shared.resources.action_next_photo
 import io.github.raghavsatyadev.phonebackup.shared.resources.action_previous
 import io.github.raghavsatyadev.phonebackup.shared.resources.ic_chevron_left
 import io.github.raghavsatyadev.phonebackup.shared.resources.ic_chevron_right
+import io.github.raghavsatyadev.phonebackup.shared.ui.PreviewTheme
 import io.github.raghavsatyadev.phonebackup.shared.ui.isDesktop
+import io.github.raghavsatyadev.phonebackup.shared.ui.previewViewerPair
 import kotlinx.coroutines.launch
 import me.saket.telephoto.ExperimentalTelephotoApi
 import me.saket.telephoto.flick.FlickToDismiss
@@ -99,9 +99,8 @@ import org.jetbrains.compose.resources.stringResource
 internal const val ZoomStep = 1.5f
 
 /**
- * Full-screen photo viewer in the style of Google Photos: swipe for the next photo, pinch or
- * double-tap to zoom, swipe down to close, tap to hide the bars. Desktop gets buttons and keys
- * (arrows, + / - / 0, I, Esc) for the same controls.
+ * Full-screen photo viewer: swipe for the next photo, pinch or double-tap to zoom, swipe down to
+ * close, tap to hide the bars. Desktop gets buttons and keys (arrows, + / - / 0, I, Esc).
  */
 @Composable
 fun PhotoViewer(state: LibraryUiState, viewer: ViewerState, onEvent: (LibraryEvent) -> Unit) {
@@ -121,7 +120,10 @@ fun PhotoViewer(state: LibraryUiState, viewer: ViewerState, onEvent: (LibraryEve
       busy = runner.busy,
       onAction = runner::run,
     )
-    SnackbarHost(runner.snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding())
+    EnergySnackbarHost(
+      runner.snackbar,
+      Modifier.align(Alignment.BottomCenter).navigationBarsPadding(),
+    )
   }
 }
 
@@ -143,14 +145,17 @@ fun PhotoViewerContent(
 ) {
   val byId = state.photos.associateBy { it.id }
   val photos = viewer.ids.mapNotNull { byId[it] }
-  // A new ViewerState (opening similar shots) starts a new pager at its own index.
-  val pager = key(viewer) {
-    rememberPagerState(initialPage = viewer.index.coerceIn(0, (photos.size - 1).coerceAtLeast(0))) { photos.size }
-  }
+  val pager =
+    key(viewer) {
+      rememberPagerState(
+        initialPage = viewer.index.coerceIn(0, (photos.size - 1).coerceAtLeast(0))
+      ) {
+        photos.size
+      }
+    }
   val scope = rememberCoroutineScope()
   val zooms = remember { mutableStateMapOf<String, ZoomableState>() }
   val current = photos.getOrNull(pager.currentPage)
-  // The grid hides the thumbnail of the photo on screen, so closing shrinks into that one.
   val share = LocalViewerShare.current
   SideEffect { share?.pagedId = current?.id }
   val controls =
@@ -158,7 +163,9 @@ fun PhotoViewerContent(
       back = { onEvent(LibraryEvent.Back) },
       go = { delta ->
         if (photos.isEmpty()) return@ViewerControls
-        scope.launch { pager.animateScrollToPage((pager.currentPage + delta).coerceIn(0, photos.lastIndex)) }
+        scope.launch {
+          pager.animateScrollToPage((pager.currentPage + delta).coerceIn(0, photos.lastIndex))
+        }
       },
       zoom = { factor ->
         val z = current?.let { zooms[it.id] }
@@ -180,21 +187,38 @@ fun PhotoViewerContent(
   ) {
     val stage: @Composable (Modifier) -> Unit = { m ->
       val actions = current?.let(actionsFor).orEmpty()
-      Stage(state.config, photos, pager, zooms, current, bars, showDesktopControls, controls, actions, busy, onTap = onToggleBars, modifier = m)
+      Stage(
+        state.config,
+        photos,
+        pager,
+        zooms,
+        current,
+        bars,
+        showDesktopControls,
+        controls,
+        actions,
+        busy,
+        onTap = onToggleBars,
+        modifier = m,
+      )
     }
     val detailsShown = info && bars && current != null
     if (maxWidth > 840.dp) {
       Row(Modifier.fillMaxSize()) {
         stage(Modifier.weight(1f).fillMaxHeight())
         if (detailsShown) {
-          DetailsPanel(Modifier.width(380.dp).fillMaxHeight()) { PhotoDetails(state, current!!, viewer, onEvent, Modifier) }
+          DetailsPanel(Modifier.width(380.dp).fillMaxHeight()) {
+            PhotoDetails(state, current!!, viewer, onEvent, Modifier)
+          }
         }
       }
     } else {
       Column(Modifier.fillMaxSize()) {
         stage(Modifier.weight(1f).fillMaxWidth())
         if (detailsShown) {
-          DetailsPanel(Modifier.fillMaxWidth().heightIn(max = this@BoxWithConstraints.maxHeight * 0.45f)) {
+          DetailsPanel(
+            Modifier.fillMaxWidth().heightIn(max = this@BoxWithConstraints.maxHeight * 0.45f)
+          ) {
             PhotoDetails(state, current!!, viewer, onEvent, Modifier)
           }
         }
@@ -286,11 +310,17 @@ internal class ViewerControls(
       return true
     }
     when (e.key) {
-      Key.DirectionLeft, Key.PageUp -> go(-1)
-      Key.DirectionRight, Key.PageDown -> go(1)
-      Key.Plus, Key.Equals, Key.NumPadAdd -> zoom(ZoomStep)
-      Key.Minus, Key.NumPadSubtract -> zoom(1f / ZoomStep)
-      Key.Zero, Key.NumPad0 -> zoom(0f)
+      Key.DirectionLeft,
+      Key.PageUp -> go(-1)
+      Key.DirectionRight,
+      Key.PageDown -> go(1)
+      Key.Plus,
+      Key.Equals,
+      Key.NumPadAdd -> zoom(ZoomStep)
+      Key.Minus,
+      Key.NumPadSubtract -> zoom(1f / ZoomStep)
+      Key.Zero,
+      Key.NumPad0 -> zoom(0f)
       Key.I -> toggleInfo()
       Key.Escape -> back()
       else -> return false
@@ -301,7 +331,10 @@ internal class ViewerControls(
 
 @Composable
 private fun DetailsPanel(modifier: Modifier, content: @Composable () -> Unit) {
-  Surface(modifier.viewerChromeExit(), color = MaterialTheme.colorScheme.surface) {
+  GlassPanel(
+    shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
+    modifier = modifier.viewerChromeExit().background(MaterialTheme.colorScheme.background),
+  ) {
     Box(Modifier.verticalScroll(rememberScrollState())) { content() }
   }
 }
@@ -323,36 +356,73 @@ private fun Stage(
   modifier: Modifier,
 ) {
   Box(modifier) {
-    HorizontalPager(pager, Modifier.fillMaxSize(), key = { photos[it].id }, beyondViewportPageCount = 1) { page ->
+    HorizontalPager(
+      pager,
+      Modifier.fillMaxSize(),
+      key = { photos[it].id },
+      beyondViewportPageCount = 1,
+    ) { page ->
       val photo = photos[page]
       ViewerPhotoPage(photo.id, isCurrent = photo.id == current?.id) {
         ZoomablePhoto(config, photo, zooms, onTap = onTap, onDismiss = controls.back)
       }
     }
-    AnimatedVisibility(bars, Modifier.align(Alignment.TopCenter).viewerChromeExit(), enter = fadeIn(), exit = fadeOut()) {
-      ViewerTopBar(current?.fileName.orEmpty(), pager.currentPage, photos.size, showDesktopControls, controls, actions, busy)
+    AnimatedVisibility(
+      bars,
+      Modifier.align(Alignment.TopCenter).viewerChromeExit(),
+      enter = fadeIn(),
+      exit = fadeOut(),
+    ) {
+      ViewerTopBar(
+        current?.fileName.orEmpty(),
+        pager.currentPage,
+        photos.size,
+        showDesktopControls,
+        controls,
+        actions,
+        busy,
+      )
     }
     if (showDesktopControls && bars) {
       if (pager.currentPage > 0) {
-        SideArrow(Modifier.align(Alignment.CenterStart), Res.drawable.ic_chevron_left, Res.string.action_previous) { controls.go(-1) }
+        SideArrow(
+          Modifier.align(Alignment.CenterStart),
+          Res.drawable.ic_chevron_left,
+          Res.string.action_previous,
+        ) {
+          controls.go(-1)
+        }
       }
       if (pager.currentPage < photos.size - 1) {
-        SideArrow(Modifier.align(Alignment.CenterEnd), Res.drawable.ic_chevron_right, Res.string.action_next_photo) { controls.go(1) }
+        SideArrow(
+          Modifier.align(Alignment.CenterEnd),
+          Res.drawable.ic_chevron_right,
+          Res.string.action_next_photo,
+        ) {
+          controls.go(1)
+        }
       }
     }
   }
 }
 
 @Composable
-private fun SideArrow(modifier: Modifier, icon: DrawableResource, label: StringResource, onClick: () -> Unit) {
+private fun SideArrow(
+  modifier: Modifier,
+  icon: DrawableResource,
+  label: StringResource,
+  onClick: () -> Unit,
+) {
   IconTooltip(stringResource(label), modifier.padding(12.dp).viewerChromeExit()) {
-    FilledTonalIconButton(onClick = onClick, shapes = IconButtonDefaults.shapes()) {
+    EnergyIconButton(onClick = onClick, hue = EnergyHue.Aqua) {
       Icon(painterResource(icon), stringResource(label))
     }
   }
 }
 
-/** One page: the large preview, zoomable and flickable. Registers its zoom state for the buttons. */
+/**
+ * One page: the large preview, zoomable and flickable. Registers its zoom state for the buttons.
+ */
 @Composable
 private fun ZoomablePhoto(
   config: ServerConfig,
@@ -369,7 +439,6 @@ private fun ZoomablePhoto(
   val painter = rememberAsyncImagePainter(GalleryClient.thumbUrl(config, photo.id, large = true))
   val loaded by painter.state.collectAsStateWithLifecycle()
   val image: Painter? = (loaded as? AsyncImagePainter.State.Success)?.painter
-  // The thumbnail stays until the large preview is placed, so the swap never shows a black frame.
   var largeReady by remember(photo.id) { mutableStateOf(false) }
   val share = LocalViewerShare.current
   LaunchedEffect(image) {
@@ -378,20 +447,18 @@ private fun ZoomablePhoto(
       return@LaunchedEffect
     }
     val size = image.intrinsicSize
-    if (size.isSpecified) zoom.setContentLocation(ZoomableContentLocation.scaledInsideAndCenterAligned(size))
+    if (size.isSpecified)
+      zoom.setContentLocation(ZoomableContentLocation.scaledInsideAndCenterAligned(size))
     share?.onPhotoSize(photo.id, size)
     largeReady = true
   }
   val flick = rememberFlickToDismissState()
-  // Close as soon as the flick is released: waiting for the photo to fly off left an empty black page.
   val flicked =
     flick.gestureState is FlickToDismissState.GestureState.Dismissing ||
       flick.gestureState is FlickToDismissState.GestureState.Dismissed
   if (flicked) LaunchedEffect(Unit) { onDismiss() }
   FlickToDismiss(state = flick, enabled = (zoom.zoomFraction ?: 0f) == 0f) {
     Box(Modifier.fillMaxSize()) {
-      // Until the large preview is in, the grid's small thumbnail (already cached) stands in, so the
-      // viewer never opens on a black page.
       if (!largeReady) {
         AsyncImage(
           model = GalleryClient.thumbUrl(config, photo.id),
@@ -403,7 +470,6 @@ private fun ZoomablePhoto(
       Image(
         painter = painter,
         contentDescription = photo.caption.ifBlank { photo.fileName },
-        // Inside, not Fit: zoomable() scales the photo to fit itself.
         contentScale = ContentScale.Inside,
         modifier = Modifier.fillMaxSize().zoomable(zoom, onClick = { onTap() }),
       )

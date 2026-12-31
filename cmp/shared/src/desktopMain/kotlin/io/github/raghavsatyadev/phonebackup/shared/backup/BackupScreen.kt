@@ -3,7 +3,9 @@
 package io.github.raghavsatyadev.phonebackup.shared.backup
 
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -19,23 +21,12 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -45,7 +36,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -58,10 +48,19 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import io.github.raghavsatyadev.appkit.components.IconTooltip
+import io.github.raghavsatyadev.appkit.energy.EnergyGhostButton
+import io.github.raghavsatyadev.appkit.energy.EnergyHue
+import io.github.raghavsatyadev.appkit.energy.EnergyIcon
+import io.github.raghavsatyadev.appkit.energy.EnergyIconButton
+import io.github.raghavsatyadev.appkit.energy.EnergyScaffold
+import io.github.raghavsatyadev.appkit.energy.EnergySectionHeader
+import io.github.raghavsatyadev.appkit.energy.EnergySnackbarHost
+import io.github.raghavsatyadev.appkit.energy.GlassPanel
+import io.github.raghavsatyadev.appkit.energy.StageLight
 import io.github.raghavsatyadev.appkit.motion.AppMotion
+import io.github.raghavsatyadev.appkit.nav3.sharedContainer
 import io.github.raghavsatyadev.phonebackup.shared.backup.data.AdbDevice
 import io.github.raghavsatyadev.phonebackup.shared.backup.data.Transfer
-import io.github.raghavsatyadev.appkit.nav3.sharedContainer
 import io.github.raghavsatyadev.phonebackup.shared.nav.transferContainerKey
 import io.github.raghavsatyadev.phonebackup.shared.resources.*
 import io.github.raghavsatyadev.phonebackup.shared.ui.PreviewTheme
@@ -85,7 +84,9 @@ fun BackupRoute(viewModel: BackupViewModel, nav: BackupNav) {
   val state by viewModel.state.collectAsStateWithLifecycle()
   val snackbar = remember { SnackbarHostState() }
   val lifecycle = LocalLifecycleOwner.current.lifecycle
-  LaunchedEffect(viewModel, lifecycle) { lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) { viewModel.watchDevices() } }
+  LaunchedEffect(viewModel, lifecycle) {
+    lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) { viewModel.watchDevices() }
+  }
   LaunchedEffect(viewModel) {
     viewModel.messages.collect { msg ->
       val text = getString(msg.text, msg.detail)
@@ -116,7 +117,10 @@ fun rememberTransferActions(onEvent: (BackupEvent) -> Unit): TransferActions =
     )
   }
 
-/** Stateless Backup screen: focused hero card, collapsible rules, transfers list, and dialogs. */
+/**
+ * Stateless Borealis Desktop Backup screen: StageLight, hero card, collapsible rules, transfers
+ * list.
+ */
 @Composable
 fun BackupContent(
   state: BackupUiState,
@@ -131,58 +135,98 @@ fun BackupContent(
 ) {
   val actions = rememberConfirmingActions(rememberTransferActions(onEvent))
   var showRules by rememberSaveable { mutableStateOf(!state.canStart) }
-  Scaffold(
+  val stageHue =
+    when {
+      !state.connected -> EnergyHue.Coral
+      state.transfers.any { it.isActive } -> EnergyHue.Emerald
+      else -> EnergyHue.Aqua
+    }
+  EnergyScaffold(
     modifier = modifier,
-    containerColor = MaterialTheme.colorScheme.background,
     topBar = {
-      TopAppBar(
-        colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
-        title = { Text(stringResource(Res.string.backup_title)) },
-        actions = {
-          if (canImport) {
-            TextButton(onClick = { onEvent(BackupEvent.ImportStatusFile) }, shapes = ButtonDefaults.shapes()) {
-              Icon(painterResource(Res.drawable.ic_history), null, Modifier.size(ButtonDefaults.IconSize))
-              Spacer(Modifier.width(ButtonDefaults.IconSpacing))
-              Text(stringResource(Res.string.backup_import))
-            }
-          }
-          ThemeToggleButton()
-          IconTooltip(stringResource(Res.string.action_settings)) {
-            IconButton(
-              onClick = onOpenSettings,
-              shapes = IconButtonDefaults.shapes(),
-              modifier = Modifier.padding(end = 4.dp),
-            ) {
-              Icon(painterResource(Res.drawable.ic_settings), stringResource(Res.string.action_settings))
-            }
-          }
-        },
-      )
-    },
-    snackbarHost = { SnackbarHost(snackbar) },
-  ) { padding ->
-    BoxWithConstraints(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
-      if (maxWidth >= 840.dp) {
-        // Wide window: hero + collapsible rules on the left, live/recent transfers on the right.
-        Row(
-          Modifier.widthIn(max = 1360.dp).fillMaxSize(),
-          horizontalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-          LazyColumn(Modifier.weight(1f), contentPadding = LIST_PADDING, verticalArrangement = SPACING) {
-            setup(state, showRules, onToggleRules = { showRules = !showRules }, canBrowse, onBrowsePhone, onEvent)
-          }
-          LazyColumn(Modifier.weight(1f), contentPadding = LIST_PADDING, verticalArrangement = SPACING) {
-            transfers(state.transfers, actions, onOpenTransfer)
+      Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+      ) {
+        Text(
+          stringResource(Res.string.backup_title),
+          style = MaterialTheme.typography.headlineSmall,
+          fontWeight = FontWeight.SemiBold,
+          modifier = Modifier.weight(1f),
+        )
+        if (canImport) {
+          EnergyGhostButton(
+            onClick = { onEvent(BackupEvent.ImportStatusFile) },
+            hue = EnergyHue.Aqua,
+          ) {
+            Icon(painterResource(Res.drawable.ic_history), null, Modifier.size(18.dp))
+            Spacer(Modifier.width(6.dp))
+            Text(stringResource(Res.string.backup_import))
           }
         }
-      } else {
-        LazyColumn(
-          Modifier.widthIn(max = 720.dp).fillMaxSize(),
-          contentPadding = LIST_PADDING,
-          verticalArrangement = SPACING,
-        ) {
-          setup(state, showRules, onToggleRules = { showRules = !showRules }, canBrowse, onBrowsePhone, onEvent)
-          transfers(state.transfers, actions, onOpenTransfer)
+        ThemeToggleButton()
+        IconTooltip(stringResource(Res.string.action_settings)) {
+          EnergyIconButton(onClick = onOpenSettings, hue = EnergyHue.Aqua) {
+            Icon(
+              painterResource(Res.drawable.ic_settings),
+              stringResource(Res.string.action_settings),
+            )
+          }
+        }
+      }
+    },
+    snackbarHost = { EnergySnackbarHost(snackbar) },
+  ) { padding ->
+    Box(Modifier.fillMaxSize()) {
+      StageLight(hue = { stageHue }, gain = { 0.30f })
+      BoxWithConstraints(
+        Modifier.fillMaxSize().padding(padding),
+        contentAlignment = Alignment.TopCenter,
+      ) {
+        if (maxWidth >= 840.dp) {
+          Row(
+            Modifier.widthIn(max = 1360.dp).fillMaxSize(),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+          ) {
+            LazyColumn(
+              Modifier.weight(1f),
+              contentPadding = LIST_PADDING,
+              verticalArrangement = SPACING,
+            ) {
+              setup(
+                state,
+                showRules,
+                onToggleRules = { showRules = !showRules },
+                canBrowse,
+                onBrowsePhone,
+                onEvent,
+              )
+            }
+            LazyColumn(
+              Modifier.weight(1f),
+              contentPadding = LIST_PADDING,
+              verticalArrangement = SPACING,
+            ) {
+              transfers(state.transfers, actions, onOpenTransfer)
+            }
+          }
+        } else {
+          LazyColumn(
+            Modifier.widthIn(max = 720.dp).fillMaxSize(),
+            contentPadding = LIST_PADDING,
+            verticalArrangement = SPACING,
+          ) {
+            setup(
+              state,
+              showRules,
+              onToggleRules = { showRules = !showRules },
+              canBrowse,
+              onBrowsePhone,
+              onEvent,
+            )
+            transfers(state.transfers, actions, onOpenTransfer)
+          }
         }
       }
     }
@@ -204,7 +248,12 @@ private fun previewBackupState(
       devices =
         persistentListOf(
           AdbDevice("R5CX109ABCD", state = "device", model = "Galaxy S25 Ultra", transport = "usb"),
-          AdbDevice("192.168.1.42:5555", state = "device", model = "Pixel 9 Pro", transport = "wifi"),
+          AdbDevice(
+            "192.168.1.42:5555",
+            state = "device",
+            model = "Pixel 9 Pro",
+            transport = "wifi",
+          ),
         ),
       devicesLoaded = true,
       selectedSerial = "R5CX109ABCD",
@@ -212,7 +261,9 @@ private fun previewBackupState(
       filter = FilterPreset.Photos.patterns,
       destination = "D:\\PhoneBackup\\GalaxyS25",
       destinationNote = Res.string.backup_folder_ready,
-      detected = previewCompletedTransfer().copy(status = Transfer.STATUS_PAUSED, doneFiles = 190, totalFiles = 312),
+      detected =
+        previewCompletedTransfer()
+          .copy(status = Transfer.STATUS_PAUSED, doneFiles = 190, totalFiles = 312),
       transfers = persistentListOf(previewRunningTransfer(), previewCompletedTransfer()),
       wifiOpen = wifiOpen,
       wifiAddress = if (wifiOpen) "192.168.1.42:5555" else "",
@@ -257,58 +308,12 @@ private fun BackupWideDarkPreview() {
   }
 }
 
-@Preview(name = "Backup Compact", showBackground = true, widthDp = 760, heightDp = 900)
-@Composable
-private fun BackupCompactPreview() {
-  PreviewTheme(dark = false) {
-    BackupContent(
-      state = previewBackupState(),
-      canBrowse = true,
-      canImport = true,
-      onEvent = {},
-      onBrowsePhone = {},
-      onOpenTransfer = {},
-    )
-  }
-}
-
 @Preview(name = "Backup Offline Empty", showBackground = true, widthDp = 1100, heightDp = 760)
 @Composable
 private fun BackupOfflineEmptyPreview() {
   PreviewTheme(dark = false) {
     BackupContent(
       state = previewBackupState(connected = false),
-      canBrowse = true,
-      canImport = true,
-      onEvent = {},
-      onBrowsePhone = {},
-      onOpenTransfer = {},
-    )
-  }
-}
-
-@Preview(name = "Wi-Fi Connect Dialog", showBackground = true, widthDp = 640, heightDp = 560)
-@Composable
-private fun BackupWifiDialogPreview() {
-  PreviewTheme(dark = false) {
-    BackupContent(
-      state = previewBackupState(wifiOpen = true),
-      canBrowse = true,
-      canImport = true,
-      onEvent = {},
-      onBrowsePhone = {},
-      onOpenTransfer = {},
-    )
-  }
-}
-
-@Preview(name = "Device Mismatch Dialog", showBackground = true, widthDp = 640, heightDp = 560)
-@Composable
-private fun BackupMismatchDialogPreview() {
-  val mismatch = DeviceMismatch(previewCompletedTransfer(), "Pixel 9 Pro", "R5CX109ABCD", "Galaxy S25 Ultra")
-  PreviewTheme(dark = false) {
-    BackupContent(
-      state = previewBackupState(mismatch = mismatch),
       canBrowse = true,
       canImport = true,
       onEvent = {},
@@ -344,21 +349,23 @@ private fun LazyListScope.setup(
 
 @Composable
 private fun RulesToggleRow(state: BackupUiState, showRules: Boolean, onToggleRules: () -> Unit) {
-  val stateDesc = stringResource(if (showRules) Res.string.state_expanded else Res.string.state_collapsed)
+  val stateDesc =
+    stringResource(if (showRules) Res.string.state_expanded else Res.string.state_collapsed)
   val chevronRotation by
     animateFloatAsState(
       targetValue = if (showRules) 90f else 0f,
       animationSpec = AppMotion.effectsOrSnap(animationsEnabled(), fast = true),
       label = "rulesChevron",
     )
-  Surface(
-    onClick = onToggleRules,
+  GlassPanel(
     shape = RoundedCornerShape(18.dp),
-    color = MaterialTheme.colorScheme.surfaceContainer,
     modifier = Modifier.fillMaxWidth().semantics { stateDescription = stateDesc },
   ) {
     Row(
-      modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+      modifier =
+        Modifier.fillMaxWidth()
+          .clickable(onClick = onToggleRules)
+          .padding(horizontal = 16.dp, vertical = 14.dp),
       verticalAlignment = Alignment.CenterVertically,
       horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -371,7 +378,9 @@ private fun RulesToggleRow(state: BackupUiState, showRules: Boolean, onToggleRul
       Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(
           text =
-            stringResource(if (showRules) Res.string.backup_rules_hide else Res.string.backup_rules_configure),
+            stringResource(
+              if (showRules) Res.string.backup_rules_hide else Res.string.backup_rules_configure
+            ),
           style = MaterialTheme.typography.titleSmall,
           fontWeight = FontWeight.Medium,
         )
@@ -397,15 +406,21 @@ private fun RulesToggleRow(state: BackupUiState, showRules: Boolean, onToggleRul
   }
 }
 
-private fun LazyListScope.transfers(list: List<Transfer>, actions: TransferActions, onOpenTransfer: (String) -> Unit) {
+private fun LazyListScope.transfers(
+  list: List<Transfer>,
+  actions: TransferActions,
+  onOpenTransfer: (String) -> Unit,
+) {
   item(key = "transfers-title", contentType = "title") {
-    Text(stringResource(Res.string.backup_transfers_title), style = MaterialTheme.typography.titleMedium)
+    EnergySectionHeader(
+      title = stringResource(Res.string.backup_transfers_title),
+      hue = EnergyHue.Aqua,
+    )
   }
   if (list.isEmpty()) {
     item(key = "transfers-empty", contentType = "hint") { EmptyTransfersCard() }
   }
   items(list, key = { it.id }, contentType = { "transfer" }) { transfer ->
-    // The card (shapes.large, 24.dp like the default card corner) grows into its detail screen.
     TransferCard(
       transfer,
       actions,
@@ -417,39 +432,28 @@ private fun LazyListScope.transfers(list: List<Transfer>, actions: TransferActio
 
 @Composable
 private fun EmptyTransfersCard() {
-  val scheme = MaterialTheme.colorScheme
-  Surface(
-    modifier = Modifier.fillMaxWidth(),
-    shape = MaterialTheme.shapes.large,
-    color = scheme.surfaceContainerLow,
-  ) {
+  GlassPanel(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large) {
     Row(
       modifier = Modifier.fillMaxWidth().padding(20.dp),
       verticalAlignment = Alignment.CenterVertically,
       horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-      Surface(
-        shape = RoundedCornerShape(14.dp),
-        color = scheme.secondaryContainer,
-        contentColor = scheme.onSecondaryContainer,
-      ) {
-        Icon(
-          painterResource(Res.drawable.ic_history),
-          contentDescription = null,
-          modifier = Modifier.padding(10.dp).size(22.dp),
-        )
-      }
+      EnergyIcon(
+        painter = painterResource(Res.drawable.ic_history),
+        hue = EnergyHue.Aqua,
+        onKey = false,
+        size = 36.dp,
+      )
       Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(
           stringResource(Res.string.backup_transfers_empty),
           style = MaterialTheme.typography.titleSmall,
           fontWeight = FontWeight.SemiBold,
-          color = scheme.onSurface,
         )
         Text(
           stringResource(Res.string.backup_transfers_empty_hint),
           style = MaterialTheme.typography.bodySmall,
-          color = scheme.onSurfaceVariant,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
       }
     }
@@ -458,17 +462,30 @@ private fun EmptyTransfersCard() {
 
 @Composable
 private fun OfflineBanner() {
-  ListItem(
-    leadingContent = { Icon(painterResource(Res.drawable.ic_error), null) },
-    headlineContent = { Text(stringResource(Res.string.backup_offline_title)) },
-    supportingContent = { Text(stringResource(Res.string.backup_offline_body)) },
-    colors =
-      ListItemDefaults.colors(
-        containerColor = MaterialTheme.colorScheme.errorContainer,
-        headlineColor = MaterialTheme.colorScheme.onErrorContainer,
-        supportingColor = MaterialTheme.colorScheme.onErrorContainer,
-        leadingIconColor = MaterialTheme.colorScheme.onErrorContainer,
-      ),
-    modifier = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large),
-  )
+  GlassPanel(
+    modifier = Modifier.fillMaxWidth(),
+    shape = MaterialTheme.shapes.large,
+    hue = EnergyHue.Coral,
+    glow = { 0.55f },
+  ) {
+    Row(
+      modifier = Modifier.fillMaxWidth().padding(16.dp),
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+      Icon(painterResource(Res.drawable.ic_error), null, tint = MaterialTheme.colorScheme.error)
+      Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(
+          stringResource(Res.string.backup_offline_title),
+          style = MaterialTheme.typography.titleSmall,
+          fontWeight = FontWeight.SemiBold,
+        )
+        Text(
+          stringResource(Res.string.backup_offline_body),
+          style = MaterialTheme.typography.bodySmall,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+      }
+    }
+  }
 }

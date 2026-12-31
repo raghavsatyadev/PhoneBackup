@@ -1,5 +1,3 @@
-@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
-
 package io.github.raghavsatyadev.phonebackup.shared.ui.settings
 
 import androidx.compose.foundation.layout.Arrangement
@@ -7,14 +5,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ElevatedCard
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -23,7 +15,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import io.github.raghavsatyadev.phonebackup.shared.ui.PreviewTheme
+import io.github.raghavsatyadev.appkit.energy.EnergyButton
+import io.github.raghavsatyadev.appkit.energy.EnergyHue
+import io.github.raghavsatyadev.appkit.energy.EnergySecondaryButton
+import io.github.raghavsatyadev.appkit.energy.EnergyTextField
+import io.github.raghavsatyadev.appkit.energy.GlassPanel
 import io.github.raghavsatyadev.phonebackup.shared.resources.Res
 import io.github.raghavsatyadev.phonebackup.shared.resources.action_browse
 import io.github.raghavsatyadev.phonebackup.shared.resources.action_change_folder
@@ -34,6 +30,7 @@ import io.github.raghavsatyadev.phonebackup.shared.resources.folder_label
 import io.github.raghavsatyadev.phonebackup.shared.resources.folder_remote
 import io.github.raghavsatyadev.phonebackup.shared.resources.folder_title
 import io.github.raghavsatyadev.phonebackup.shared.resources.ic_folder
+import io.github.raghavsatyadev.phonebackup.shared.ui.PreviewTheme
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -45,16 +42,30 @@ fun FolderRoute(viewModel: FolderViewModel) {
 
 /** Where the PC saves photos. Editable only when the PC says this app runs on it. */
 @Composable
-fun FolderCardContent(state: FolderUiState, onEvent: (FolderEvent) -> Unit, modifier: Modifier = Modifier) {
+fun FolderCardContent(
+  state: FolderUiState,
+  onEvent: (FolderEvent) -> Unit,
+  modifier: Modifier = Modifier,
+) {
   val current = state.current ?: return
-  ElevatedCard(shape = MaterialTheme.shapes.large, modifier = modifier.fillMaxWidth()) {
+  GlassPanel(shape = MaterialTheme.shapes.large, modifier = modifier.fillMaxWidth()) {
     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-      Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Icon(painterResource(Res.drawable.ic_folder), null)
+      Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+      ) {
+        Icon(
+          painterResource(Res.drawable.ic_folder),
+          null,
+          tint = MaterialTheme.colorScheme.primary,
+        )
         Text(stringResource(Res.string.folder_title), style = MaterialTheme.typography.titleMedium)
       }
       if (!state.canChange) {
-        Text(stringResource(Res.string.folder_remote, current), style = MaterialTheme.typography.bodyMedium)
+        Text(
+          stringResource(Res.string.folder_remote, current),
+          style = MaterialTheme.typography.bodyMedium,
+        )
         return@Column
       }
       Text(
@@ -62,31 +73,36 @@ fun FolderCardContent(state: FolderUiState, onEvent: (FolderEvent) -> Unit, modi
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
       )
-      OutlinedTextField(
+      EnergyTextField(
         value = state.draft,
         onValueChange = { onEvent(FolderEvent.DraftChanged(it)) },
-        label = { Text(stringResource(Res.string.folder_label)) },
+        label = stringResource(Res.string.folder_label),
         singleLine = true,
-        shape = MaterialTheme.shapes.medium,
         modifier = Modifier.fillMaxWidth(),
       )
       Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        OutlinedButton(onClick = { onEvent(FolderEvent.Browse) }, enabled = !state.busy, shapes = ButtonDefaults.shapes()) {
+        EnergySecondaryButton(onClick = { onEvent(FolderEvent.Browse) }, enabled = !state.busy) {
           Text(stringResource(Res.string.action_browse))
         }
-        Button(
+        EnergyButton(
           onClick = { onEvent(FolderEvent.Apply) },
           enabled = !state.busy && state.draft.isNotBlank() && state.draft.trim() != current,
-          shapes = ButtonDefaults.shapes(),
+          hue = EnergyHue.Aqua,
         ) {
           Text(stringResource(Res.string.action_change_folder))
         }
       }
       when (val m = state.message) {
         is FolderMessage.Changed ->
-          Text(stringResource(Res.string.folder_changed, m.path), color = MaterialTheme.colorScheme.primary)
+          Text(
+            stringResource(Res.string.folder_changed, m.path),
+            color = MaterialTheme.colorScheme.secondary,
+          )
         is FolderMessage.Failed ->
-          Text(stringResource(Res.string.folder_failed, m.reason), color = MaterialTheme.colorScheme.error)
+          Text(
+            stringResource(Res.string.folder_failed, m.reason),
+            color = MaterialTheme.colorScheme.error,
+          )
         null -> {}
       }
     }

@@ -1,25 +1,22 @@
-@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@file:OptIn(ExperimentalMaterial3Api::class)
 
 package io.github.raghavsatyadev.phonebackup.shared.ui.library
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.DropdownMenuPopup
-import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LoadingIndicator
-import androidx.compose.material3.MenuDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -28,11 +25,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import io.github.raghavsatyadev.appkit.components.IconTooltip
+import io.github.raghavsatyadev.appkit.energy.EnergyHue
+import io.github.raghavsatyadev.appkit.energy.EnergyIconButton
+import io.github.raghavsatyadev.appkit.energy.EnergyOpenRing
 import io.github.raghavsatyadev.phonebackup.shared.ImageHttp
 import io.github.raghavsatyadev.phonebackup.shared.data.GalleryPhoto
 import io.github.raghavsatyadev.phonebackup.shared.data.ServerConfig
@@ -54,7 +56,6 @@ import io.github.raghavsatyadev.phonebackup.shared.resources.ic_more_vert
 import io.github.raghavsatyadev.phonebackup.shared.resources.ic_zoom_in
 import io.github.raghavsatyadev.phonebackup.shared.resources.ic_zoom_out
 import io.github.raghavsatyadev.phonebackup.shared.resources.photo_action_failed
-import io.github.raghavsatyadev.appkit.components.IconTooltip
 import io.github.raghavsatyadev.phonebackup.shared.ui.PreviewTheme
 import io.ktor.client.HttpClient
 import kotlinx.coroutines.CancellationException
@@ -67,7 +68,7 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 
-/** The viewer's top bar: back, file name, desktop zoom and paging, share and copy, details. */
+/** The viewer's smoked-glass top bar: back, file name, desktop zoom/paging, share/copy, details. */
 @Composable
 internal fun ViewerTopBar(
   title: String,
@@ -78,36 +79,56 @@ internal fun ViewerTopBar(
   actions: List<PhotoAction>,
   busy: Boolean,
 ) {
-  TopAppBar(
-    title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-    navigationIcon = { BarButton(Res.drawable.ic_arrow_back, Res.string.action_back, onClick = controls.back) },
-    actions = {
-      if (showDesktopControls) {
-        BarButton(Res.drawable.ic_zoom_out, Res.string.action_zoom_out) { controls.zoom(1f / ZoomStep) }
-        BarButton(Res.drawable.ic_fit_screen, Res.string.action_zoom_reset) { controls.zoom(0f) }
-        BarButton(Res.drawable.ic_zoom_in, Res.string.action_zoom_in) { controls.zoom(ZoomStep) }
-        BarButton(Res.drawable.ic_chevron_left, Res.string.action_previous, enabled = page > 0) { controls.go(-1) }
-        BarButton(Res.drawable.ic_chevron_right, Res.string.action_next_photo, enabled = page < count - 1) { controls.go(1) }
+  Row(
+    modifier =
+      Modifier.fillMaxWidth()
+        .background(Color.Black.copy(alpha = 0.62f))
+        .statusBarsPadding()
+        .padding(horizontal = 12.dp, vertical = 8.dp),
+    verticalAlignment = Alignment.CenterVertically,
+    horizontalArrangement = Arrangement.spacedBy(6.dp),
+  ) {
+    BarButton(Res.drawable.ic_arrow_back, Res.string.action_back, onClick = controls.back)
+    Text(
+      title,
+      style = MaterialTheme.typography.titleMedium,
+      color = Color.White,
+      maxLines = 1,
+      overflow = TextOverflow.Ellipsis,
+      modifier = Modifier.weight(1f).padding(horizontal = 4.dp),
+    )
+    if (showDesktopControls) {
+      BarButton(Res.drawable.ic_zoom_out, Res.string.action_zoom_out) {
+        controls.zoom(1f / ZoomStep)
       }
-      PhotoActionButtons(actions, busy, controls.action)
-      BarButton(Res.drawable.ic_info, Res.string.action_info, onClick = controls.toggleInfo)
-    },
-    colors =
-      TopAppBarDefaults.topAppBarColors(
-        containerColor = Color.Black.copy(alpha = 0.45f),
-        titleContentColor = Color.White,
-        navigationIconContentColor = Color.White,
-        actionIconContentColor = Color.White,
-      ),
-  )
+      BarButton(Res.drawable.ic_fit_screen, Res.string.action_zoom_reset) { controls.zoom(0f) }
+      BarButton(Res.drawable.ic_zoom_in, Res.string.action_zoom_in) { controls.zoom(ZoomStep) }
+      BarButton(Res.drawable.ic_chevron_left, Res.string.action_previous, enabled = page > 0) {
+        controls.go(-1)
+      }
+      BarButton(
+        Res.drawable.ic_chevron_right,
+        Res.string.action_next_photo,
+        enabled = page < count - 1,
+      ) {
+        controls.go(1)
+      }
+    }
+    PhotoActionButtons(actions, busy, controls.action)
+    BarButton(Res.drawable.ic_info, Res.string.action_info, onClick = controls.toggleInfo)
+  }
 }
 
-/** Share / copy as icon buttons, with the rest in a More menu; a loading indicator while downloading. */
+/** Share / copy as icon buttons, with the rest in a More menu; an open ring while downloading. */
 @Composable
-internal fun RowScope.PhotoActionButtons(actions: List<PhotoAction>, busy: Boolean, onAction: (PhotoAction) -> Unit) {
+internal fun RowScope.PhotoActionButtons(
+  actions: List<PhotoAction>,
+  busy: Boolean,
+  onAction: (PhotoAction) -> Unit,
+) {
   if (actions.isEmpty()) return
   if (busy) {
-    Box(Modifier.padding(horizontal = 4.dp)) { LoadingIndicator(Modifier.size(40.dp), color = Color.White) }
+    Box(Modifier.padding(horizontal = 8.dp)) { EnergyOpenRing(hue = EnergyHue.Aqua, size = 28.dp) }
     return
   }
   actions.filterNot { it.overflow }.forEach { a -> BarButton(a.icon, a.label) { onAction(a) } }
@@ -116,18 +137,16 @@ internal fun RowScope.PhotoActionButtons(actions: List<PhotoAction>, busy: Boole
   var open by remember { mutableStateOf(false) }
   Box {
     BarButton(Res.drawable.ic_more_vert, Res.string.action_more) { open = true }
-    DropdownMenuPopup(expanded = open, onDismissRequest = { open = false }) {
-      DropdownMenuGroup(shapes = MenuDefaults.groupShape(0, 1)) {
-        more.forEach { a ->
-          DropdownMenuItem(
-            text = { Text(stringResource(a.label)) },
-            leadingIcon = { Icon(painterResource(a.icon), null) },
-            onClick = {
-              open = false
-              onAction(a)
-            },
-          )
-        }
+    DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+      more.forEach { a ->
+        DropdownMenuItem(
+          text = { Text(stringResource(a.label)) },
+          leadingIcon = { Icon(painterResource(a.icon), null) },
+          onClick = {
+            open = false
+            onAction(a)
+          },
+        )
       }
     }
   }
@@ -137,7 +156,15 @@ internal fun RowScope.PhotoActionButtons(actions: List<PhotoAction>, busy: Boole
 @Composable
 private fun ViewerTopBarPhonePreview() {
   PreviewTheme(dark = true) {
-    ViewerTopBar("PXL_20260502_173010.jpg", 1, 5, false, PreviewControls, listOf(PhotoAction.Share, PhotoAction.CopyImage), busy = false)
+    ViewerTopBar(
+      "PXL_20260502_173010.jpg",
+      1,
+      5,
+      false,
+      PreviewControls,
+      listOf(PhotoAction.Share, PhotoAction.CopyImage),
+      busy = false,
+    )
   }
 }
 
@@ -145,7 +172,15 @@ private fun ViewerTopBarPhonePreview() {
 @Composable
 private fun ViewerTopBarBusyPreview() {
   PreviewTheme(dark = false) {
-    ViewerTopBar("PXL_20260502_173010.jpg", 1, 5, false, PreviewControls, listOf(PhotoAction.Share, PhotoAction.CopyImage), busy = true)
+    ViewerTopBar(
+      "PXL_20260502_173010.jpg",
+      1,
+      5,
+      false,
+      PreviewControls,
+      listOf(PhotoAction.Share, PhotoAction.CopyImage),
+      busy = true,
+    )
   }
 }
 
@@ -153,25 +188,42 @@ private fun ViewerTopBarBusyPreview() {
 @Composable
 private fun ViewerTopBarDesktopPreview() {
   PreviewTheme(dark = true) {
-    ViewerTopBar("goa_beach_1.jpg", 0, 5, true, PreviewControls, listOf(PhotoAction.CopyImage, PhotoAction.CopyFile), busy = false)
+    ViewerTopBar(
+      "goa_beach_1.jpg",
+      0,
+      5,
+      true,
+      PreviewControls,
+      listOf(PhotoAction.CopyImage, PhotoAction.CopyFile),
+      busy = false,
+    )
   }
 }
 
-private val PreviewControls = ViewerControls(back = {}, go = {}, zoom = {}, toggleInfo = {}, action = {})
+private val PreviewControls =
+  ViewerControls(back = {}, go = {}, zoom = {}, toggleInfo = {}, action = {})
 
 @Composable
-internal fun BarButton(icon: DrawableResource, label: StringResource, enabled: Boolean = true, onClick: () -> Unit) {
+internal fun BarButton(
+  icon: DrawableResource,
+  label: StringResource,
+  enabled: Boolean = true,
+  onClick: () -> Unit,
+) {
   val text = stringResource(label)
   IconTooltip(text) {
-    IconButton(onClick = onClick, enabled = enabled, shapes = IconButtonDefaults.shapes()) {
-      Icon(painterResource(icon), text)
+    EnergyIconButton(onClick = onClick, enabled = enabled, hue = EnergyHue.Aqua) {
+      Icon(painterResource(icon), text, tint = Color.White)
     }
   }
 }
 
-/** Runs share / copy for the viewer: one at a time, busy while downloading, result in [snackbar]. */
+/**
+ * Runs share / copy for the viewer: one at a time, busy while downloading, result in [snackbar].
+ */
 @Stable
-class PhotoActionRunner internal constructor(
+class PhotoActionRunner
+internal constructor(
   val platform: PhotoActions,
   private val files: () -> OriginalFiles,
   private val scope: CoroutineScope,

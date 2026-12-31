@@ -20,34 +20,21 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.ToggleButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.role
@@ -65,6 +52,15 @@ import androidx.navigationevent.compose.rememberNavigationEventState
 import io.github.raghavsatyadev.appkit.components.IconTooltip
 import io.github.raghavsatyadev.appkit.components.OverflowMenu
 import io.github.raghavsatyadev.appkit.components.OverflowMenuItem
+import io.github.raghavsatyadev.appkit.energy.EnergyButton
+import io.github.raghavsatyadev.appkit.energy.EnergyChip
+import io.github.raghavsatyadev.appkit.energy.EnergyHue
+import io.github.raghavsatyadev.appkit.energy.EnergyIcon
+import io.github.raghavsatyadev.appkit.energy.EnergyIconButton
+import io.github.raghavsatyadev.appkit.energy.EnergyOpenRing
+import io.github.raghavsatyadev.appkit.energy.EnergyScaffold
+import io.github.raghavsatyadev.appkit.energy.GlassPanel
+import io.github.raghavsatyadev.appkit.energy.StageLight
 import io.github.raghavsatyadev.appkit.nav3.NavTransitions
 import io.github.raghavsatyadev.appkit.nav3.rememberPredictiveBack
 import io.github.raghavsatyadev.appkit.nav3.sharedContainer
@@ -119,7 +115,6 @@ fun LibraryRoute(
       else -> viewModel.onEvent(event)
     }
   }
-  // Back closes the open photo or album before it leaves the Library tab; a back swipe drags it.
   val backState = rememberNavigationEventState(NavigationEventInfo.None)
   NavigationBackHandler(
     state = backState,
@@ -128,9 +123,9 @@ fun LibraryRoute(
   )
   val viewer = state.viewer
   val viewerBack = rememberPredictiveBack(target = viewer, back = null, backState)
-  val albumBack = rememberPredictiveBack(target = state.bucket, back = null, backState, enabled = viewer == null)
+  val albumBack =
+    rememberPredictiveBack(target = state.bucket, back = null, backState, enabled = viewer == null)
   Box(Modifier.fillMaxSize()) {
-    // The grid stays under the viewer, so closing a photo shows it where it was.
     ViewerHost(viewerBack.transition, state, onEvent) {
       LibraryScaffold(
         state = state,
@@ -144,7 +139,10 @@ fun LibraryRoute(
   }
 }
 
-/** Stateless Library screen body: M3E connected view group, filter chip, album buckets, and rounded photo grid. */
+/**
+ * Stateless Borealis Library screen: StageLight, view chips, filter chip, album buckets, and photo
+ * grid.
+ */
 @Composable
 fun LibraryContent(
   state: LibraryUiState,
@@ -166,7 +164,9 @@ fun LibraryContent(
 @Preview(name = "All Photos - Light", showBackground = true, widthDp = 412, heightDp = 891)
 @Composable
 private fun LibraryAllLightPreview() {
-  PreviewTheme(dark = false) { LibraryContent(state = previewLibraryState(), onEvent = {}, onOpenSettings = {}) }
+  PreviewTheme(dark = false) {
+    LibraryContent(state = previewLibraryState(), onEvent = {}, onOpenSettings = {})
+  }
 }
 
 @Preview(
@@ -178,14 +178,20 @@ private fun LibraryAllLightPreview() {
 )
 @Composable
 private fun LibraryAllDarkPreview() {
-  PreviewTheme(dark = true) { LibraryContent(state = previewLibraryState(), onEvent = {}, onOpenSettings = {}) }
+  PreviewTheme(dark = true) {
+    LibraryContent(state = previewLibraryState(), onEvent = {}, onOpenSettings = {})
+  }
 }
 
 @Preview(name = "Albums Grid", showBackground = true, widthDp = 412, heightDp = 891)
 @Composable
 private fun LibraryAlbumsPreview() {
   PreviewTheme(dark = false) {
-    LibraryContent(state = previewLibraryState(view = LibraryView.Albums), onEvent = {}, onOpenSettings = {})
+    LibraryContent(
+      state = previewLibraryState(view = LibraryView.Albums),
+      onEvent = {},
+      onOpenSettings = {},
+    )
   }
 }
 
@@ -194,31 +200,28 @@ private fun LibraryAlbumsPreview() {
 private fun LibraryInsideAlbumPreview() {
   PreviewTheme(dark = false) {
     LibraryContent(
-      state = previewLibraryState(view = LibraryView.Albums, bucket = "Diwali 2026", hideSimilar = false),
+      state =
+        previewLibraryState(view = LibraryView.Albums, bucket = "Diwali 2026", hideSimilar = false),
       onEvent = {},
       onOpenSettings = {},
     )
   }
 }
 
-@Preview(name = "Loading", showBackground = true, widthDp = 412, heightDp = 891)
-@Composable
-private fun LibraryLoadingPreview() {
-  PreviewTheme(dark = false) {
-    LibraryContent(state = previewLibraryState(loading = true, empty = true), onEvent = {}, onOpenSettings = {})
-  }
-}
-
 @Preview(name = "Empty", showBackground = true, widthDp = 412, heightDp = 891)
 @Composable
 private fun LibraryEmptyPreview() {
-  PreviewTheme(dark = false) { LibraryContent(state = previewLibraryState(empty = true), onEvent = {}, onOpenSettings = {}) }
+  PreviewTheme(dark = false) {
+    LibraryContent(state = previewLibraryState(empty = true), onEvent = {}, onOpenSettings = {})
+  }
 }
 
 @Preview(name = "Not paired", showBackground = true, widthDp = 412, heightDp = 891)
 @Composable
 private fun LibraryNotPairedPreview() {
-  PreviewTheme(dark = false) { LibraryContent(state = LibraryUiState(), onEvent = {}, onOpenSettings = {}) }
+  PreviewTheme(dark = false) {
+    LibraryContent(state = LibraryUiState(), onEvent = {}, onOpenSettings = {})
+  }
 }
 
 @Preview(name = "Error", showBackground = true, widthDp = 412, heightDp = 891)
@@ -243,146 +246,168 @@ private fun LibraryScaffold(
   modifier: Modifier = Modifier,
 ) {
   val uncategorized = stringResource(Res.string.no_category)
-  // The top bar slides away while scrolling so the photos get the screen.
-  val scroll = TopAppBarDefaults.enterAlwaysScrollBehavior()
-  Scaffold(
-    modifier = modifier.nestedScroll(scroll.nestedScrollConnection),
-    containerColor = MaterialTheme.colorScheme.background,
+  val stageHue = if (state.view == LibraryView.People) EnergyHue.Gold else EnergyHue.Emerald
+  EnergyScaffold(
+    modifier = modifier,
     topBar = {
-      TopAppBar(
-        scrollBehavior = scroll,
-        colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
-        title = {
-          Text(state.bucket ?: stringResource(Res.string.library_title), maxLines = 1, overflow = TextOverflow.Ellipsis)
-        },
-        navigationIcon = {
-          if (state.bucket != null) {
-            val backLabel = stringResource(Res.string.action_back)
-            IconTooltip(backLabel) {
-              IconButton(onClick = { onEvent(LibraryEvent.Back) }, shapes = IconButtonDefaults.shapes()) {
-                Icon(painterResource(Res.drawable.ic_arrow_back), backLabel)
+      Row(
+        modifier =
+          Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+      ) {
+        if (state.bucket != null) {
+          val backLabel = stringResource(Res.string.action_back)
+          IconTooltip(backLabel) {
+            EnergyIconButton(onClick = { onEvent(LibraryEvent.Back) }, hue = stageHue) {
+              Icon(painterResource(Res.drawable.ic_arrow_back), backLabel)
+            }
+          }
+        }
+        Text(
+          text = state.bucket ?: stringResource(Res.string.library_title),
+          style = MaterialTheme.typography.headlineSmall,
+          fontWeight = FontWeight.SemiBold,
+          maxLines = 1,
+          overflow = TextOverflow.Ellipsis,
+          modifier = Modifier.weight(1f),
+        )
+        ThemeToggleButton()
+        OverflowMenu(
+          label = stringResource(Res.string.action_more),
+          items =
+            listOf(
+              OverflowMenuItem(
+                stringResource(Res.string.action_refresh),
+                painterResource(Res.drawable.ic_refresh),
+              ) {
+                onEvent(LibraryEvent.Refresh)
+              },
+              OverflowMenuItem(
+                stringResource(Res.string.action_settings),
+                painterResource(Res.drawable.ic_settings),
+                onClick = onOpenSettings,
+              ),
+            ),
+        )
+      }
+    },
+  ) { padding ->
+    Box(Modifier.fillMaxSize()) {
+      StageLight(hue = { stageHue }, gain = { 0.30f })
+      Column(Modifier.fillMaxSize().padding(padding)) {
+        LibraryFilterBar(state = state, onEvent = onEvent)
+        albumTransition.AnimatedContent(
+          transitionSpec = albumTransitionSpec,
+          modifier = Modifier.fillMaxSize().clipToBounds(),
+        ) { bucket ->
+          val shown = state.copy(bucket = bucket)
+          val container =
+            if (bucket != null) {
+              Modifier.sharedContainer(
+                bucketContainerKey(bucket),
+                this,
+                fullScreen = true,
+                backdrop = MaterialTheme.colorScheme.background,
+              )
+            } else {
+              Modifier
+            }
+          val visibility = this
+          Box(container.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+            AnimatedContent(
+              shown.view,
+              transitionSpec = { NavTransitions.fadeThrough() },
+              label = "view",
+            ) { view ->
+              val page = shown.copy(view = view)
+              val error = page.error
+              when {
+                error != null && page.photos.isEmpty() ->
+                  Message(
+                    icon = Res.drawable.ic_error,
+                    hue = EnergyHue.Coral,
+                    title = stringResource(Res.string.library_error_title),
+                    text = stringResource(Res.string.library_error, error),
+                  ) {
+                    EnergyButton(
+                      onClick = { onEvent(LibraryEvent.Refresh) },
+                      hue = EnergyHue.Coral,
+                    ) {
+                      Text(stringResource(Res.string.action_retry))
+                    }
+                  }
+                page.photos.isEmpty() && !page.config.isComplete ->
+                  Message(
+                    icon = Res.drawable.ic_wifi,
+                    hue = EnergyHue.Gold,
+                    title = stringResource(Res.string.library_not_paired_title),
+                    text = stringResource(Res.string.library_not_paired),
+                  ) {
+                    EnergyButton(onClick = onOpenSettings, hue = EnergyHue.Aqua) {
+                      Text(stringResource(Res.string.share_cta_connect_pc))
+                    }
+                  }
+                page.photos.isEmpty() && !page.loading ->
+                  Message(
+                    icon = Res.drawable.ic_photo_library,
+                    hue = EnergyHue.Emerald,
+                    title = stringResource(Res.string.library_empty_title),
+                    text = stringResource(Res.string.library_empty),
+                  ) {}
+                page.view == LibraryView.People && page.bucket == null ->
+                  PeopleGrid(
+                    page,
+                    onOpenPerson = { id, name -> onEvent(LibraryEvent.OpenPerson(id, name)) },
+                  )
+                page.view != LibraryView.All && page.bucket == null ->
+                  BucketGrid(page.config, page.buckets(uncategorized), visibility) {
+                    onEvent(LibraryEvent.OpenBucket(it))
+                  }
+                else -> PhotoGrid(state, page.gridPhotos(uncategorized), onEvent)
               }
             }
           }
-        },
-        actions = {
-          ThemeToggleButton()
-          OverflowMenu(
-            label = stringResource(Res.string.action_more),
-            items =
-              listOf(
-                OverflowMenuItem(stringResource(Res.string.action_refresh), painterResource(Res.drawable.ic_refresh)) {
-                  onEvent(LibraryEvent.Refresh)
-                },
-                OverflowMenuItem(
-                  stringResource(Res.string.action_settings),
-                  painterResource(Res.drawable.ic_settings),
-                  onClick = onOpenSettings,
-                ),
-              ),
-          )
-        },
-      )
-    },
-  ) { padding ->
-    Column(Modifier.fillMaxSize().padding(padding)) {
-      LibraryFilterBar(state = state, onEvent = onEvent)
-      // An album grows out of its card; Back (or a back swipe) shrinks it into the card again.
-      albumTransition.AnimatedContent(
-        transitionSpec = albumTransitionSpec,
-        modifier = Modifier.fillMaxSize().clipToBounds(),
-      ) { bucket ->
-        val shown = state.copy(bucket = bucket)
-        val container =
-          if (bucket != null) {
-            Modifier.sharedContainer(
-              bucketContainerKey(bucket),
-              this,
-              fullScreen = true,
-              backdrop = MaterialTheme.colorScheme.background,
-            )
-          } else {
-            Modifier
-          }
-        val visibility = this
-        Box(container.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-          // The view buttons (All, Albums, People and so on) fade through.
-          AnimatedContent(shown.view, transitionSpec = { NavTransitions.fadeThrough() }, label = "view") { view ->
-            val page = shown.copy(view = view)
-            val error = page.error
-            when {
-              error != null && page.photos.isEmpty() ->
-                Message(
-                  icon = Res.drawable.ic_error,
-                  iconContainer = MaterialTheme.colorScheme.errorContainer,
-                  iconTint = MaterialTheme.colorScheme.onErrorContainer,
-                  title = stringResource(Res.string.library_error_title),
-                  text = stringResource(Res.string.library_error, error),
-                ) {
-                  Button(onClick = { onEvent(LibraryEvent.Refresh) }, shapes = ButtonDefaults.shapes()) {
-                    Text(stringResource(Res.string.action_retry))
-                  }
-                }
-              // Before pairing there is no PC to list, so point to pairing instead of uploading.
-              page.photos.isEmpty() && !page.config.isComplete ->
-                Message(
-                  icon = Res.drawable.ic_wifi,
-                  iconContainer = MaterialTheme.colorScheme.tertiaryContainer,
-                  iconTint = MaterialTheme.colorScheme.onTertiaryContainer,
-                  title = stringResource(Res.string.library_not_paired_title),
-                  text = stringResource(Res.string.library_not_paired),
-                ) {
-                  Button(onClick = onOpenSettings, shapes = ButtonDefaults.shapes()) {
-                    Text(stringResource(Res.string.share_cta_connect_pc))
-                  }
-                }
-              page.photos.isEmpty() && !page.loading ->
-                Message(
-                  icon = Res.drawable.ic_photo_library,
-                  iconContainer = MaterialTheme.colorScheme.primaryContainer,
-                  iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
-                  title = stringResource(Res.string.library_empty_title),
-                  text = stringResource(Res.string.library_empty),
-                ) {}
-              page.view == LibraryView.People && page.bucket == null ->
-                PeopleGrid(page, onOpenPerson = { id, name -> onEvent(LibraryEvent.OpenPerson(id, name)) })
-              page.view != LibraryView.All && page.bucket == null ->
-                BucketGrid(page.config, page.buckets(uncategorized), visibility) { onEvent(LibraryEvent.OpenBucket(it)) }
-              else -> PhotoGrid(state, page.gridPhotos(uncategorized), onEvent)
-            }
-          }
         }
       }
     }
   }
 }
 
-/** M3E connected pill group + similarity filter chip (zero underline TabRow or wireframe divider). */
 @Composable
 private fun LibraryFilterBar(state: LibraryUiState, onEvent: (LibraryEvent) -> Unit) {
-  BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) {
+  BoxWithConstraints(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
     val wide = maxWidth >= 720.dp
     if (wide && state.bucket == null) {
-      Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-        ConnectedViewButtons(selected = state.view, onSelect = { onEvent(LibraryEvent.SelectView(it)) })
-        Spacer(Modifier.width(16.dp))
+      Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+      ) {
+        ViewChips(selected = state.view, onSelect = { onEvent(LibraryEvent.SelectView(it)) })
+        Spacer(Modifier.width(12.dp))
         SimilarChipAndBusy(state, onEvent)
       }
     } else {
-      Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+      Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (state.bucket == null) {
-          Row(Modifier.horizontalScroll(rememberScrollState())) {
-            ConnectedViewButtons(selected = state.view, onSelect = { onEvent(LibraryEvent.SelectView(it)) })
+          Row(
+            modifier =
+              Modifier.fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+          ) {
+            ViewChips(selected = state.view, onSelect = { onEvent(LibraryEvent.SelectView(it)) })
           }
         }
-        SimilarChipAndBusy(state, onEvent)
+        Box(Modifier.padding(horizontal = 16.dp)) { SimilarChipAndBusy(state, onEvent) }
       }
     }
   }
 }
 
 @Composable
-private fun ConnectedViewButtons(selected: LibraryView, onSelect: (LibraryView) -> Unit) {
+private fun ViewChips(selected: LibraryView, onSelect: (LibraryView) -> Unit) {
   val labels =
     mapOf(
       LibraryView.All to Res.string.view_all,
@@ -391,68 +416,67 @@ private fun ConnectedViewButtons(selected: LibraryView, onSelect: (LibraryView) 
       LibraryView.Categories to Res.string.view_categories,
       LibraryView.Events to Res.string.view_events,
     )
-  val views = LibraryView.entries
-  Row(horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
-    views.forEachIndexed { index, v ->
-      ToggleButton(
-        checked = v == selected,
-        onCheckedChange = { onSelect(v) },
-        shapes =
-          when (index) {
-            0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-            views.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
-            else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
-          },
+  Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    LibraryView.entries.forEach { v ->
+      val hue = if (v == LibraryView.People) EnergyHue.Gold else EnergyHue.Emerald
+      EnergyChip(
+        selected = v == selected,
+        onClick = { onSelect(v) },
+        hue = hue,
+        label = { Text(stringResource(labels.getValue(v)), maxLines = 1, softWrap = false) },
         modifier = Modifier.semantics { role = Role.Tab },
-      ) {
-        Text(stringResource(labels.getValue(v)), maxLines = 1, softWrap = false)
-      }
+      )
     }
   }
 }
 
 @Composable
 private fun SimilarChipAndBusy(state: LibraryUiState, onEvent: (LibraryEvent) -> Unit) {
-  Row(verticalAlignment = Alignment.CenterVertically) {
+  Row(
+    verticalAlignment = Alignment.CenterVertically,
+    horizontalArrangement = Arrangement.spacedBy(10.dp),
+  ) {
     if (state.view != LibraryView.People) {
-      FilterChip(
+      EnergyChip(
         selected = state.hideSimilar,
         onClick = { onEvent(LibraryEvent.ToggleHideSimilar) },
+        hue = EnergyHue.Aqua,
         label = { Text(stringResource(Res.string.hide_similar)) },
-        leadingIcon = { Icon(painterResource(Res.drawable.ic_burst), null, Modifier.size(18.dp)) },
+        leadingIcon = { Icon(painterResource(Res.drawable.ic_burst), null, Modifier.size(16.dp)) },
       )
     }
-    if (state.loading) LoadingIndicator(Modifier.padding(start = 12.dp).size(28.dp))
+    if (state.loading) EnergyOpenRing(hue = EnergyHue.Emerald, size = 24.dp)
   }
 }
 
 @Composable
 private fun Message(
   icon: DrawableResource,
-  iconContainer: Color,
-  iconTint: Color,
+  hue: EnergyHue,
   title: String,
   text: String,
   action: @Composable () -> Unit,
 ) {
   BoxWithConstraints(Modifier.fillMaxSize()) {
     Box(
-      Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = maxHeight).padding(24.dp),
+      Modifier.fillMaxWidth()
+        .verticalScroll(rememberScrollState())
+        .heightIn(min = maxHeight)
+        .padding(24.dp),
       contentAlignment = Alignment.Center,
     ) {
-      Surface(
+      GlassPanel(
         modifier = Modifier.widthIn(max = 420.dp).fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        shape = MaterialTheme.shapes.extraLarge,
+        hue = hue,
+        glow = { 0.40f },
       ) {
         Column(
           Modifier.fillMaxWidth().padding(28.dp),
           horizontalAlignment = Alignment.CenterHorizontally,
           verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-          Surface(shape = MaterialTheme.shapes.medium, color = iconContainer, contentColor = iconTint) {
-            Icon(painterResource(icon), contentDescription = null, modifier = Modifier.padding(14.dp).size(28.dp))
-          }
+          EnergyIcon(painter = painterResource(icon), hue = hue, onKey = false, size = 44.dp)
           Text(
             title,
             textAlign = TextAlign.Center,

@@ -19,18 +19,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
@@ -38,8 +31,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.AndroidUiModes
@@ -47,6 +40,12 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import io.github.raghavsatyadev.appkit.components.IconTooltip
+import io.github.raghavsatyadev.appkit.energy.EnergyBadge
+import io.github.raghavsatyadev.appkit.energy.EnergyHue
+import io.github.raghavsatyadev.appkit.energy.EnergyIconButton
+import io.github.raghavsatyadev.appkit.energy.EnergyRingProgress
+import io.github.raghavsatyadev.appkit.energy.GlassPanel
+import io.github.raghavsatyadev.appkit.energy.fill
 import io.github.raghavsatyadev.appkit.motion.AppMotion
 import io.github.raghavsatyadev.appkit.motion.flySource
 import io.github.raghavsatyadev.phonebackup.shared.model.DateSource
@@ -57,8 +56,8 @@ import io.github.raghavsatyadev.phonebackup.shared.resources.Res
 import io.github.raghavsatyadev.phonebackup.shared.resources.edit_date
 import io.github.raghavsatyadev.phonebackup.shared.resources.ic_check
 import io.github.raghavsatyadev.phonebackup.shared.resources.ic_check_circle
-import io.github.raghavsatyadev.phonebackup.shared.resources.ic_cloud_upload
 import io.github.raghavsatyadev.phonebackup.shared.resources.ic_close
+import io.github.raghavsatyadev.phonebackup.shared.resources.ic_cloud_upload
 import io.github.raghavsatyadev.phonebackup.shared.resources.ic_error
 import io.github.raghavsatyadev.phonebackup.shared.resources.ic_event
 import io.github.raghavsatyadev.phonebackup.shared.resources.remove_photo_named
@@ -92,12 +91,13 @@ internal fun photoFlySourceKey(id: String): String = "share_photo_source:$id"
 internal fun FlyingPhotoToken(photo: PhotoItem) {
   val scheme = MaterialTheme.colorScheme
   val tokenShape = RoundedCornerShape(14.dp)
+  val emeraldBrush = Brush.linearGradient(EnergyHue.Emerald.fill())
   Box(Modifier.size(52.dp)) {
     Box(
       Modifier.fillMaxSize()
         .clip(tokenShape)
-        .background(scheme.primaryContainer, tokenShape)
-        .border(2.dp, scheme.primary, tokenShape)
+        .background(scheme.surfaceContainerHigh, tokenShape)
+        .border(2.dp, emeraldBrush, tokenShape)
     ) {
       AsyncImage(
         model = photo.path,
@@ -109,14 +109,14 @@ internal fun FlyingPhotoToken(photo: PhotoItem) {
     Box(
       Modifier.align(Alignment.BottomEnd)
         .size(20.dp)
-        .background(scheme.primary, CircleShape)
-        .border(1.5.dp, scheme.surface, CircleShape),
+        .background(emeraldBrush, CircleShape)
+        .border(1.5.dp, scheme.background, CircleShape),
       contentAlignment = Alignment.Center,
     ) {
       Icon(
         painterResource(Res.drawable.ic_check),
         contentDescription = null,
-        tint = scheme.onPrimary,
+        tint = Color(0xFF07130D),
         modifier = Modifier.size(12.dp),
       )
     }
@@ -124,8 +124,8 @@ internal fun FlyingPhotoToken(photo: PhotoItem) {
 }
 
 /**
- * One shared photo as a grid tile: the photo fills a square, status and remove sit on top of it,
- * and the date (tap to edit) is a small caption below.
+ * One shared photo as a Borealis glass grid tile: the photo fills a square, luminous status badge
+ * and remove orb sit on top, and the editable date caption sits below.
  */
 @Composable
 fun PhotoTile(
@@ -137,55 +137,50 @@ fun PhotoTile(
 ) {
   val editable = !photo.isFinished && photo.status != UploadStatus.Uploading
   val motionOn = animationsEnabled()
-  Card(
+  GlassPanel(
     modifier = modifier.fillMaxWidth(),
     shape = MaterialTheme.shapes.large,
-    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+    hue = if (photo.status == UploadStatus.Failed) EnergyHue.Coral else null,
+    glow = { if (photo.status == UploadStatus.Failed) 0.45f else 0f },
   ) {
-    Box(Modifier.fillMaxWidth().aspectRatio(1f).flySource(photoFlySourceKey(photo.id))) {
-      Preview(photo)
-      if (photo.status == UploadStatus.Uploading) {
-        val smoothProgress by
-          animateFloatAsState(
-            targetValue = progress.coerceIn(0f, 1f),
-            animationSpec = AppMotion.effectsOrSnap(motionOn),
-            label = "tileProgress",
-          )
-        Box(
-          Modifier.fillMaxSize().background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.42f)),
-          contentAlignment = Alignment.Center,
-        ) {
-          if (motionOn) {
-            CircularWavyProgressIndicator(progress = { smoothProgress }, modifier = Modifier.size(56.dp))
-          } else {
-            CircularProgressIndicator(
-              progress = { smoothProgress },
-              strokeCap = StrokeCap.Round,
-              modifier = Modifier.size(52.dp),
+    Column(Modifier.fillMaxWidth()) {
+      Box(Modifier.fillMaxWidth().aspectRatio(1f).flySource(photoFlySourceKey(photo.id))) {
+        Preview(photo)
+        if (photo.status == UploadStatus.Uploading) {
+          val smoothProgress by
+            animateFloatAsState(
+              targetValue = progress.coerceIn(0f, 1f),
+              animationSpec = AppMotion.effectsOrSnap(motionOn),
+              label = "tileProgress",
             )
+          Box(
+            Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.48f)),
+            contentAlignment = Alignment.Center,
+          ) {
+            EnergyRingProgress(progress = { smoothProgress }, hue = EnergyHue.Aqua, size = 56.dp)
+          }
+        }
+        StatusPill(photo.status, Modifier.align(Alignment.TopStart).padding(8.dp))
+        if (editable) {
+          val removeLabel = stringResource(Res.string.remove_photo_named, photo.fileName)
+          IconTooltip(removeLabel, Modifier.align(Alignment.TopEnd).padding(4.dp)) {
+            EnergyIconButton(onClick = onRemove, hue = EnergyHue.Coral) {
+              Icon(painterResource(Res.drawable.ic_close), removeLabel)
+            }
           }
         }
       }
-      StatusPill(photo.status, Modifier.align(Alignment.TopStart).padding(8.dp))
-      if (editable) {
-        val removeLabel = stringResource(Res.string.remove_photo_named, photo.fileName)
-        IconTooltip(removeLabel, Modifier.align(Alignment.TopEnd).padding(4.dp)) {
-          FilledTonalIconButton(onClick = onRemove, shapes = IconButtonDefaults.shapes()) {
-            Icon(painterResource(Res.drawable.ic_close), removeLabel)
-          }
-        }
+      DateCaption(photo, editable, onEditDate)
+      if (photo.status == UploadStatus.Failed && !photo.error.isNullOrBlank()) {
+        Text(
+          photo.error,
+          style = MaterialTheme.typography.bodySmall,
+          color = MaterialTheme.colorScheme.error,
+          maxLines = 2,
+          overflow = TextOverflow.Ellipsis,
+          modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 10.dp),
+        )
       }
-    }
-    DateCaption(photo, editable, onEditDate)
-    if (photo.status == UploadStatus.Failed && !photo.error.isNullOrBlank()) {
-      Text(
-        photo.error,
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.error,
-        maxLines = 2,
-        overflow = TextOverflow.Ellipsis,
-        modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 10.dp),
-      )
     }
   }
 }
@@ -243,17 +238,23 @@ private fun PhotoTileDoneDarkPreview() {
 @Composable
 private fun Preview(photo: PhotoItem) {
   if (photo.isFinished) {
-    // The local copy is deleted after upload, so a badge stands in for the photo.
-    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainerHigh), contentAlignment = Alignment.Center) {
+    Box(
+      Modifier.fillMaxSize().background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f)),
+      contentAlignment = Alignment.Center,
+    ) {
       Box(
-        Modifier.size(88.dp).background(MaterialTheme.colorScheme.primaryContainer, MaterialShapes.Cookie9Sided.toShape()),
+        Modifier.size(84.dp)
+          .background(
+            Brush.linearGradient(EnergyHue.Emerald.fill()),
+            MaterialShapes.Cookie9Sided.toShape(),
+          ),
         contentAlignment = Alignment.Center,
       ) {
         Icon(
           painterResource(Res.drawable.ic_check),
           contentDescription = photo.fileName,
-          tint = MaterialTheme.colorScheme.onPrimaryContainer,
-          modifier = Modifier.size(40.dp),
+          tint = Color(0xFF07130D),
+          modifier = Modifier.size(38.dp),
         )
       }
     }
@@ -278,11 +279,18 @@ private fun DateCaption(photo: PhotoItem, editable: Boolean, onEditDate: () -> U
     horizontalArrangement = Arrangement.spacedBy(6.dp),
     modifier =
       Modifier.fillMaxWidth()
-        .then(if (editable) Modifier.clickable(onClickLabel = edit, onClick = onEditDate) else Modifier)
+        .then(
+          if (editable) Modifier.clickable(onClickLabel = edit, onClick = onEditDate) else Modifier
+        )
         .heightIn(min = 48.dp)
         .padding(horizontal = 12.dp, vertical = 6.dp),
   ) {
-    Icon(painterResource(Res.drawable.ic_event), null, tint = color, modifier = Modifier.size(16.dp))
+    Icon(
+      painterResource(Res.drawable.ic_event),
+      null,
+      tint = color,
+      modifier = Modifier.size(16.dp),
+    )
     Column {
       Text(
         photo.takenAt.display(),
@@ -302,25 +310,29 @@ private fun DateCaption(photo: PhotoItem, editable: Boolean, onEditDate: () -> U
   }
 }
 
-private data class PillStyle(val text: StringResource, val icon: DrawableResource, val container: Color, val content: Color)
+private data class PillStyle(
+  val text: StringResource,
+  val icon: DrawableResource,
+  val hue: EnergyHue,
+)
 
 /** Shown only once something has happened; a photo waiting to upload needs no label. */
 @Composable
 private fun StatusPill(status: UploadStatus, modifier: Modifier) {
-  val c = MaterialTheme.colorScheme
   val style =
     when (status) {
       UploadStatus.Pending -> return
       UploadStatus.Uploading ->
-        PillStyle(Res.string.status_uploading, Res.drawable.ic_cloud_upload, c.secondaryContainer, c.onSecondaryContainer)
-      UploadStatus.Done -> PillStyle(Res.string.status_done, Res.drawable.ic_check_circle, c.primaryContainer, c.onPrimaryContainer)
+        PillStyle(Res.string.status_uploading, Res.drawable.ic_cloud_upload, EnergyHue.Aqua)
+      UploadStatus.Done ->
+        PillStyle(Res.string.status_done, Res.drawable.ic_check_circle, EnergyHue.Emerald)
       UploadStatus.Skipped ->
-        PillStyle(Res.string.status_skipped, Res.drawable.ic_check_circle, c.tertiaryContainer, c.onTertiaryContainer)
-      UploadStatus.Failed -> PillStyle(Res.string.status_failed_short, Res.drawable.ic_error, c.errorContainer, c.onErrorContainer)
+        PillStyle(Res.string.status_skipped, Res.drawable.ic_check_circle, EnergyHue.Gold)
+      UploadStatus.Failed ->
+        PillStyle(Res.string.status_failed_short, Res.drawable.ic_error, EnergyHue.Coral)
     }
-  Surface(shape = MaterialTheme.shapes.small, color = style.container, contentColor = style.content, modifier = modifier) {
+  EnergyBadge(hue = style.hue, modifier = modifier) {
     Row(
-      modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
       verticalAlignment = Alignment.CenterVertically,
       horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {

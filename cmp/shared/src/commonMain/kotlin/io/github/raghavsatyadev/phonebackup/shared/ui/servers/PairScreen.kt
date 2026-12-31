@@ -1,31 +1,28 @@
-@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@file:OptIn(ExperimentalMaterial3Api::class)
 
 package io.github.raghavsatyadev.phonebackup.shared.ui.servers
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
@@ -39,7 +36,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.raghavsatyadev.appkit.components.IconTooltip
-import io.github.raghavsatyadev.phonebackup.shared.ui.PreviewTheme
+import io.github.raghavsatyadev.appkit.energy.AuroraShape
+import io.github.raghavsatyadev.appkit.energy.EnergyButton
+import io.github.raghavsatyadev.appkit.energy.EnergyHue
+import io.github.raghavsatyadev.appkit.energy.EnergyIcon
+import io.github.raghavsatyadev.appkit.energy.EnergyIconButton
+import io.github.raghavsatyadev.appkit.energy.EnergyScaffold
+import io.github.raghavsatyadev.appkit.energy.GlassPanel
+import io.github.raghavsatyadev.appkit.energy.StageLight
+import io.github.raghavsatyadev.appkit.energy.aurora
 import io.github.raghavsatyadev.phonebackup.shared.resources.Res
 import io.github.raghavsatyadev.phonebackup.shared.resources.action_back
 import io.github.raghavsatyadev.phonebackup.shared.resources.action_done
@@ -56,6 +61,7 @@ import io.github.raghavsatyadev.phonebackup.shared.resources.pair_expired
 import io.github.raghavsatyadev.phonebackup.shared.resources.pair_failed
 import io.github.raghavsatyadev.phonebackup.shared.resources.pair_title
 import io.github.raghavsatyadev.phonebackup.shared.resources.pair_waiting
+import io.github.raghavsatyadev.phonebackup.shared.ui.PreviewTheme
 import io.github.raghavsatyadev.phonebackup.shared.ui.theme.DelayedLoadingIndicator
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -66,7 +72,7 @@ fun PairRoute(viewModel: PairViewModel, name: String, onBack: () -> Unit, onDone
   PairContent(state, name, onBack, onRetry = viewModel::start, onDone = onDone)
 }
 
-/** Stateless pairing flow screen: shows the 6-digit code, loading state, or final outcome. */
+/** Stateless Borealis pairing screen: shows the 6-digit code, loading state, or final outcome. */
 @Composable
 fun PairContent(
   state: PairState,
@@ -76,45 +82,66 @@ fun PairContent(
   onDone: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
-  Scaffold(
+  val stageHue =
+    when (state) {
+      is PairState.Allowed -> EnergyHue.Emerald
+      PairState.Denied,
+      PairState.Expired,
+      is PairState.Failed -> EnergyHue.Coral
+      else -> EnergyHue.Aqua
+    }
+  EnergyScaffold(
     modifier = modifier,
     topBar = {
-      TopAppBar(
-        title = { Text(stringResource(Res.string.pair_title, name)) },
-        navigationIcon = {
-          IconTooltip(stringResource(Res.string.action_back)) {
-            IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
-              Icon(painterResource(Res.drawable.ic_arrow_back), stringResource(Res.string.action_back))
-            }
-          }
-        },
-      )
-    }
-  ) { padding ->
-    AnimatedContent(
-      targetState = state,
-      contentKey = { it::class },
-      modifier = Modifier.fillMaxSize().padding(padding),
-      label = "pair",
-    ) { s ->
-      Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(20.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
+      Row(
+        modifier =
+          Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
       ) {
-        when (s) {
-          PairState.Asking -> {
-            DelayedLoadingIndicator(Modifier.size(56.dp))
-            Body(stringResource(Res.string.pair_asking))
+        IconTooltip(stringResource(Res.string.action_back)) {
+          EnergyIconButton(onClick = onBack, hue = stageHue) {
+            Icon(
+              painterResource(Res.drawable.ic_arrow_back),
+              stringResource(Res.string.action_back),
+            )
           }
-          is PairState.Waiting -> Waiting(s.code)
-          is PairState.Allowed -> {
-            Outcome(ok = true, text = stringResource(Res.string.pair_allowed, s.name))
-            Action(stringResource(Res.string.action_done), onDone)
+        }
+        Text(
+          stringResource(Res.string.pair_title, name),
+          style = MaterialTheme.typography.headlineSmall,
+          fontWeight = FontWeight.SemiBold,
+        )
+      }
+    },
+  ) { padding ->
+    Box(Modifier.fillMaxSize()) {
+      StageLight(hue = { stageHue }, gain = { 0.32f })
+      AnimatedContent(
+        targetState = state,
+        contentKey = { it::class },
+        modifier = Modifier.fillMaxSize().padding(padding),
+        label = "pair",
+      ) { s ->
+        Column(
+          modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
+          verticalArrangement = Arrangement.spacedBy(20.dp),
+          horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+          when (s) {
+            PairState.Asking -> {
+              DelayedLoadingIndicator(size = 52.dp)
+              Body(stringResource(Res.string.pair_asking))
+            }
+            is PairState.Waiting -> Waiting(s.code)
+            is PairState.Allowed -> {
+              Outcome(ok = true, text = stringResource(Res.string.pair_allowed, s.name))
+              Action(stringResource(Res.string.action_done), EnergyHue.Emerald, onDone)
+            }
+            PairState.Denied -> Failed(stringResource(Res.string.pair_denied), onRetry)
+            PairState.Expired -> Failed(stringResource(Res.string.pair_expired), onRetry)
+            is PairState.Failed -> Failed(stringResource(Res.string.pair_failed, s.reason), onRetry)
           }
-          PairState.Denied -> Failed(stringResource(Res.string.pair_denied), onRetry)
-          PairState.Expired -> Failed(stringResource(Res.string.pair_expired), onRetry)
-          is PairState.Failed -> Failed(stringResource(Res.string.pair_failed, s.reason), onRetry)
         }
       }
     }
@@ -125,7 +152,13 @@ fun PairContent(
 @Composable
 private fun PairWaitingLightPreview() {
   PreviewTheme(dark = false) {
-    PairContent(state = PairState.Waiting("428913"), name = "Raghav-PC", onBack = {}, onRetry = {}, onDone = {})
+    PairContent(
+      state = PairState.Waiting("428913"),
+      name = "Raghav-PC",
+      onBack = {},
+      onRetry = {},
+      onDone = {},
+    )
   }
 }
 
@@ -139,7 +172,13 @@ private fun PairWaitingLightPreview() {
 @Composable
 private fun PairWaitingDarkPreview() {
   PreviewTheme(dark = true) {
-    PairContent(state = PairState.Waiting("428913"), name = "Raghav-PC", onBack = {}, onRetry = {}, onDone = {})
+    PairContent(
+      state = PairState.Waiting("428913"),
+      name = "Raghav-PC",
+      onBack = {},
+      onRetry = {},
+      onDone = {},
+    )
   }
 }
 
@@ -147,7 +186,13 @@ private fun PairWaitingDarkPreview() {
 @Composable
 private fun PairAskingPreview() {
   PreviewTheme(dark = false) {
-    PairContent(state = PairState.Asking, name = "Raghav-PC", onBack = {}, onRetry = {}, onDone = {})
+    PairContent(
+      state = PairState.Asking,
+      name = "Raghav-PC",
+      onBack = {},
+      onRetry = {},
+      onDone = {},
+    )
   }
 }
 
@@ -155,7 +200,13 @@ private fun PairAskingPreview() {
 @Composable
 private fun PairAllowedPreview() {
   PreviewTheme(dark = false) {
-    PairContent(state = PairState.Allowed("Raghav-PC"), name = "Raghav-PC", onBack = {}, onRetry = {}, onDone = {})
+    PairContent(
+      state = PairState.Allowed("Raghav-PC"),
+      name = "Raghav-PC",
+      onBack = {},
+      onRetry = {},
+      onDone = {},
+    )
   }
 }
 
@@ -163,7 +214,13 @@ private fun PairAllowedPreview() {
 @Composable
 private fun PairDeniedPreview() {
   PreviewTheme(dark = false) {
-    PairContent(state = PairState.Denied, name = "Raghav-PC", onBack = {}, onRetry = {}, onDone = {})
+    PairContent(
+      state = PairState.Denied,
+      name = "Raghav-PC",
+      onBack = {},
+      onRetry = {},
+      onDone = {},
+    )
   }
 }
 
@@ -171,7 +228,13 @@ private fun PairDeniedPreview() {
 @Composable
 private fun PairExpiredPreview() {
   PreviewTheme(dark = false) {
-    PairContent(state = PairState.Expired, name = "Raghav-PC", onBack = {}, onRetry = {}, onDone = {})
+    PairContent(
+      state = PairState.Expired,
+      name = "Raghav-PC",
+      onBack = {},
+      onRetry = {},
+      onDone = {},
+    )
   }
 }
 
@@ -193,23 +256,37 @@ private fun PairFailedPreview() {
 private fun Waiting(code: String) {
   Body(stringResource(Res.string.pair_check_code))
   val shown = if (code.length == 6) code.take(3) + " " + code.drop(3) else code
-  Card(
+  val auroraTime = remember { mutableFloatStateOf(0f) }
+  GlassPanel(
     shape = MaterialTheme.shapes.extraLarge,
-    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+    hue = EnergyHue.Aqua,
+    glow = { 0.70f },
     modifier = Modifier.fillMaxWidth(),
   ) {
-    Text(
-      shown,
-      fontFamily = FontFamily.Monospace,
-      fontWeight = FontWeight.Bold,
-      fontSize = 44.sp,
-      letterSpacing = 6.sp,
-      textAlign = TextAlign.Center,
-      color = MaterialTheme.colorScheme.onPrimaryContainer,
-      modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp).semantics { contentDescription = code.toList().joinToString(" ") },
-    )
+    Box(
+      Modifier.fillMaxWidth()
+        .aurora(
+          hue = { EnergyHue.Aqua },
+          shape = AuroraShape.ARC,
+          time = auroraTime,
+          gain = { 0.42f },
+        )
+        .padding(vertical = 26.dp),
+      contentAlignment = Alignment.Center,
+    ) {
+      Text(
+        shown,
+        fontFamily = FontFamily.Monospace,
+        fontWeight = FontWeight.Bold,
+        fontSize = 44.sp,
+        letterSpacing = 6.sp,
+        textAlign = TextAlign.Center,
+        color = MaterialTheme.colorScheme.onSurface,
+        modifier = Modifier.semantics { contentDescription = code.toList().joinToString(" ") },
+      )
+    }
   }
-  DelayedLoadingIndicator(Modifier.size(40.dp))
+  DelayedLoadingIndicator(size = 36.dp)
   Body(stringResource(Res.string.pair_waiting))
   Text(
     stringResource(Res.string.pair_dashboard_hint),
@@ -222,17 +299,17 @@ private fun Waiting(code: String) {
 @Composable
 private fun Failed(text: String, onRetry: () -> Unit) {
   Outcome(ok = false, text = text)
-  Action(stringResource(Res.string.action_try_again), onRetry)
+  Action(stringResource(Res.string.action_try_again), EnergyHue.Aqua, onRetry)
 }
 
 @Composable
 private fun Outcome(ok: Boolean, text: String) {
-  val c = MaterialTheme.colorScheme
-  Icon(
-    painterResource(if (ok) Res.drawable.ic_check_circle else Res.drawable.ic_error),
-    null,
-    tint = if (ok) c.primary else c.error,
-    modifier = Modifier.size(56.dp),
+  val hue = if (ok) EnergyHue.Emerald else EnergyHue.Coral
+  EnergyIcon(
+    painter = painterResource(if (ok) Res.drawable.ic_check_circle else Res.drawable.ic_error),
+    hue = hue,
+    onKey = false,
+    size = 52.dp,
   )
   Body(text)
 }
@@ -243,14 +320,12 @@ private fun Body(text: String) {
 }
 
 @Composable
-private fun Action(text: String, onClick: () -> Unit) {
-  val height = ButtonDefaults.MediumContainerHeight
-  Button(
+private fun Action(text: String, hue: EnergyHue, onClick: () -> Unit) {
+  EnergyButton(
     onClick = onClick,
-    shapes = ButtonDefaults.shapesFor(height),
-    contentPadding = ButtonDefaults.contentPaddingFor(height),
-    modifier = Modifier.fillMaxWidth(),
+    hue = hue,
+    modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
   ) {
-    Text(text, style = ButtonDefaults.textStyleFor(height))
+    Text(text, fontWeight = FontWeight.SemiBold)
   }
 }

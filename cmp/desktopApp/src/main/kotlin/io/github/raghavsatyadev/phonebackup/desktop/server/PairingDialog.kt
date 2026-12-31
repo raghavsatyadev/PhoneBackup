@@ -1,15 +1,13 @@
 package io.github.raghavsatyadev.phonebackup.desktop.server
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -18,11 +16,11 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.tooling.preview.AndroidUiModes
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import io.github.raghavsatyadev.appkit.energy.EnergyButton
+import io.github.raghavsatyadev.appkit.energy.EnergyDialog
+import io.github.raghavsatyadev.appkit.energy.EnergyGhostButton
+import io.github.raghavsatyadev.appkit.energy.EnergyHue
 import io.github.raghavsatyadev.phonebackup.shared.ui.theme.AppTheme
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.ui.window.DialogProperties
 
 /** "Allow this phone to connect?" for the oldest waiting phone, with the code it shows. */
 @Composable
@@ -36,7 +34,10 @@ fun PairingDialog(requests: PairingRequests) {
   )
 }
 
-/** Stateless pairing approval dialog showing the requesting phone's name, IP, and 6-digit code. */
+/**
+ * Stateless Borealis pairing approval dialog showing the requesting phone's name, IP, and 6-digit
+ * code.
+ */
 @Composable
 fun PairingDialogContent(
   request: PairRequest,
@@ -44,19 +45,14 @@ fun PairingDialogContent(
   onDeny: () -> Unit,
   onDismiss: () -> Unit = {},
 ) {
-  AlertDialog(
-      modifier = Modifier.padding(horizontal = 16.dp).widthIn(max = 520.dp).fillMaxWidth(),
-      properties =
-        DialogProperties(
-          usePlatformDefaultWidth = false,
-          dismissOnBackPress = false,
-          dismissOnClickOutside = false,
-        ),
+  EnergyDialog(
     onDismissRequest = onDismiss,
     title = { Text("Allow this phone to connect?") },
     text = {
       Column {
-        Text("${request.name.ifBlank { "A phone" }} (${request.ip}) wants to send photos to this PC.")
+        Text(
+          "${request.name.ifBlank { "A phone" }} (${request.ip}) wants to send photos to this PC."
+        )
         Spacer(Modifier.height(16.dp))
         Text("Check the phone shows this code:")
         Text(
@@ -65,8 +61,8 @@ fun PairingDialogContent(
         )
       }
     },
-    confirmButton = { TextButton(onClick = onAllow) { Text("Allow") } },
-    dismissButton = { TextButton(onClick = onDeny) { Text("Deny") } },
+    confirmButton = { EnergyButton(onClick = onAllow, hue = EnergyHue.Emerald) { Text("Allow") } },
+    dismissButton = { EnergyGhostButton(onClick = onDeny) { Text("Deny") } },
   )
 }
 
@@ -77,10 +73,8 @@ private val samplePairingRequest =
 @Composable
 private fun PairingDialogLightPreview() {
   AppTheme(dark = false) {
-    Surface(color = MaterialTheme.colorScheme.background) {
-      Box(Modifier.fillMaxSize()) {
-        PairingDialogContent(request = samplePairingRequest, onAllow = {}, onDeny = {})
-      }
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+      PairingDialogContent(request = samplePairingRequest, onAllow = {}, onDeny = {})
     }
   }
 }
@@ -95,10 +89,8 @@ private fun PairingDialogLightPreview() {
 @Composable
 private fun PairingDialogDarkPreview() {
   AppTheme(dark = true) {
-    Surface(color = MaterialTheme.colorScheme.background) {
-      Box(Modifier.fillMaxSize()) {
-        PairingDialogContent(request = samplePairingRequest, onAllow = {}, onDeny = {})
-      }
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+      PairingDialogContent(request = samplePairingRequest, onAllow = {}, onDeny = {})
     }
   }
 }

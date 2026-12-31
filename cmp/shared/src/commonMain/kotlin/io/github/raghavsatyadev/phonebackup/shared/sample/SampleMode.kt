@@ -1,5 +1,3 @@
-@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
-
 package io.github.raghavsatyadev.phonebackup.shared.sample
 
 import androidx.compose.foundation.layout.Arrangement
@@ -11,24 +9,27 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalButton
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.AndroidUiModes
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import io.github.raghavsatyadev.appkit.energy.AuroraShape
+import io.github.raghavsatyadev.appkit.energy.EnergyGhostButton
+import io.github.raghavsatyadev.appkit.energy.EnergyHue
+import io.github.raghavsatyadev.appkit.energy.EnergySecondaryButton
+import io.github.raghavsatyadev.appkit.energy.EnergySectionHeader
+import io.github.raghavsatyadev.appkit.energy.GlassPanel
+import io.github.raghavsatyadev.appkit.energy.aurora
 import io.github.raghavsatyadev.phonebackup.shared.resources.Res
 import io.github.raghavsatyadev.phonebackup.shared.resources.ic_info
 import io.github.raghavsatyadev.phonebackup.shared.resources.sample_banner_exit
@@ -46,16 +47,11 @@ import org.jetbrains.compose.resources.stringResource
  * data never mix. Only Android offers it ([available]).
  */
 interface SampleMode {
-  /** True while the app talks to the sample PC instead of real ones. */
   val active: Boolean
-
-  /** False where there is no sample mode (the desktop app). */
   val available: Boolean
 
-  /** Restarts the app on the sample PC. */
   fun start()
 
-  /** Restarts the app on the real PCs, as they were before. */
   fun exit()
 }
 
@@ -78,20 +74,28 @@ fun SampleModeEntry(mode: SampleMode, modifier: Modifier = Modifier) {
 /** Stateless sample-mode entry section for the PC list. */
 @Composable
 fun SampleModeEntryContent(onStart: () -> Unit, modifier: Modifier = Modifier) {
-  Column(modifier.fillMaxWidth().padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-    Text(
-      stringResource(Res.string.sample_entry_title),
-      style = MaterialTheme.typography.titleSmall,
-      color = MaterialTheme.colorScheme.primary,
-      modifier = Modifier.semantics { heading() },
+  Column(
+    modifier.fillMaxWidth().padding(top = 12.dp),
+    verticalArrangement = Arrangement.spacedBy(8.dp),
+  ) {
+    EnergySectionHeader(
+      title = stringResource(Res.string.sample_entry_title),
+      hue = EnergyHue.Violet,
     )
-    Text(
-      stringResource(Res.string.sample_entry_text),
-      style = MaterialTheme.typography.bodyMedium,
-      color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-    FilledTonalButton(onClick = onStart, shapes = ButtonDefaults.shapes(), modifier = Modifier.fillMaxWidth()) {
-      Text(stringResource(Res.string.sample_entry_button))
+    GlassPanel(shape = MaterialTheme.shapes.large, modifier = Modifier.fillMaxWidth()) {
+      Column(
+        Modifier.fillMaxWidth().padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+      ) {
+        Text(
+          stringResource(Res.string.sample_entry_text),
+          style = MaterialTheme.typography.bodyMedium,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        EnergySecondaryButton(onClick = onStart, modifier = Modifier.fillMaxWidth()) {
+          Text(stringResource(Res.string.sample_entry_button))
+        }
+      }
     }
   }
 }
@@ -102,39 +106,45 @@ fun SampleModeBanner(mode: SampleMode, modifier: Modifier = Modifier) {
   SampleModeBannerContent(onExit = mode::exit, modifier = modifier)
 }
 
-/** Stateless sample-mode banner shown above the app shell. */
+/** Stateless Borealis sample-mode banner shown above the app shell. */
 @Composable
 fun SampleModeBannerContent(onExit: () -> Unit, modifier: Modifier = Modifier) {
-  Surface(
-    color = MaterialTheme.colorScheme.tertiaryContainer,
-    contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+  val auroraTime = remember { mutableFloatStateOf(0f) }
+  GlassPanel(
+    shape = RoundedCornerShape(0.dp),
+    hue = EnergyHue.Violet,
+    glow = { 0.35f },
     modifier = modifier.fillMaxWidth(),
   ) {
     Row(
-      Modifier.windowInsetsPadding(WindowInsets.statusBars).padding(start = 16.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
+      Modifier.fillMaxWidth()
+        .aurora(
+          hue = { EnergyHue.Violet },
+          shape = AuroraShape.HORIZON,
+          time = auroraTime,
+          gain = { 0.35f },
+        )
+        .windowInsetsPadding(WindowInsets.statusBars)
+        .padding(start = 16.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
       verticalAlignment = Alignment.CenterVertically,
       horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
       Icon(
         painterResource(Res.drawable.ic_info),
         contentDescription = null,
-        tint = MaterialTheme.colorScheme.onTertiaryContainer,
+        tint = MaterialTheme.colorScheme.onSurface,
         modifier = Modifier.size(18.dp),
       )
       Text(
         stringResource(Res.string.sample_banner_title),
         style = MaterialTheme.typography.labelLarge,
         fontWeight = FontWeight.Medium,
-        color = MaterialTheme.colorScheme.onTertiaryContainer,
+        color = MaterialTheme.colorScheme.onSurface,
         maxLines = 2,
         overflow = TextOverflow.Ellipsis,
         modifier = Modifier.weight(1f),
       )
-      TextButton(
-        onClick = onExit,
-        shapes = ButtonDefaults.shapes(),
-        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onTertiaryContainer),
-      ) {
+      EnergyGhostButton(onClick = onExit, hue = EnergyHue.Violet) {
         Text(stringResource(Res.string.sample_banner_exit), fontWeight = FontWeight.SemiBold)
       }
     }

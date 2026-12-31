@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -32,6 +31,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.AndroidUiModes
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import io.github.raghavsatyadev.appkit.energy.EnergyHue
+import io.github.raghavsatyadev.appkit.energy.fill
 import io.github.raghavsatyadev.appkit.motion.AppMotion
 import io.github.raghavsatyadev.phonebackup.shared.resources.Res
 import io.github.raghavsatyadev.phonebackup.shared.resources.ic_check_circle
@@ -46,9 +47,9 @@ import kotlin.math.sin
 import org.jetbrains.compose.resources.painterResource
 
 /**
- * Centerpiece orbital sync transfer ring for [ShareHeroCard]. Draws a luminous progress arc with a
- * rotating orbital energy dot during active LAN backups, a calm checkmark ring on completion, and a
- * subtle standby halo when idle.
+ * Centerpiece Borealis volumetric orbital sync ring for [ShareHeroCard]. Renders a hue-shifting
+ * Aqua-to-Emerald sweep arc with an orbiting energy satellite during active transfers, a luminous
+ * Emerald checkmark orb on completion, and a quiet glass halo when standing by.
  */
 @Composable
 internal fun OrbitalSyncRing(
@@ -74,7 +75,8 @@ internal fun OrbitalSyncRing(
         .animateFloat(
           initialValue = 0f,
           targetValue = 360f,
-          animationSpec = infiniteRepeatable(tween(2200, easing = LinearEasing), RepeatMode.Restart),
+          animationSpec =
+            infiniteRepeatable(tween(2200, easing = LinearEasing), RepeatMode.Restart),
           label = "orbitAngle",
         )
         .value
@@ -82,21 +84,28 @@ internal fun OrbitalSyncRing(
       -90f
     }
 
-  val primary = scheme.primary
-  val tertiary = scheme.tertiary
-  val track = scheme.surfaceContainerHighest
-  val coreBg =
+  val activeHue =
     when {
-      allDone -> scheme.primaryContainer
-      active -> scheme.primaryContainer.copy(alpha = 0.72f)
-      connected -> scheme.surfaceContainerHigh
-      else -> scheme.tertiaryContainer.copy(alpha = 0.65f)
+      allDone -> EnergyHue.Emerald
+      active -> EnergyHue.Aqua
+      connected -> EnergyHue.Aqua
+      else -> EnergyHue.Gold
+    }
+  val stops = activeHue.fill()
+  val track = scheme.onSurface.copy(alpha = 0.12f)
+  val coreBrush =
+    if (allDone || active) {
+      Brush.linearGradient(stops)
+    } else {
+      Brush.linearGradient(
+        listOf(scheme.onSurface.copy(alpha = 0.08f), scheme.onSurface.copy(alpha = 0.05f))
+      )
     }
   val coreFg =
     when {
-      allDone || active -> scheme.onPrimaryContainer
+      allDone || active -> Color(0xFF07130D)
       connected -> scheme.primary
-      else -> scheme.onTertiaryContainer
+      else -> scheme.tertiary
     }
 
   Box(modifier = modifier.size(104.dp), contentAlignment = Alignment.Center) {
@@ -108,12 +117,12 @@ internal fun OrbitalSyncRing(
       val center = Offset(size.width / 2f, size.height / 2f)
       val ringRadius = arcSize.minDimension / 2f
 
-      // Soft ambient glow while transferring
       if (active || allDone) {
         drawCircle(
           brush =
             Brush.radialGradient(
-              colors = listOf(primary.copy(alpha = if (active) 0.22f else 0.14f), Color.Transparent),
+              colors =
+                listOf(stops.first().copy(alpha = if (active) 0.30f else 0.18f), Color.Transparent),
               center = center,
               radius = size.minDimension / 2f,
             ),
@@ -122,7 +131,6 @@ internal fun OrbitalSyncRing(
         )
       }
 
-      // Base ring track
       drawArc(
         color = track,
         startAngle = 0f,
@@ -133,11 +141,10 @@ internal fun OrbitalSyncRing(
         style = Stroke(width = strokePx, cap = StrokeCap.Round),
       )
 
-      // Determinate progress arc reflecting real byte/file progress only (never fake progress)
       val sweep = smoothProgress * 360f
       if (sweep > 0.5f) {
         drawArc(
-          brush = Brush.sweepGradient(listOf(primary, tertiary, primary), center = center),
+          brush = Brush.sweepGradient(stops + stops.first(), center = center),
           startAngle = -90f,
           sweepAngle = sweep,
           useCenter = false,
@@ -147,17 +154,16 @@ internal fun OrbitalSyncRing(
         )
       }
 
-      // Orbiting satellite node during transfer
       if (active) {
         val rad = orbitAngle * PI.toFloat() / 180f
         val dot = Offset(center.x + cos(rad) * ringRadius, center.y + sin(rad) * ringRadius)
-        drawCircle(color = tertiary.copy(alpha = 0.35f), radius = 8.dp.toPx(), center = dot)
-        drawCircle(color = tertiary, radius = 4.dp.toPx(), center = dot)
+        drawCircle(color = stops.last().copy(alpha = 0.40f), radius = 8.dp.toPx(), center = dot)
+        drawCircle(color = stops.last(), radius = 4.dp.toPx(), center = dot)
       }
     }
 
     Box(
-      modifier = Modifier.size(62.dp).background(coreBg, CircleShape),
+      modifier = Modifier.size(62.dp).background(coreBrush, CircleShape),
       contentAlignment = Alignment.Center,
     ) {
       if (active && smoothProgress > 0.005f) {
@@ -189,14 +195,8 @@ internal fun OrbitalSyncRing(
 @Composable
 private fun OrbitalSyncRingActiveDarkPreview() {
   PreviewTheme(dark = true) {
-    Surface {
-      OrbitalSyncRing(
-        active = true,
-        allDone = false,
-        connected = true,
-        progress = 0.64f,
-        modifier = Modifier.padding(16.dp),
-      )
+    Box(Modifier.background(MaterialTheme.colorScheme.background).padding(16.dp)) {
+      OrbitalSyncRing(active = true, allDone = false, connected = true, progress = 0.64f)
     }
   }
 }
@@ -205,14 +205,8 @@ private fun OrbitalSyncRingActiveDarkPreview() {
 @Composable
 private fun OrbitalSyncRingDoneLightPreview() {
   PreviewTheme(dark = false) {
-    Surface {
-      OrbitalSyncRing(
-        active = false,
-        allDone = true,
-        connected = true,
-        progress = 1f,
-        modifier = Modifier.padding(16.dp),
-      )
+    Box(Modifier.background(MaterialTheme.colorScheme.background).padding(16.dp)) {
+      OrbitalSyncRing(active = false, allDone = true, connected = true, progress = 1f)
     }
   }
 }

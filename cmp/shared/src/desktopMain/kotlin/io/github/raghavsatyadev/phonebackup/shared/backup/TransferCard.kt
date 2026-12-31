@@ -1,9 +1,6 @@
-@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
-
 package io.github.raghavsatyadev.phonebackup.shared.backup
 
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,24 +13,16 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.ProgressIndicatorDefaults
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -42,6 +31,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.AndroidUiModes
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import io.github.raghavsatyadev.appkit.energy.EnergyBadge
+import io.github.raghavsatyadev.appkit.energy.EnergyBar
+import io.github.raghavsatyadev.appkit.energy.EnergyButton
+import io.github.raghavsatyadev.appkit.energy.EnergyGhostButton
+import io.github.raghavsatyadev.appkit.energy.EnergyHue
+import io.github.raghavsatyadev.appkit.energy.EnergySecondaryButton
+import io.github.raghavsatyadev.appkit.energy.GlassPanel
+import io.github.raghavsatyadev.appkit.energy.fill
 import io.github.raghavsatyadev.appkit.motion.AppMotion
 import io.github.raghavsatyadev.phonebackup.shared.backup.data.Transfer
 import io.github.raghavsatyadev.phonebackup.shared.resources.*
@@ -61,27 +58,30 @@ class TransferActions(
   val onRetry: (Transfer) -> Unit,
 )
 
-/**
- * A backup with its progress and controls; [onOpen] (the Details button) shows the detail screen.
- * The card itself is not clickable, so a click just beside Pause or Resume never opens Details.
- */
+/** A backup card with Borealis glass, progress ring, split energy bar, and controls. */
 @Composable
-fun TransferCard(transfer: Transfer, actions: TransferActions, onOpen: (() -> Unit)?, modifier: Modifier = Modifier) {
-  val scheme = MaterialTheme.colorScheme
-  val containerColor = if (transfer.isActive) scheme.secondaryContainer else scheme.surfaceContainerLow
-  val secondaryInk =
-    if (transfer.isActive) scheme.onSecondaryContainer.copy(alpha = 0.78f) else scheme.onSurfaceVariant
-
-  Surface(
+fun TransferCard(
+  transfer: Transfer,
+  actions: TransferActions,
+  onOpen: (() -> Unit)?,
+  modifier: Modifier = Modifier,
+) {
+  val cardHue =
+    when (transfer.status) {
+      Transfer.STATUS_COMPLETED -> EnergyHue.Emerald
+      Transfer.STATUS_FAILED -> EnergyHue.Coral
+      Transfer.STATUS_RUNNING,
+      Transfer.STATUS_SCANNING -> EnergyHue.Aqua
+      else -> null
+    }
+  GlassPanel(
     modifier = modifier.fillMaxWidth(),
     shape = MaterialTheme.shapes.large,
-    color = containerColor,
-    contentColor = if (transfer.isActive) scheme.onSecondaryContainer else scheme.onSurface,
-    tonalElevation = 0.dp,
-    shadowElevation = 0.dp,
+    hue = cardHue,
+    glow = { if (transfer.isActive) 0.55f else if (cardHue != null) 0.25f else 0f },
   ) {
     Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-      TransferSummary(transfer, secondaryInk = secondaryInk, activeSurface = transfer.isActive)
+      TransferSummary(transfer, activeSurface = transfer.isActive)
       TransferControls(transfer, actions, onOpen, activeSurface = transfer.isActive)
     }
   }
@@ -118,7 +118,7 @@ private fun TransferCardRunningDarkPreview() {
   }
 }
 
-/** Folder, real progress ring, status, progress bar and live count-up metrics. */
+/** Folder, real progress ring, status badge, progress bar and live count-up metrics. */
 @Composable
 fun TransferSummary(
   transfer: Transfer,
@@ -128,13 +128,18 @@ fun TransferSummary(
   val animatedHandled = rememberCountUpInt(transfer.handledFiles)
   val animatedSkipped = rememberCountUpInt(transfer.skippedFiles)
   val animatedFailed = rememberCountUpInt(transfer.failedFiles)
+  val barHue =
+    when (transfer.status) {
+      Transfer.STATUS_COMPLETED -> EnergyHue.Emerald
+      Transfer.STATUS_FAILED -> EnergyHue.Coral
+      else -> EnergyHue.Aqua
+    }
 
-  Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-    TransferProgressRing(
-      progress = transfer.progress,
-      status = transfer.status,
-      activeSurface = activeSurface,
-    )
+  Row(
+    verticalAlignment = Alignment.CenterVertically,
+    horizontalArrangement = Arrangement.spacedBy(14.dp),
+  ) {
+    TransferProgressRing(progress = transfer.progress, status = transfer.status)
     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
       Text(
         transfer.localDir,
@@ -143,7 +148,10 @@ fun TransferSummary(
         overflow = TextOverflow.StartEllipsis,
       )
       Text(
-        listOf(transfer.deviceModel.ifBlank { transfer.activeSerial }, transfer.sources.joinToString { fileName(it) })
+        listOf(
+            transfer.deviceModel.ifBlank { transfer.activeSerial },
+            transfer.sources.joinToString { fileName(it) },
+          )
           .filter { it.isNotBlank() }
           .joinToString(" · "),
         style = MaterialTheme.typography.bodySmall,
@@ -154,15 +162,40 @@ fun TransferSummary(
     }
     StatusBadge(transfer.status)
   }
-  ProgressBar(transfer.progress, activeSurface = activeSurface)
-  FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-    Stat(stringResource(Res.string.backup_files_count, animatedHandled, transfer.totalFiles), secondaryInk)
-    Stat(stringResource(Res.string.backup_bytes_count, formatBytes(transfer.doneBytes), formatBytes(transfer.totalBytes)), secondaryInk)
+  val motionOn = animationsEnabled()
+  val shown by
+    animateFloatAsState(
+      targetValue = transfer.progress.coerceIn(0f, 1f),
+      animationSpec = AppMotion.effectsOrSnap(motionOn),
+      label = "transferBarProgress",
+    )
+  EnergyBar(progress = { shown }, hue = barHue, modifier = Modifier.fillMaxWidth())
+  FlowRow(
+    horizontalArrangement = Arrangement.spacedBy(16.dp),
+    verticalArrangement = Arrangement.spacedBy(4.dp),
+  ) {
+    Stat(
+      stringResource(Res.string.backup_files_count, animatedHandled, transfer.totalFiles),
+      secondaryInk,
+    )
+    Stat(
+      stringResource(
+        Res.string.backup_bytes_count,
+        formatBytes(transfer.doneBytes),
+        formatBytes(transfer.totalBytes),
+      ),
+      secondaryInk,
+    )
     if (transfer.status == Transfer.STATUS_RUNNING) {
       Stat(formatSpeed(transfer.speedBps), secondaryInk)
-      if (transfer.etaSeconds > 0) Stat(stringResource(Res.string.backup_eta, formatDuration(transfer.etaSeconds)), secondaryInk)
+      if (transfer.etaSeconds > 0)
+        Stat(
+          stringResource(Res.string.backup_eta, formatDuration(transfer.etaSeconds)),
+          secondaryInk,
+        )
     }
-    if (transfer.skippedFiles > 0) Stat(stringResource(Res.string.backup_skipped_count, animatedSkipped), secondaryInk)
+    if (transfer.skippedFiles > 0)
+      Stat(stringResource(Res.string.backup_skipped_count, animatedSkipped), secondaryInk)
     if (transfer.failedFiles > 0) {
       Text(
         stringResource(Res.string.backup_failed_count, animatedFailed),
@@ -181,17 +214,16 @@ fun TransferSummary(
     )
   }
   if (transfer.error.isNotBlank()) {
-    Text(transfer.error, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+    Text(
+      transfer.error,
+      style = MaterialTheme.typography.bodySmall,
+      color = MaterialTheme.colorScheme.error,
+    )
   }
 }
 
 @Composable
-private fun TransferProgressRing(
-  progress: Float,
-  status: String,
-  activeSurface: Boolean,
-  modifier: Modifier = Modifier,
-) {
+private fun TransferProgressRing(progress: Float, status: String, modifier: Modifier = Modifier) {
   val scheme = MaterialTheme.colorScheme
   val motionOn = animationsEnabled()
   val target = if (status == Transfer.STATUS_COMPLETED) 1f else progress.coerceIn(0f, 1f)
@@ -201,19 +233,19 @@ private fun TransferProgressRing(
       animationSpec = AppMotion.effectsOrSnap(motionOn),
       label = "transferRingProgress",
     )
-  val trackColor =
-    if (activeSurface) scheme.onSecondaryContainer.copy(alpha = 0.16f) else scheme.surfaceContainerHighest
-  val arcColor =
+  val hue =
     when (status) {
-      Transfer.STATUS_FAILED -> scheme.error
-      Transfer.STATUS_COMPLETED -> scheme.primary
-      else -> if (activeSurface) scheme.onSecondaryContainer else scheme.primary
+      Transfer.STATUS_FAILED -> EnergyHue.Coral
+      Transfer.STATUS_COMPLETED -> EnergyHue.Emerald
+      else -> EnergyHue.Aqua
     }
+  val stops = hue.fill()
+  val trackColor = scheme.onSurface.copy(alpha = 0.12f)
   val contentColor =
     when (status) {
       Transfer.STATUS_FAILED -> scheme.error
-      Transfer.STATUS_COMPLETED -> scheme.primary
-      else -> if (activeSurface) scheme.onSecondaryContainer else scheme.onSurface
+      Transfer.STATUS_COMPLETED -> scheme.secondary
+      else -> scheme.onSurface
     }
 
   Box(modifier = modifier.size(52.dp), contentAlignment = Alignment.Center) {
@@ -234,7 +266,11 @@ private fun TransferProgressRing(
       val sweep = smoothProgress * 360f
       if (sweep > 0.5f) {
         drawArc(
-          color = arcColor,
+          brush =
+            Brush.sweepGradient(
+              stops + stops.first(),
+              center = Offset(size.width / 2f, size.height / 2f),
+            ),
           startAngle = -90f,
           sweepAngle = sweep,
           useCenter = false,
@@ -246,52 +282,34 @@ private fun TransferProgressRing(
     }
     when {
       status == Transfer.STATUS_COMPLETED ->
-        Icon(painterResource(Res.drawable.ic_check_circle), null, tint = contentColor, modifier = Modifier.size(22.dp))
+        Icon(
+          painterResource(Res.drawable.ic_check_circle),
+          null,
+          tint = contentColor,
+          modifier = Modifier.size(22.dp),
+        )
       status == Transfer.STATUS_FAILED ->
-        Icon(painterResource(Res.drawable.ic_error), null, tint = contentColor, modifier = Modifier.size(22.dp))
+        Icon(
+          painterResource(Res.drawable.ic_error),
+          null,
+          tint = contentColor,
+          modifier = Modifier.size(22.dp),
+        )
       smoothProgress > 0.005f ->
         Text(
           text = "${(smoothProgress * 100f).roundToInt()}%",
-          style = MaterialTheme.typography.labelMedium,
+          style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
           fontWeight = FontWeight.SemiBold,
           color = contentColor,
         )
       else ->
-        Icon(painterResource(Res.drawable.ic_smartphone), null, tint = contentColor.copy(alpha = 0.72f), modifier = Modifier.size(20.dp))
+        Icon(
+          painterResource(Res.drawable.ic_smartphone),
+          null,
+          tint = contentColor.copy(alpha = 0.72f),
+          modifier = Modifier.size(20.dp),
+        )
     }
-  }
-}
-
-@Composable
-private fun ProgressBar(progress: Float, activeSurface: Boolean) {
-  val motionOn = animationsEnabled()
-  val scheme = MaterialTheme.colorScheme
-  val color = if (activeSurface) scheme.onSecondaryContainer else ProgressIndicatorDefaults.linearColor
-  val trackColor =
-    if (activeSurface) scheme.onSecondaryContainer.copy(alpha = 0.16f) else ProgressIndicatorDefaults.linearTrackColor
-  val shown by
-    animateFloatAsState(
-      targetValue = progress.coerceIn(0f, 1f),
-      animationSpec = AppMotion.effectsOrSnap(motionOn),
-      label = "transferBarProgress",
-    )
-  // Wavy whatever the value (a bar that turns flat near the ends reads as a flicker).
-  if (motionOn) {
-    LinearWavyProgressIndicator(
-      progress = { shown },
-      modifier = Modifier.fillMaxWidth(),
-      color = color,
-      trackColor = trackColor,
-      amplitude = { 1f },
-    )
-  } else {
-    LinearProgressIndicator(
-      progress = { shown },
-      modifier = Modifier.fillMaxWidth(),
-      color = color,
-      trackColor = trackColor,
-      strokeCap = StrokeCap.Round,
-    )
   }
 }
 
@@ -302,20 +320,19 @@ private fun Stat(text: String, color: Color) {
 
 @Composable
 fun StatusBadge(status: String) {
-  val (container, content) =
+  val hue =
     when (status) {
-      Transfer.STATUS_COMPLETED -> MaterialTheme.colorScheme.primaryContainer to MaterialTheme.colorScheme.onPrimaryContainer
-      Transfer.STATUS_FAILED -> MaterialTheme.colorScheme.errorContainer to MaterialTheme.colorScheme.onErrorContainer
-      Transfer.STATUS_RUNNING, Transfer.STATUS_SCANNING ->
-        MaterialTheme.colorScheme.tertiaryContainer to MaterialTheme.colorScheme.onTertiaryContainer
-      else -> MaterialTheme.colorScheme.surfaceContainerHighest to MaterialTheme.colorScheme.onSurfaceVariant
+      Transfer.STATUS_COMPLETED -> EnergyHue.Emerald
+      Transfer.STATUS_FAILED -> EnergyHue.Coral
+      Transfer.STATUS_RUNNING,
+      Transfer.STATUS_SCANNING -> EnergyHue.Aqua
+      else -> EnergyHue.Gold
     }
-  androidx.compose.material3.Surface(shape = MaterialTheme.shapes.small, color = container, contentColor = content) {
+  EnergyBadge(hue = hue) {
     Text(
       statusLabel(status),
       style = MaterialTheme.typography.labelLarge,
       fontWeight = FontWeight.SemiBold,
-      modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
     )
   }
 }
@@ -327,25 +344,34 @@ fun TransferControls(
   onOpen: (() -> Unit)?,
   activeSurface: Boolean = false,
 ) {
-  FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+  FlowRow(
+    horizontalArrangement = Arrangement.spacedBy(8.dp),
+    verticalArrangement = Arrangement.spacedBy(8.dp),
+  ) {
     if (transfer.isActive) {
-      ActionButton(Res.drawable.ic_pause, Res.string.backup_pause, tonal = true, activeSurface = activeSurface) {
+      ActionButton(Res.drawable.ic_pause, Res.string.backup_pause, primary = true) {
         actions.onPause(transfer.id)
       }
     }
     if (transfer.canResume) {
-      ActionButton(Res.drawable.ic_play, Res.string.backup_resume, tonal = true) { actions.onResume(transfer) }
+      ActionButton(Res.drawable.ic_play, Res.string.backup_resume, primary = true) {
+        actions.onResume(transfer)
+      }
     }
     if (transfer.failedFiles > 0 && !transfer.isActive) {
-      ActionButton(Res.drawable.ic_refresh, Res.string.backup_retry_failed) { actions.onRetry(transfer) }
+      ActionButton(Res.drawable.ic_refresh, Res.string.backup_retry_failed) {
+        actions.onRetry(transfer)
+      }
     }
     if (transfer.isActive || transfer.status == Transfer.STATUS_PAUSED) {
-      ActionButton(Res.drawable.ic_close, Res.string.backup_cancel, activeSurface = activeSurface) {
+      ActionButton(Res.drawable.ic_close, Res.string.backup_cancel) {
         actions.onCancel(transfer.id)
       }
     }
     if (onOpen != null) {
-      TextButton(onClick = onOpen, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.backup_details)) }
+      EnergyGhostButton(onClick = onOpen, hue = EnergyHue.Aqua) {
+        Text(stringResource(Res.string.backup_details))
+      }
     }
   }
 }
@@ -354,39 +380,17 @@ fun TransferControls(
 private fun ActionButton(
   icon: DrawableResource,
   label: org.jetbrains.compose.resources.StringResource,
-  tonal: Boolean = false,
-  activeSurface: Boolean = false,
+  primary: Boolean = false,
   onClick: () -> Unit,
 ) {
   val inner: @Composable () -> Unit = {
-    Icon(painterResource(icon), null, Modifier.size(ButtonDefaults.IconSize))
-    Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+    Icon(painterResource(icon), null, Modifier.size(18.dp))
+    Spacer(Modifier.width(6.dp))
     Text(stringResource(label))
   }
-  if (tonal) {
-    val scheme = MaterialTheme.colorScheme
-    val colors =
-      if (activeSurface) {
-        ButtonDefaults.filledTonalButtonColors(
-          containerColor = scheme.surfaceContainerLowest,
-          contentColor = scheme.onSurface,
-        )
-      } else {
-        ButtonDefaults.filledTonalButtonColors()
-      }
-    FilledTonalButton(onClick = onClick, shapes = ButtonDefaults.shapes(), colors = colors) { inner() }
-  } else if (activeSurface) {
-    // The default outline disappears on secondaryContainer.
-    val ink = MaterialTheme.colorScheme.onSecondaryContainer
-    OutlinedButton(
-      onClick = onClick,
-      shapes = ButtonDefaults.shapes(),
-      colors = ButtonDefaults.outlinedButtonColors(contentColor = ink),
-      border = BorderStroke(1.dp, ink.copy(alpha = 0.5f)),
-    ) {
-      inner()
-    }
+  if (primary) {
+    EnergyButton(onClick = onClick, hue = EnergyHue.Aqua) { inner() }
   } else {
-    OutlinedButton(onClick = onClick, shapes = ButtonDefaults.shapes()) { inner() }
+    EnergySecondaryButton(onClick = onClick) { inner() }
   }
 }

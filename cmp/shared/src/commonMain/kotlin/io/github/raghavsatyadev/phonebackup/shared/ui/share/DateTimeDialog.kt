@@ -3,16 +3,12 @@ package io.github.raghavsatyadev.phonebackup.shared.ui.share
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimeInput
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberDatePickerState
@@ -26,7 +22,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.DialogProperties
+import io.github.raghavsatyadev.appkit.energy.EnergyButton
+import io.github.raghavsatyadev.appkit.energy.EnergyDialog
+import io.github.raghavsatyadev.appkit.energy.EnergyGhostButton
+import io.github.raghavsatyadev.appkit.energy.EnergyHue
 import io.github.raghavsatyadev.phonebackup.shared.resources.Res
 import io.github.raghavsatyadev.phonebackup.shared.resources.action_cancel
 import io.github.raghavsatyadev.phonebackup.shared.resources.action_next
@@ -46,8 +45,11 @@ import org.jetbrains.compose.resources.stringResource
 /** Date picker, then time picker. Material3 pickers work in UTC millis, so convert at the edges. */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalTime::class)
 @Composable
-fun DateTimeDialog(initial: LocalDateTime, onDismiss: () -> Unit, onConfirm: (LocalDateTime) -> Unit) {
-  // U3: rememberSaveable keeps the selected date & step across configuration changes / rotation.
+fun DateTimeDialog(
+  initial: LocalDateTime,
+  onDismiss: () -> Unit,
+  onConfirm: (LocalDateTime) -> Unit,
+) {
   var pickedDateIso by rememberSaveable { mutableStateOf<String?>(null) }
   val date = pickedDateIso?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
   val use24Hour = isSystem24HourFormat()
@@ -59,30 +61,34 @@ fun DateTimeDialog(initial: LocalDateTime, onDismiss: () -> Unit, onConfirm: (Lo
     DatePickerDialog(
       onDismissRequest = onDismiss,
       confirmButton = {
-        TextButton(
+        EnergyButton(
           onClick = {
-            val millis = dateState.selectedDateMillis ?: return@TextButton
-            pickedDateIso = Instant.fromEpochMilliseconds(millis).toLocalDateTime(TimeZone.UTC).date.toString()
+            val millis = dateState.selectedDateMillis ?: return@EnergyButton
+            pickedDateIso =
+              Instant.fromEpochMilliseconds(millis).toLocalDateTime(TimeZone.UTC).date.toString()
           },
           enabled = dateState.selectedDateMillis != null,
+          hue = EnergyHue.Aqua,
         ) {
           Text(stringResource(Res.string.action_next))
         }
       },
-      dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.action_cancel)) } },
+      dismissButton = {
+        EnergyGhostButton(onClick = onDismiss) { Text(stringResource(Res.string.action_cancel)) }
+      },
     ) {
       DatePicker(state = dateState, modifier = Modifier.verticalScroll(rememberScrollState()))
     }
   } else {
     val timeState = rememberTimePickerState(initial.hour, initial.minute, is24Hour = use24Hour)
-    AlertDialog(
-      modifier = Modifier.padding(horizontal = 16.dp).widthIn(max = 520.dp).fillMaxWidth(),
-      properties = DialogProperties(usePlatformDefaultWidth = false),
+    EnergyDialog(
       onDismissRequest = onDismiss,
       title = { Text(stringResource(Res.string.date_dialog_title)) },
       text = {
-        // U3: use compact TimeInput on short screens (landscape) and allow scrolling so buttons stay reachable.
-        BoxWithConstraints(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        BoxWithConstraints(
+          modifier = Modifier.fillMaxWidth(),
+          contentAlignment = Alignment.Center,
+        ) {
           Column(
             modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -96,13 +102,20 @@ fun DateTimeDialog(initial: LocalDateTime, onDismiss: () -> Unit, onConfirm: (Lo
         }
       },
       confirmButton = {
-        TextButton(
-          onClick = { onConfirm(LocalDateTime(date, LocalTime(timeState.hour, timeState.minute, initial.second))) }
+        EnergyButton(
+          onClick = {
+            onConfirm(
+              LocalDateTime(date, LocalTime(timeState.hour, timeState.minute, initial.second))
+            )
+          },
+          hue = EnergyHue.Aqua,
         ) {
           Text(stringResource(Res.string.action_ok))
         }
       },
-      dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.action_cancel)) } },
+      dismissButton = {
+        EnergyGhostButton(onClick = onDismiss) { Text(stringResource(Res.string.action_cancel)) }
+      },
     )
   }
 }

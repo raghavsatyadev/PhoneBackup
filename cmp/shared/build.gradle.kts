@@ -39,6 +39,7 @@ kotlin {
       // api so the app modules can initialize and host them.
       api(appkit.bundles.appkit.diagnostics)
       api(appkit.bundles.appkit.theme)
+      api(appkit.bundles.appkit.energy)
       api(appkit.bundles.appkit.ui)
       api(appkit.appkit.ui.motion)
       api(appkit.appkit.onboarding)

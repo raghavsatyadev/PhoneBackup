@@ -1,8 +1,5 @@
-@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
-
 package io.github.raghavsatyadev.phonebackup.shared.ui.onboarding
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -12,19 +9,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -44,6 +31,14 @@ import androidx.compose.ui.tooling.preview.AndroidUiModes
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.github.raghavsatyadev.appkit.energy.EnergyBadge
+import io.github.raghavsatyadev.appkit.energy.EnergyGhostButton
+import io.github.raghavsatyadev.appkit.energy.EnergyHue
+import io.github.raghavsatyadev.appkit.energy.EnergyOpenRing
+import io.github.raghavsatyadev.appkit.energy.EnergySecondaryButton
+import io.github.raghavsatyadev.appkit.energy.EnergySectionHeader
+import io.github.raghavsatyadev.appkit.energy.EnergyTextField
+import io.github.raghavsatyadev.appkit.energy.GlassPanel
 import io.github.raghavsatyadev.appkit.onboarding.OnboardingAnswers
 import io.github.raghavsatyadev.phonebackup.shared.data.FoundServer
 import io.github.raghavsatyadev.phonebackup.shared.resources.Res
@@ -68,18 +63,21 @@ import io.github.raghavsatyadev.phonebackup.shared.resources.onb_phone_pair_manu
 import io.github.raghavsatyadev.phonebackup.shared.resources.onb_phone_pair_manual_toggle
 import io.github.raghavsatyadev.phonebackup.shared.resources.onb_phone_pair_paired
 import io.github.raghavsatyadev.phonebackup.shared.resources.onb_phone_pair_refused
-import io.github.raghavsatyadev.phonebackup.shared.resources.onb_phone_pair_slow_hint
-import kotlinx.coroutines.delay
 import io.github.raghavsatyadev.phonebackup.shared.resources.onb_phone_pair_searching
+import io.github.raghavsatyadev.phonebackup.shared.resources.onb_phone_pair_slow_hint
 import io.github.raghavsatyadev.phonebackup.shared.resources.servers_paired
 import io.github.raghavsatyadev.phonebackup.shared.ui.PreviewTheme
+import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 internal const val KEY_MANUAL_ADDRESS = "manual_pc_address"
 internal const val FLAG_SHOW_MANUAL = "show_manual_pc_address"
 
-/** In-place phone pairing UI: discovery list, local network prompt, 6-digit code, and manual IP. */
+/**
+ * In-place Borealis phone pairing UI: discovery list, local network prompt, 6-digit code, manual
+ * IP.
+ */
 @Composable
 internal fun PhonePairStepBody(
   state: PhoneBackupOnboardingState,
@@ -95,10 +93,10 @@ internal fun PhonePairStepBody(
 
   Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
     if (state.isPaired) {
-      Surface(
-        color = colors.primaryContainer,
-        contentColor = colors.onPrimaryContainer,
+      GlassPanel(
         shape = RoundedCornerShape(20.dp),
+        hue = EnergyHue.Emerald,
+        glow = { 0.55f },
         modifier = Modifier.fillMaxWidth(),
       ) {
         Row(
@@ -106,16 +104,23 @@ internal fun PhonePairStepBody(
           verticalAlignment = Alignment.CenterVertically,
           horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-          Icon(painterResource(Res.drawable.ic_check_circle), null, modifier = Modifier.size(22.dp))
+          Icon(
+            painterResource(Res.drawable.ic_check_circle),
+            null,
+            tint = colors.secondary,
+            modifier = Modifier.size(22.dp),
+          )
           Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
-              text = stringResource(Res.string.onb_phone_pair_paired, state.pairedServerName.orEmpty()),
+              text =
+                stringResource(Res.string.onb_phone_pair_paired, state.pairedServerName.orEmpty()),
               style = MaterialTheme.typography.titleSmall,
               fontWeight = FontWeight.SemiBold,
             )
             Text(
               text = state.pairedServerAddress.orEmpty(),
               style = MaterialTheme.typography.bodySmall,
+              color = colors.onSurfaceVariant,
             )
           }
         }
@@ -123,22 +128,14 @@ internal fun PhonePairStepBody(
     }
 
     if (state.permissions.localNetworkNeeded && !state.permissions.localNetworkGranted) {
-      Surface(
-        color = colors.surfaceContainerLow,
-        shape = RoundedCornerShape(20.dp),
-        border = BorderStroke(1.dp, colors.outlineVariant),
-        modifier = Modifier.fillMaxWidth(),
-      ) {
+      GlassPanel(shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
           Text(
             text = stringResource(Res.string.onb_phone_pair_allow_lan),
             style = MaterialTheme.typography.bodyMedium,
             color = colors.onSurfaceVariant,
           )
-          FilledTonalButton(
-            onClick = state.permissions.onRequestLocalNetwork,
-            shapes = ButtonDefaults.shapes(),
-          ) {
+          EnergySecondaryButton(onClick = state.permissions.onRequestLocalNetwork) {
             Text(stringResource(Res.string.onb_phone_pair_allow_lan_btn))
           }
         }
@@ -148,9 +145,10 @@ internal fun PhonePairStepBody(
     when (val session = state.pairSession) {
       PhonePairSession.Idle -> Unit
       is PhonePairSession.Asking -> {
-        Surface(
-          color = colors.surfaceContainerLow,
+        GlassPanel(
           shape = RoundedCornerShape(20.dp),
+          hue = EnergyHue.Aqua,
+          glow = { 0.35f },
           modifier = Modifier.fillMaxWidth(),
         ) {
           Row(
@@ -158,24 +156,26 @@ internal fun PhonePairStepBody(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
           ) {
-            CircularProgressIndicator(modifier = Modifier.size(22.dp), strokeWidth = 2.5.dp)
+            EnergyOpenRing(hue = EnergyHue.Aqua, size = 22.dp)
             Text(
               text = stringResource(Res.string.onb_phone_pair_asking, session.name),
               style = MaterialTheme.typography.bodyMedium,
               modifier = Modifier.weight(1f),
             )
-            TextButton(onClick = onCancelPair, shapes = ButtonDefaults.shapes()) {
+            EnergyGhostButton(onClick = onCancelPair) {
               Text(stringResource(Res.string.action_cancel))
             }
           }
         }
       }
       is PhonePairSession.Waiting -> {
-        val formatted = if (session.code.length == 6) "${session.code.take(3)} ${session.code.drop(3)}" else session.code
-        Surface(
-          color = colors.surfaceContainerLow,
+        val formatted =
+          if (session.code.length == 6) "${session.code.take(3)} ${session.code.drop(3)}"
+          else session.code
+        GlassPanel(
           shape = RoundedCornerShape(20.dp),
-          border = BorderStroke(1.dp, colors.primary.copy(alpha = 0.4f)),
+          hue = EnergyHue.Aqua,
+          glow = { 0.65f },
           modifier = Modifier.fillMaxWidth(),
         ) {
           Column(
@@ -188,9 +188,10 @@ internal fun PhonePairStepBody(
               style = MaterialTheme.typography.bodyMedium,
               textAlign = TextAlign.Center,
             )
-            Card(
+            GlassPanel(
               shape = MaterialTheme.shapes.large,
-              colors = CardDefaults.cardColors(containerColor = colors.primaryContainer),
+              hue = EnergyHue.Aqua,
+              glow = { 0.50f },
               modifier = Modifier.fillMaxWidth(),
             ) {
               Text(
@@ -200,14 +201,13 @@ internal fun PhonePairStepBody(
                 fontSize = 36.sp,
                 letterSpacing = 5.sp,
                 textAlign = TextAlign.Center,
-                color = colors.onPrimaryContainer,
                 modifier =
                   Modifier.fillMaxWidth().padding(vertical = 16.dp).semantics {
                     contentDescription = session.code.toList().joinToString(" ")
                   },
               )
             }
-            TextButton(onClick = onCancelPair, shapes = ButtonDefaults.shapes()) {
+            EnergyGhostButton(onClick = onCancelPair) {
               Text(stringResource(Res.string.action_cancel))
             }
           }
@@ -227,25 +227,29 @@ internal fun PhonePairStepBody(
         PairErrorCard(
           text =
             stringResource(
-              if (session.refused) Res.string.onb_phone_pair_refused else Res.string.onb_phone_pair_failed,
+              if (session.refused) Res.string.onb_phone_pair_refused
+              else Res.string.onb_phone_pair_failed,
               session.name,
             ),
           onRetry = { onStartPair(session.address, session.name) },
         )
     }
 
-    if (state.pairSession !is PhonePairSession.Waiting && state.pairSession !is PhonePairSession.Asking) {
+    if (
+      state.pairSession !is PhonePairSession.Waiting &&
+        state.pairSession !is PhonePairSession.Asking
+    ) {
       if (state.foundServers.isNotEmpty()) {
-        Text(
-          text = stringResource(Res.string.onb_phone_pair_found),
-          style = MaterialTheme.typography.titleSmall,
-          color = colors.primary,
+        EnergySectionHeader(
+          title = stringResource(Res.string.onb_phone_pair_found),
+          hue = EnergyHue.Aqua,
         )
         state.foundServers.forEach { pc ->
           DiscoveredPcCard(
             pc = pc,
-            alreadyPaired = state.pairedServerId.isNotBlank() && state.pairedServerId == pc.serverId ||
-              state.pairedServerAddress == pc.address,
+            alreadyPaired =
+              state.pairedServerId.isNotBlank() && state.pairedServerId == pc.serverId ||
+                state.pairedServerAddress == pc.address,
             onPair = { onStartPair(pc.address, pc.name.ifBlank { pc.address }) },
           )
         }
@@ -255,11 +259,7 @@ internal fun PhonePairStepBody(
           delay(5_000L)
           showSlowHint = true
         }
-        Surface(
-          color = colors.surfaceContainerLow,
-          shape = RoundedCornerShape(18.dp),
-          modifier = Modifier.fillMaxWidth(),
-        ) {
+        GlassPanel(shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
           Column(
             modifier = Modifier.padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -268,7 +268,7 @@ internal fun PhonePairStepBody(
               verticalAlignment = Alignment.CenterVertically,
               horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-              CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.5.dp)
+              EnergyOpenRing(hue = EnergyHue.Aqua, size = 20.dp)
               Text(
                 text = stringResource(Res.string.onb_phone_pair_searching),
                 style = MaterialTheme.typography.bodyMedium,
@@ -286,24 +286,31 @@ internal fun PhonePairStepBody(
         }
       }
 
-      TextButton(
+      EnergyGhostButton(
         onClick = { onUpdateAnswers { it.withFlag(FLAG_SHOW_MANUAL, !showManual) } },
-        shapes = ButtonDefaults.shapes(),
+        hue = EnergyHue.Aqua,
       ) {
-        Text(stringResource(if (showManual) Res.string.onb_phone_pair_manual_hide else Res.string.onb_phone_pair_manual_toggle))
+        Text(
+          stringResource(
+            if (showManual) Res.string.onb_phone_pair_manual_hide
+            else Res.string.onb_phone_pair_manual_toggle
+          )
+        )
       }
 
       if (showManual) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-          OutlinedTextField(
+          EnergyTextField(
             value = manualAddress,
             onValueChange = { value -> onUpdateAnswers { it.withText(KEY_MANUAL_ADDRESS, value) } },
-            label = { Text(stringResource(Res.string.address_label)) },
-            placeholder = { Text(stringResource(Res.string.address_placeholder)) },
-            leadingIcon = { Icon(painterResource(Res.drawable.ic_wifi), null) },
+            label = stringResource(Res.string.address_label),
+            placeholder = stringResource(Res.string.address_placeholder),
+            leadingIcon = {
+              Icon(painterResource(Res.drawable.ic_wifi), null, Modifier.size(18.dp))
+            },
             singleLine = true,
-            shape = MaterialTheme.shapes.medium,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
+            keyboardOptions =
+              KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
             keyboardActions =
               KeyboardActions(
                 onDone = {
@@ -313,13 +320,12 @@ internal fun PhonePairStepBody(
               ),
             modifier = Modifier.fillMaxWidth(),
           )
-          FilledTonalButton(
+          EnergySecondaryButton(
             onClick = {
               val trimmed = manualAddress.trim()
               if (trimmed.isNotEmpty()) onStartPair(trimmed, trimmed)
             },
             enabled = manualAddress.trim().isNotEmpty(),
-            shapes = ButtonDefaults.shapes(),
           ) {
             Text(stringResource(Res.string.action_pair))
           }
@@ -330,16 +336,12 @@ internal fun PhonePairStepBody(
 }
 
 @Composable
-private fun DiscoveredPcCard(
-  pc: FoundServer,
-  alreadyPaired: Boolean,
-  onPair: () -> Unit,
-) {
+private fun DiscoveredPcCard(pc: FoundServer, alreadyPaired: Boolean, onPair: () -> Unit) {
   val colors = MaterialTheme.colorScheme
-  Surface(
-    color = if (alreadyPaired) colors.secondaryContainer else colors.surfaceContainerLow,
+  GlassPanel(
     shape = RoundedCornerShape(18.dp),
-    border = BorderStroke(1.dp, if (alreadyPaired) colors.primary.copy(alpha = 0.4f) else colors.outlineVariant),
+    hue = if (alreadyPaired) EnergyHue.Emerald else null,
+    glow = { if (alreadyPaired) 0.45f else 0f },
     modifier = Modifier.fillMaxWidth(),
   ) {
     Row(
@@ -361,16 +363,9 @@ private fun DiscoveredPcCard(
         )
       }
       if (alreadyPaired) {
-        Text(
-          text = stringResource(Res.string.servers_paired),
-          style = MaterialTheme.typography.labelLarge,
-          color = colors.primary,
-          fontWeight = FontWeight.SemiBold,
-        )
+        EnergyBadge(hue = EnergyHue.Emerald) { Text(stringResource(Res.string.servers_paired)) }
       } else {
-        FilledTonalButton(onClick = onPair, shapes = ButtonDefaults.shapes()) {
-          Text(stringResource(Res.string.action_pair))
-        }
+        EnergySecondaryButton(onClick = onPair) { Text(stringResource(Res.string.action_pair)) }
       }
     }
   }
@@ -378,21 +373,26 @@ private fun DiscoveredPcCard(
 
 @Composable
 private fun PairErrorCard(text: String, onRetry: () -> Unit) {
-  val colors = MaterialTheme.colorScheme
-  Surface(
-    color = colors.errorContainer,
-    contentColor = colors.onErrorContainer,
+  GlassPanel(
     shape = RoundedCornerShape(18.dp),
+    hue = EnergyHue.Coral,
+    glow = { 0.55f },
     modifier = Modifier.fillMaxWidth(),
   ) {
     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-      Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Icon(painterResource(Res.drawable.ic_error), null, modifier = Modifier.size(20.dp))
+      Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+      ) {
+        Icon(
+          painterResource(Res.drawable.ic_error),
+          null,
+          tint = MaterialTheme.colorScheme.error,
+          modifier = Modifier.size(20.dp),
+        )
         Text(text = text, style = MaterialTheme.typography.bodyMedium)
       }
-      OutlinedButton(onClick = onRetry, shapes = ButtonDefaults.shapes()) {
-        Text(stringResource(Res.string.action_try_again))
-      }
+      EnergySecondaryButton(onClick = onRetry) { Text(stringResource(Res.string.action_try_again)) }
     }
   }
 }
@@ -404,7 +404,8 @@ private fun PhonePairWaitingLightPreview() {
     PhonePairStepBody(
       state =
         PhoneBackupOnboardingState(
-          foundServers = listOf(FoundServer("srv-1", "Living Room PC", listOf("192.168.1.20"), 9877)),
+          foundServers =
+            listOf(FoundServer("srv-1", "Living Room PC", listOf("192.168.1.20"), 9877)),
           pairSession = PhonePairSession.Waiting("Living Room PC", "192.168.1.20", "428913"),
         ),
       answers = OnboardingAnswers(),
@@ -431,7 +432,8 @@ private fun PhonePairPairedDarkPreview() {
           pairedServerId = "srv-1",
           pairedServerName = "Living Room PC",
           pairedServerAddress = "192.168.1.20",
-          foundServers = listOf(FoundServer("srv-1", "Living Room PC", listOf("192.168.1.20"), 9877)),
+          foundServers =
+            listOf(FoundServer("srv-1", "Living Room PC", listOf("192.168.1.20"), 9877)),
         ),
       answers = OnboardingAnswers().withFlag(FLAG_SHOW_MANUAL, true),
       onUpdateAnswers = {},

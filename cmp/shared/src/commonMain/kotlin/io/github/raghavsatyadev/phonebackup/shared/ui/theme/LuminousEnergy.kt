@@ -7,6 +7,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
@@ -14,15 +15,16 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -35,46 +37,49 @@ import androidx.compose.ui.tooling.preview.AndroidUiModes
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import io.github.raghavsatyadev.appkit.energy.AuroraShape
+import io.github.raghavsatyadev.appkit.energy.EnergyHue
+import io.github.raghavsatyadev.appkit.energy.GlassPanel
+import io.github.raghavsatyadev.appkit.energy.aurora
+import io.github.raghavsatyadev.appkit.energy.fill
+import io.github.raghavsatyadev.appkit.energy.rememberContinuousEnergyTime
 import io.github.raghavsatyadev.phonebackup.shared.ui.PreviewTheme
 
 /**
- * Calm hue-shifted luminous pulse line anchored to an active sync or face-indexing surface.
- * Derived from PhoneBackup's teal primary and warm amber tertiary seeds (±15° hue-shifted
- * luminance); falls back to a static gradient bar when animations are off.
+ * Hue-shifted luminous pulse strip anchored to an active LAN sync or face-indexing surface. Uses
+ * Borealis Aqua-to-Emerald energy fill; holds still when animations are off.
  */
 @Composable
 fun LuminousPulseStrip(
   active: Boolean,
   modifier: Modifier = Modifier,
-  height: Dp = 3.dp,
+  height: Dp = 4.dp,
+  hue: EnergyHue = EnergyHue.Aqua,
 ) {
-  // Only a moving strip owns an infinite transition; a still one draws at the middle phase.
   val phase: State<Float>? =
     if (active && animationsEnabled()) {
       rememberInfiniteTransition(label = "luminousStrip")
         .animateFloat(
           initialValue = 0f,
           targetValue = 1f,
-          animationSpec = infiniteRepeatable(tween(2200, easing = LinearEasing), RepeatMode.Reverse),
+          animationSpec =
+            infiniteRepeatable(tween(2200, easing = LinearEasing), RepeatMode.Reverse),
           label = "phase",
         )
     } else {
       null
     }
-  val scheme = MaterialTheme.colorScheme
-  val track = scheme.surfaceContainerHighest.copy(alpha = 0.65f)
-  val primary = scheme.primary
-  val warm = scheme.tertiary
-  val glow = scheme.primaryContainer
+  val track = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
+  val stops = hue.fill()
   Canvas(modifier.fillMaxWidth().height(height).clip(CircleShape)) {
     drawRect(track)
     if (!active) return@Canvas
-    val span = size.width * 0.55f
-    val center = size.width * (0.15f + 0.70f * (phase?.value ?: 0.5f))
+    val span = size.width * 0.52f
+    val center = size.width * (0.16f + 0.68f * (phase?.value ?: 0.5f))
     drawRoundRect(
       brush =
         Brush.horizontalGradient(
-          colors = listOf(Color.Transparent, primary.copy(alpha = 0.85f), warm.copy(alpha = 0.72f), glow.copy(alpha = 0.9f), Color.Transparent),
+          colors = listOf(Color.Transparent) + stops + listOf(Color.Transparent),
           startX = center - span,
           endX = center + span,
         ),
@@ -84,28 +89,30 @@ fun LuminousPulseStrip(
 }
 
 /**
- * Target-anchored hue-shifted luminous border for active processing cards (device discovery,
- * face indexing). Static tinted border when [animationsEnabled] is false.
+ * Target-anchored hue-shifted luminous border for active processing cards (device discovery, face
+ * indexing). Static tinted border when [animationsEnabled] is false.
  */
-fun Modifier.luminousEnergyBorder(active: Boolean, shape: Shape, strokeWidth: Dp = 1.5.dp): Modifier = composed {
+fun Modifier.luminousEnergyBorder(
+  active: Boolean,
+  shape: Shape,
+  strokeWidth: Dp = 1.5.dp,
+  hue: EnergyHue = EnergyHue.Aqua,
+): Modifier = composed {
   if (!active) return@composed this
-  // Static border, with no infinite transition, when animations are off.
   val phase: State<Float>? =
     if (animationsEnabled()) {
       rememberInfiniteTransition(label = "luminousBorder")
         .animateFloat(
           initialValue = 0f,
           targetValue = 1f,
-          animationSpec = infiniteRepeatable(tween(3200, easing = LinearEasing), RepeatMode.Reverse),
+          animationSpec =
+            infiniteRepeatable(tween(3200, easing = LinearEasing), RepeatMode.Reverse),
           label = "borderPhase",
         )
     } else {
       null
     }
-  val scheme = MaterialTheme.colorScheme
-  val c1 = scheme.primary.copy(alpha = 0.55f)
-  val c2 = scheme.tertiary.copy(alpha = 0.45f)
-  val c3 = scheme.primaryContainer.copy(alpha = 0.70f)
+  val stops = hue.fill()
   drawWithContent {
     drawContent()
     val outline = shape.createOutline(size, layoutDirection, this)
@@ -114,7 +121,7 @@ fun Modifier.luminousEnergyBorder(active: Boolean, shape: Shape, strokeWidth: Dp
       outline = outline,
       brush =
         Brush.linearGradient(
-          colors = listOf(c1, c3, c2, c1),
+          colors = stops + stops.first(),
           start = Offset(shift, 0f),
           end = Offset(size.width + shift, size.height),
         ),
@@ -124,41 +131,38 @@ fun Modifier.luminousEnergyBorder(active: Boolean, shape: Shape, strokeWidth: Dp
 }
 
 /**
- * Translucent "1 + 1 = 3" hue-shifted surface backdrop for editorial contact-sheet heroes:
- * two overlapping low-alpha domain washes (teal primary + warm amber tertiary) ignite a third
- * intermediate tone without losing text contrast.
+ * Borealis smoked/frost glass hero panel with an anchored aurora glow for editorial contact-sheet
+ * banners and LAN discovery cards.
  */
 @Composable
 fun LuminousContactSheetHero(
   modifier: Modifier = Modifier,
-  shape: Shape = MaterialTheme.shapes.extraLarge,
+  shape: CornerBasedShape = MaterialTheme.shapes.extraLarge,
   active: Boolean = false,
+  hue: EnergyHue = EnergyHue.Aqua,
   content: @Composable BoxScope.() -> Unit,
 ) {
-  val scheme = MaterialTheme.colorScheme
-  val base = scheme.surfaceContainerLow
-  val washA = scheme.primary.copy(alpha = 0.14f)
-  val washB = scheme.tertiary.copy(alpha = 0.12f)
-  Box(
-    modifier =
-      modifier
-        .clip(shape)
-        .luminousEnergyBorder(active = active, shape = shape)
-        .drawBehind {
-          drawRect(base)
-          drawCircle(
-            brush = Brush.radialGradient(listOf(washA, Color.Transparent), Offset(size.width * 0.18f, size.height * 0.15f), size.maxDimension * 0.85f),
-            radius = size.maxDimension * 0.85f,
-            center = Offset(size.width * 0.18f, size.height * 0.15f),
-          )
-          drawCircle(
-            brush = Brush.radialGradient(listOf(washB, Color.Transparent), Offset(size.width * 0.86f, size.height * 0.85f), size.maxDimension * 0.75f),
-            radius = size.maxDimension * 0.75f,
-            center = Offset(size.width * 0.86f, size.height * 0.85f),
-          )
-        },
-    content = content,
-  )
+  val auroraTime =
+    if (active && animationsEnabled()) rememberContinuousEnergyTime()
+    else remember { mutableFloatStateOf(0f) }
+  GlassPanel(
+    modifier = modifier.luminousEnergyBorder(active = active, shape = shape, hue = hue),
+    shape = shape,
+    hue = if (active) hue else null,
+    glow = { if (active) 0.85f else 0.35f },
+  ) {
+    Box(
+      modifier =
+        Modifier.fillMaxWidth()
+          .aurora(
+            hue = { hue },
+            shape = AuroraShape.ARC,
+            time = auroraTime,
+            gain = { if (active) 0.42f else 0.24f },
+          ),
+      content = content,
+    )
+  }
 }
 
 @Preview(name = "Luminous Hero - Light", showBackground = true, widthDp = 380)
@@ -183,7 +187,7 @@ private fun LuminousHeroLightPreview() {
 @Composable
 private fun LuminousHeroDarkPreview() {
   PreviewTheme(dark = true) {
-    Surface {
+    Box(Modifier.background(MaterialTheme.colorScheme.background)) {
       LuminousContactSheetHero(active = true, modifier = Modifier.fillMaxWidth().padding(16.dp)) {
         Column(Modifier.padding(16.dp)) {
           Text("Finding faces locally", style = MaterialTheme.typography.titleMedium)

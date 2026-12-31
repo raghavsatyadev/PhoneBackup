@@ -1,8 +1,5 @@
-@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
-
 package io.github.raghavsatyadev.phonebackup.shared.ui.onboarding
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -12,16 +9,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -34,6 +23,12 @@ import androidx.compose.ui.tooling.preview.AndroidUiModes
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.github.raghavsatyadev.appkit.energy.EnergyButton
+import io.github.raghavsatyadev.appkit.energy.EnergyHue
+import io.github.raghavsatyadev.appkit.energy.EnergyOpenRing
+import io.github.raghavsatyadev.appkit.energy.EnergySecondaryButton
+import io.github.raghavsatyadev.appkit.energy.EnergyTextField
+import io.github.raghavsatyadev.appkit.energy.GlassPanel
 import io.github.raghavsatyadev.appkit.onboarding.OnboardingAnswers
 import io.github.raghavsatyadev.phonebackup.shared.resources.Res
 import io.github.raghavsatyadev.phonebackup.shared.resources.action_browse
@@ -67,7 +62,10 @@ import org.jetbrains.compose.resources.stringResource
 internal const val KEY_FOLDER_DRAFT = "pc_folder_draft"
 internal const val KEY_FOLDER_APPLIED = "pc_folder_applied"
 
-/** In-place PC backup folder chooser showing current path, native browse, and real free space. */
+/**
+ * In-place Borealis PC backup folder chooser showing current path, native browse, and real free
+ * space.
+ */
 @Composable
 internal fun PcFolderStepBody(
   state: PhoneBackupOnboardingState,
@@ -82,7 +80,9 @@ internal fun PcFolderStepBody(
   val applied = answers.text(KEY_FOLDER_APPLIED)
   LaunchedEffect(serverPath) {
     if (!serverPath.isNullOrBlank() && serverPath != applied) {
-      onUpdateAnswers { it.withText(KEY_FOLDER_APPLIED, serverPath).withText(KEY_FOLDER_DRAFT, serverPath) }
+      onUpdateAnswers {
+        it.withText(KEY_FOLDER_APPLIED, serverPath).withText(KEY_FOLDER_DRAFT, serverPath)
+      }
     }
   }
   val draft = answers.text(KEY_FOLDER_DRAFT) ?: serverPath.orEmpty()
@@ -91,8 +91,11 @@ internal fun PcFolderStepBody(
 
   Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
     if (serverPath == null && state.folderStatus is FolderEditStatus.Idle) {
-      Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+      Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+      ) {
+        EnergyOpenRing(hue = EnergyHue.Aqua, size = 18.dp)
         Text(
           text = stringResource(Res.string.onb_pc_folder_loading),
           style = MaterialTheme.typography.bodyMedium,
@@ -101,13 +104,12 @@ internal fun PcFolderStepBody(
       }
     }
 
-    OutlinedTextField(
+    EnergyTextField(
       value = draft,
       onValueChange = { value -> onUpdateAnswers { it.withText(KEY_FOLDER_DRAFT, value) } },
-      label = { Text(stringResource(Res.string.folder_label)) },
-      leadingIcon = { Icon(painterResource(Res.drawable.ic_folder), null) },
+      label = stringResource(Res.string.folder_label),
+      leadingIcon = { Icon(painterResource(Res.drawable.ic_folder), null, Modifier.size(18.dp)) },
       singleLine = true,
-      shape = MaterialTheme.shapes.medium,
       modifier = Modifier.fillMaxWidth(),
     )
 
@@ -126,21 +128,23 @@ internal fun PcFolderStepBody(
       )
     }
 
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-      OutlinedButton(
+    Row(
+      horizontalArrangement = Arrangement.spacedBy(10.dp),
+      verticalAlignment = Alignment.CenterVertically,
+    ) {
+      EnergySecondaryButton(
         onClick = onBrowseFolder,
         enabled = state.folderStatus !is FolderEditStatus.Saving,
-        shapes = ButtonDefaults.shapes(),
       ) {
-        Icon(painterResource(Res.drawable.ic_folder), null, Modifier.size(ButtonDefaults.IconSize))
-        Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+        Icon(painterResource(Res.drawable.ic_folder), null, Modifier.size(18.dp))
+        Spacer(Modifier.width(8.dp))
         Text(stringResource(Res.string.action_browse))
       }
       if (unsaved) {
-        FilledTonalButton(
+        EnergyButton(
           onClick = { onSaveFolder(draft.trim()) },
           enabled = state.folderStatus !is FolderEditStatus.Saving,
-          shapes = ButtonDefaults.shapes(),
+          hue = EnergyHue.Aqua,
         ) {
           Text(stringResource(Res.string.action_change_folder))
         }
@@ -148,12 +152,13 @@ internal fun PcFolderStepBody(
     }
 
     when (val status = state.folderStatus) {
-      FolderEditStatus.Idle, FolderEditStatus.Saving -> Unit
+      FolderEditStatus.Idle,
+      FolderEditStatus.Saving -> Unit
       is FolderEditStatus.Saved -> {
-        Surface(
-          color = colors.primaryContainer,
-          contentColor = colors.onPrimaryContainer,
+        GlassPanel(
           shape = RoundedCornerShape(16.dp),
+          hue = EnergyHue.Emerald,
+          glow = { 0.45f },
           modifier = Modifier.fillMaxWidth(),
         ) {
           Row(
@@ -161,8 +166,16 @@ internal fun PcFolderStepBody(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
           ) {
-            Icon(painterResource(Res.drawable.ic_check_circle), null, modifier = Modifier.size(18.dp))
-            Text(stringResource(Res.string.onb_pc_folder_saved), style = MaterialTheme.typography.bodyMedium)
+            Icon(
+              painterResource(Res.drawable.ic_check_circle),
+              null,
+              tint = colors.secondary,
+              modifier = Modifier.size(18.dp),
+            )
+            Text(
+              stringResource(Res.string.onb_pc_folder_saved),
+              style = MaterialTheme.typography.bodyMedium,
+            )
           }
         }
       }
@@ -177,7 +190,10 @@ internal fun PcFolderStepBody(
   }
 }
 
-/** In-place PC phone connection card: copyable LAN address + live pairing approval and status. */
+/**
+ * In-place Borealis PC phone connection card: copyable LAN address + live pairing approval and
+ * status.
+ */
 @Composable
 internal fun PcConnectStepBody(
   state: PhoneBackupOnboardingState,
@@ -189,14 +205,16 @@ internal fun PcConnectStepBody(
   val colors = MaterialTheme.colorScheme
   val lanAddress =
     state.localLanAddress
-      ?: state.pairedServerAddress?.takeUnless { it.startsWith("127.") || it.startsWith("localhost") }
+      ?: state.pairedServerAddress?.takeUnless {
+        it.startsWith("127.") || it.startsWith("localhost")
+      }
 
   Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
     if (!lanAddress.isNullOrBlank()) {
-      Surface(
-        color = colors.surfaceContainerLow,
+      GlassPanel(
         shape = RoundedCornerShape(20.dp),
-        border = BorderStroke(1.dp, colors.outlineVariant),
+        hue = EnergyHue.Aqua,
+        glow = { 0.30f },
         modifier = Modifier.fillMaxWidth(),
       ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -210,7 +228,12 @@ internal fun PcConnectStepBody(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
           ) {
-            Icon(painterResource(Res.drawable.ic_wifi), null, tint = colors.primary, modifier = Modifier.size(20.dp))
+            Icon(
+              painterResource(Res.drawable.ic_wifi),
+              null,
+              tint = colors.primary,
+              modifier = Modifier.size(20.dp),
+            )
             Text(
               text = lanAddress,
               style = MaterialTheme.typography.titleMedium,
@@ -220,17 +243,20 @@ internal fun PcConnectStepBody(
               overflow = TextOverflow.Ellipsis,
               modifier = Modifier.weight(1f),
             )
-            FilledTonalButton(
-              onClick = { onCopyLanAddress(lanAddress) },
-              shapes = ButtonDefaults.shapes(),
-            ) {
+            EnergySecondaryButton(onClick = { onCopyLanAddress(lanAddress) }) {
               Icon(
-                painter = painterResource(if (copiedLanAddress) Res.drawable.ic_check_circle else Res.drawable.ic_content_copy),
+                painter =
+                  painterResource(
+                    if (copiedLanAddress) Res.drawable.ic_check_circle
+                    else Res.drawable.ic_content_copy
+                  ),
                 contentDescription = null,
-                modifier = Modifier.size(ButtonDefaults.IconSize),
+                modifier = Modifier.size(16.dp),
               )
-              Spacer(Modifier.width(ButtonDefaults.IconSpacing))
-              Text(stringResource(if (copiedLanAddress) Res.string.onb_copied else Res.string.onb_copy))
+              Spacer(Modifier.width(6.dp))
+              Text(
+                stringResource(if (copiedLanAddress) Res.string.onb_copied else Res.string.onb_copy)
+              )
             }
           }
           Text(
@@ -252,15 +278,20 @@ internal fun PcConnectStepBody(
     val pairedName = state.desktopPairing.lastPairedPhoneName
     when {
       pending != null -> {
-        Surface(
-          color = colors.secondaryContainer,
-          contentColor = colors.onSecondaryContainer,
+        GlassPanel(
           shape = RoundedCornerShape(20.dp),
+          hue = EnergyHue.Aqua,
+          glow = { 0.65f },
           modifier = Modifier.fillMaxWidth(),
         ) {
           Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(
-              text = stringResource(Res.string.onb_pc_pair_request, pending.name.ifBlank { "Android phone" }, pending.ip),
+              text =
+                stringResource(
+                  Res.string.onb_pc_pair_request,
+                  pending.name.ifBlank { "Android phone" },
+                  pending.ip,
+                ),
               style = MaterialTheme.typography.titleSmall,
               fontWeight = FontWeight.SemiBold,
             )
@@ -272,16 +303,10 @@ internal fun PcConnectStepBody(
               letterSpacing = 4.sp,
             )
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-              Button(
-                onClick = { onDecidePair(pending.id, true) },
-                shapes = ButtonDefaults.shapes(),
-              ) {
+              EnergyButton(onClick = { onDecidePair(pending.id, true) }, hue = EnergyHue.Emerald) {
                 Text(stringResource(Res.string.onb_pc_pair_allow))
               }
-              OutlinedButton(
-                onClick = { onDecidePair(pending.id, false) },
-                shapes = ButtonDefaults.shapes(),
-              ) {
+              EnergySecondaryButton(onClick = { onDecidePair(pending.id, false) }) {
                 Text(stringResource(Res.string.onb_pc_pair_deny))
               }
             }
@@ -289,10 +314,10 @@ internal fun PcConnectStepBody(
         }
       }
       !pairedName.isNullOrBlank() -> {
-        Surface(
-          color = colors.primaryContainer,
-          contentColor = colors.onPrimaryContainer,
+        GlassPanel(
           shape = RoundedCornerShape(20.dp),
+          hue = EnergyHue.Emerald,
+          glow = { 0.50f },
           modifier = Modifier.fillMaxWidth(),
         ) {
           Row(
@@ -300,7 +325,12 @@ internal fun PcConnectStepBody(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
           ) {
-            Icon(painterResource(Res.drawable.ic_check_circle), null, modifier = Modifier.size(22.dp))
+            Icon(
+              painterResource(Res.drawable.ic_check_circle),
+              null,
+              tint = colors.secondary,
+              modifier = Modifier.size(22.dp),
+            )
             Text(
               text = stringResource(Res.string.onb_pc_paired_phone, pairedName),
               style = MaterialTheme.typography.titleSmall,
@@ -310,17 +340,13 @@ internal fun PcConnectStepBody(
         }
       }
       else -> {
-        Surface(
-          color = colors.surfaceContainerLow,
-          shape = RoundedCornerShape(18.dp),
-          modifier = Modifier.fillMaxWidth(),
-        ) {
+        GlassPanel(shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
           Row(
             modifier = Modifier.padding(14.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
           ) {
-            CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+            EnergyOpenRing(hue = EnergyHue.Aqua, size = 18.dp)
             Text(
               text = stringResource(Res.string.onb_pc_waiting_pair),
               style = MaterialTheme.typography.bodyMedium,
@@ -349,7 +375,9 @@ internal fun formatByteSize(bytes: Long): String {
     idx++
   }
   val rounded = (value * 10.0).roundToInt() / 10.0
-  val shown = if (rounded >= 10.0 || rounded % 1.0 == 0.0) rounded.roundToInt().toString() else rounded.toString()
+  val shown =
+    if (rounded >= 10.0 || rounded % 1.0 == 0.0) rounded.roundToInt().toString()
+    else rounded.toString()
   return "$shown ${units[idx]}"
 }
 
@@ -429,7 +457,8 @@ private fun PcConnectPendingDarkPreview() {
           localLanAddress = "192.168.1.42:9877",
           desktopPairing =
             DesktopPairingHost(
-              pendingRequests = listOf(PairRequestInfo("req-1", "Pixel 9 Pro", "428 913", "192.168.1.55")),
+              pendingRequests =
+                listOf(PairRequestInfo("req-1", "Pixel 9 Pro", "428 913", "192.168.1.55"))
             ),
         ),
       copiedLanAddress = false,

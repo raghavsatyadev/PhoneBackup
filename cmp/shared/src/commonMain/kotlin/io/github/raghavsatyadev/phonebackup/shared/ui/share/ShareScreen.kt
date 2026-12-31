@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 
 package io.github.raghavsatyadev.phonebackup.shared.ui.share
 
@@ -10,7 +10,9 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -19,25 +21,18 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -49,7 +44,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -63,6 +57,13 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
+import io.github.raghavsatyadev.appkit.energy.EnergyBar
+import io.github.raghavsatyadev.appkit.energy.EnergyCometPill
+import io.github.raghavsatyadev.appkit.energy.EnergyHue
+import io.github.raghavsatyadev.appkit.energy.EnergyScaffold
+import io.github.raghavsatyadev.appkit.energy.EnergySnackbarHost
+import io.github.raghavsatyadev.appkit.energy.GlassPanel
+import io.github.raghavsatyadev.appkit.energy.StageLight
 import io.github.raghavsatyadev.appkit.motion.AppMotion
 import io.github.raghavsatyadev.appkit.motion.FlyToTargetHost
 import io.github.raghavsatyadev.appkit.motion.rememberFlyToTargetState
@@ -93,7 +94,9 @@ fun ShareRoute(viewModel: ShareViewModel, onPickPhotos: () -> Unit, onOpenSettin
   LaunchedEffect(viewModel) {
     viewModel.messages.collect {
       val ok = it.text == Res.string.msg_upload_done
-      haptics.performHapticFeedback(if (ok) HapticFeedbackType.Confirm else HapticFeedbackType.Reject)
+      haptics.performHapticFeedback(
+        if (ok) HapticFeedbackType.Confirm else HapticFeedbackType.Reject
+      )
       snackbar.showSnackbar(getString(it.text, it.arg))
     }
   }
@@ -106,7 +109,10 @@ fun ShareRoute(viewModel: ShareViewModel, onPickPhotos: () -> Unit, onOpenSettin
   )
 }
 
-/** Stateless Share screen: setup banner, album/tag form, photo grid, upload bar, and date picker. */
+/**
+ * Stateless Borealis Share screen: StageLight, hero sync ring, organize glass, photo grid, and
+ * upload bar.
+ */
 @Composable
 fun ShareContent(
   state: ShareUiState,
@@ -116,15 +122,14 @@ fun ShareContent(
   modifier: Modifier = Modifier,
   snackbar: SnackbarHostState = remember { SnackbarHostState() },
 ) {
-  // The top bar slides away while scrolling so the photos get the screen.
-  val scroll = TopAppBarDefaults.enterAlwaysScrollBehavior()
   val bars = rememberHideOnScroll()
   val gridState = rememberLazyGridState()
   val showBottomProgress by remember { derivedStateOf { gridState.firstVisibleItemIndex > 0 } }
   var showOrganize by rememberSaveable { mutableStateOf(false) }
   val flyState = rememberFlyToTargetState()
-  // Track photos already confirmed finished so returning to the tab never replays old flights.
-  var seenFinishedIds by remember { mutableStateOf(state.photos.filter { it.isFinished }.map { it.id }.toSet()) }
+  var seenFinishedIds by remember {
+    mutableStateOf(state.photos.filter { it.isFinished }.map { it.id }.toSet())
+  }
   var inFlightIds by remember { mutableStateOf(emptySet<String>()) }
 
   LaunchedEffect(state.photos) {
@@ -151,27 +156,39 @@ fun ShareContent(
   val actualFinished = state.photos.count { it.isFinished }
   val activeInFlight = inFlightIds.count { id -> state.photos.any { it.id == id && it.isFinished } }
   val landedFinishedCount = (actualFinished - activeInFlight).coerceAtLeast(0)
+  val allDone = state.photos.isNotEmpty() && state.photos.all { it.isFinished }
+  val stageHue =
+    when {
+      allDone -> EnergyHue.Emerald
+      state.photos.any { it.status == UploadStatus.Failed } -> EnergyHue.Coral
+      else -> EnergyHue.Aqua
+    }
 
   FlyToTargetHost(state = flyState, modifier = modifier) {
-    Scaffold(
-      modifier = Modifier.imePadding().nestedScroll(bars.connection).nestedScroll(scroll.nestedScrollConnection),
-      containerColor = MaterialTheme.colorScheme.background,
+    EnergyScaffold(
+      modifier = Modifier.imePadding().nestedScroll(bars.connection),
       topBar = {
-        TopAppBar(
-          scrollBehavior = scroll,
-          colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
-          title = { Text(stringResource(Res.string.app_title)) },
-          actions = {
-            ThemeToggleButton()
-            ShareMenu(state, onEvent, onOpenSettings)
-          },
-        )
+        Row(
+          modifier =
+            Modifier.fillMaxWidth()
+              .statusBarsPadding()
+              .padding(horizontal = 16.dp, vertical = 10.dp),
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+          Text(
+            text = stringResource(Res.string.app_title),
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.weight(1f),
+          )
+          ThemeToggleButton()
+          ShareMenu(state, onEvent, onOpenSettings)
+        }
       },
-      snackbarHost = { SnackbarHost(snackbar) },
-      // Only while copying or uploading when photos are scrolled off-screen.
+      snackbarHost = { EnergySnackbarHost(snackbar) },
       bottomBar = {
         val motionOn = animationsEnabled()
-        // Keep the last busy state so the bar still has content while it slides out.
         val active = state.copying != null || state.isUploading
         var lastActive by remember { mutableStateOf(state) }
         if (active) lastActive = state
@@ -184,42 +201,46 @@ fun ShareContent(
         }
       },
     ) { padding ->
-      LazyVerticalGrid(
-        state = gridState,
-        columns = GridCells.Adaptive(minSize = 150.dp),
-        modifier = Modifier.fillMaxSize().padding(padding),
-        contentPadding = PaddingValues(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 32.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-      ) {
-        item(key = "hero", span = { GridItemSpan(maxLineSpan) }) {
-          ShareHeroCard(
-            state = state,
-            onEvent = onEvent,
-            onPickPhotos = onPickPhotos,
-            onOpenSettings = onOpenSettings,
-            landedFinishedCount = landedFinishedCount,
-            onOpenAlbum = { showOrganize = !showOrganize },
-          )
-        }
-        if (state.photos.isNotEmpty()) {
-          item(key = "organize", span = { GridItemSpan(maxLineSpan) }) {
-            OrganizeToggleSection(
+      Box(Modifier.fillMaxSize()) {
+        StageLight(hue = { stageHue }, gain = { 0.34f })
+        LazyVerticalGrid(
+          state = gridState,
+          columns = GridCells.Adaptive(minSize = 150.dp),
+          modifier = Modifier.fillMaxSize().padding(padding),
+          contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 108.dp),
+          horizontalArrangement = Arrangement.spacedBy(12.dp),
+          verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+          item(key = "hero", span = { GridItemSpan(maxLineSpan) }) {
+            ShareHeroCard(
               state = state,
-              expanded = showOrganize,
-              onToggle = { showOrganize = !showOrganize },
               onEvent = onEvent,
               onPickPhotos = onPickPhotos,
+              onOpenSettings = onOpenSettings,
+              landedFinishedCount = landedFinishedCount,
+              onOpenAlbum = { showOrganize = !showOrganize },
             )
           }
-          items(state.photos, key = { it.id }) { photo ->
-            PhotoTile(
-              photo = photo,
-              progress = if (photo.status == UploadStatus.Uploading) state.currentProgress else 0f,
-              onEditDate = { onEvent(ShareEvent.EditDate(DateTarget.One(photo.id))) },
-              onRemove = { onEvent(ShareEvent.RemovePhoto(photo.id)) },
-              modifier = Modifier.animateItem(),
-            )
+          if (state.photos.isNotEmpty()) {
+            item(key = "organize", span = { GridItemSpan(maxLineSpan) }) {
+              OrganizeToggleSection(
+                state = state,
+                expanded = showOrganize,
+                onToggle = { showOrganize = !showOrganize },
+                onEvent = onEvent,
+                onPickPhotos = onPickPhotos,
+              )
+            }
+            items(state.photos, key = { it.id }) { photo ->
+              PhotoTile(
+                photo = photo,
+                progress =
+                  if (photo.status == UploadStatus.Uploading) state.currentProgress else 0f,
+                onEditDate = { onEvent(ShareEvent.EditDate(DateTarget.One(photo.id))) },
+                onRemove = { onEvent(ShareEvent.RemovePhoto(photo.id)) },
+                modifier = Modifier.animateItem(),
+              )
+            }
           }
         }
       }
@@ -245,7 +266,9 @@ fun ShareContent(
 @Preview(name = "Empty Setup Needed - Light", showBackground = true, widthDp = 412, heightDp = 891)
 @Composable
 private fun ShareEmptySetupLightPreview() {
-  PreviewTheme(dark = false) { ShareContent(state = ShareUiState(), onEvent = {}, onPickPhotos = {}, onOpenSettings = {}) }
+  PreviewTheme(dark = false) {
+    ShareContent(state = ShareUiState(), onEvent = {}, onPickPhotos = {}, onOpenSettings = {})
+  }
 }
 
 @Preview(
@@ -257,7 +280,9 @@ private fun ShareEmptySetupLightPreview() {
 )
 @Composable
 private fun ShareEmptySetupDarkPreview() {
-  PreviewTheme(dark = true) { ShareContent(state = ShareUiState(), onEvent = {}, onPickPhotos = {}, onOpenSettings = {}) }
+  PreviewTheme(dark = true) {
+    ShareContent(state = ShareUiState(), onEvent = {}, onPickPhotos = {}, onOpenSettings = {})
+  }
 }
 
 @Preview(name = "Copying Shared Photos", showBackground = true, widthDp = 412, heightDp = 891)
@@ -265,7 +290,11 @@ private fun ShareEmptySetupDarkPreview() {
 private fun ShareCopyingPreview() {
   PreviewTheme(dark = false) {
     ShareContent(
-      state = ShareUiState(serverConfigured = true, copying = TransferProgress(TransferPhase.Copying, done = 3, total = 8)),
+      state =
+        ShareUiState(
+          serverConfigured = true,
+          copying = TransferProgress(TransferPhase.Copying, done = 3, total = 8),
+        ),
       onEvent = {},
       onPickPhotos = {},
       onOpenSettings = {},
@@ -277,7 +306,12 @@ private fun ShareCopyingPreview() {
 @Composable
 private fun ShareUploadingLightPreview() {
   PreviewTheme(dark = false) {
-    ShareContent(state = previewShareQueueState(isUploading = true), onEvent = {}, onPickPhotos = {}, onOpenSettings = {})
+    ShareContent(
+      state = previewShareQueueState(isUploading = true),
+      onEvent = {},
+      onPickPhotos = {},
+      onOpenSettings = {},
+    )
   }
 }
 
@@ -291,7 +325,12 @@ private fun ShareUploadingLightPreview() {
 @Composable
 private fun ShareUploadingDarkPreview() {
   PreviewTheme(dark = true) {
-    ShareContent(state = previewShareQueueState(isUploading = true), onEvent = {}, onPickPhotos = {}, onOpenSettings = {})
+    ShareContent(
+      state = previewShareQueueState(isUploading = true),
+      onEvent = {},
+      onPickPhotos = {},
+      onOpenSettings = {},
+    )
   }
 }
 
@@ -318,10 +357,12 @@ private fun OrganizeToggleSection(
 ) {
   val parts = buildList {
     if (state.album.isNotBlank()) add(stringResource(Res.string.share_organize_album, state.album))
-    if (state.tags.isNotEmpty()) add(pluralStringResource(Res.plurals.share_organize_tags, state.tags.size, state.tags.size))
+    if (state.tags.isNotEmpty())
+      add(pluralStringResource(Res.plurals.share_organize_tags, state.tags.size, state.tags.size))
   }
   val summary = parts.joinToString(" · ").ifBlank { stringResource(Res.string.share_organize_hint) }
-  val stateDesc = stringResource(if (expanded) Res.string.state_expanded else Res.string.state_collapsed)
+  val stateDesc =
+    stringResource(if (expanded) Res.string.state_expanded else Res.string.state_collapsed)
   val chevronRotation by
     animateFloatAsState(
       targetValue = if (expanded) 90f else 0f,
@@ -330,14 +371,15 @@ private fun OrganizeToggleSection(
     )
 
   Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-    Surface(
-      onClick = onToggle,
+    GlassPanel(
       shape = RoundedCornerShape(18.dp),
-      color = MaterialTheme.colorScheme.surfaceContainer,
       modifier = Modifier.fillMaxWidth().semantics { stateDescription = stateDesc },
     ) {
       Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+        modifier =
+          Modifier.fillMaxWidth()
+            .clickable(onClick = onToggle)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
       ) {
@@ -367,35 +409,32 @@ private fun OrganizeToggleSection(
         )
       }
     }
-    AnimatedVisibility(visible = expanded) {
-      GroupForm(state, onEvent, onPickPhotos)
-    }
+    AnimatedVisibility(visible = expanded) { GroupForm(state, onEvent, onPickPhotos) }
   }
 }
 
 @Composable
 internal fun CopyingProgress(copy: TransferProgress, modifier: Modifier = Modifier) {
   val motionOn = animationsEnabled()
-  Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-    Text(stringResource(Res.string.copying_photos, copy.done, copy.total), style = MaterialTheme.typography.bodyLarge)
+  Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
     if (copy.total == 0) {
-      if (motionOn) {
-        LinearWavyProgressIndicator(Modifier.fillMaxWidth())
-      } else {
-        LinearProgressIndicator(strokeCap = StrokeCap.Round, modifier = Modifier.fillMaxWidth())
-      }
+      EnergyCometPill(
+        text = stringResource(Res.string.copying_photos, copy.done, copy.total),
+        active = motionOn,
+        hue = EnergyHue.Aqua,
+      )
     } else {
+      Text(
+        stringResource(Res.string.copying_photos, copy.done, copy.total),
+        style = MaterialTheme.typography.bodyMedium,
+      )
       val smooth by
         animateFloatAsState(
           targetValue = copy.fraction.coerceIn(0f, 1f),
           animationSpec = AppMotion.effectsOrSnap(motionOn),
           label = "copyProgress",
         )
-      if (motionOn) {
-        LinearWavyProgressIndicator(progress = { smooth }, modifier = Modifier.fillMaxWidth())
-      } else {
-        LinearProgressIndicator(progress = { smooth }, strokeCap = StrokeCap.Round, modifier = Modifier.fillMaxWidth())
-      }
+      EnergyBar(progress = { smooth }, hue = EnergyHue.Aqua, modifier = Modifier.fillMaxWidth())
     }
   }
 }

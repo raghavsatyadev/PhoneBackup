@@ -1,24 +1,20 @@
-@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@file:OptIn(ExperimentalMaterial3Api::class)
 
 package io.github.raghavsatyadev.phonebackup.shared.ui.library
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -27,8 +23,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.AndroidUiModes
@@ -38,14 +34,19 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
-import io.github.raghavsatyadev.phonebackup.shared.data.GalleryPhoto
+import io.github.raghavsatyadev.appkit.components.IconTooltip
+import io.github.raghavsatyadev.appkit.energy.EnergyHue
+import io.github.raghavsatyadev.appkit.energy.EnergyIconButton
+import io.github.raghavsatyadev.appkit.energy.EnergyOpenRing
+import io.github.raghavsatyadev.appkit.energy.EnergyScaffold
+import io.github.raghavsatyadev.appkit.energy.StageLight
 import io.github.raghavsatyadev.appkit.nav3.rememberPredictiveBack
+import io.github.raghavsatyadev.phonebackup.shared.data.GalleryPhoto
 import io.github.raghavsatyadev.phonebackup.shared.resources.Res
 import io.github.raghavsatyadev.phonebackup.shared.resources.action_back
 import io.github.raghavsatyadev.phonebackup.shared.resources.ic_arrow_back
 import io.github.raghavsatyadev.phonebackup.shared.resources.photo_count
 import io.github.raghavsatyadev.phonebackup.shared.resources.tag_empty
-import io.github.raghavsatyadev.appkit.components.IconTooltip
 import io.github.raghavsatyadev.phonebackup.shared.ui.PreviewTheme
 import io.github.raghavsatyadev.phonebackup.shared.ui.previewLibraryState
 import kotlinx.collections.immutable.toImmutableList
@@ -55,8 +56,7 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * A grid of the library photos matching [filter] (one tag, one person) with its own viewer, pushed
- * over the Library tab so Back returns to the photo that opened it. Reads the Library's loaded
- * photos, so nothing is fetched again.
+ * over the Library tab so Back returns to the photo that opened it.
  */
 @Composable
 fun PhotoSetRoute(
@@ -71,18 +71,18 @@ fun PhotoSetRoute(
   hero: (@Composable () -> Unit)? = null,
 ) {
   val libraryState by library.state.collectAsStateWithLifecycle()
-  // The open photo and whether the viewer pages through its similar shots instead of this set.
   var openId by rememberSaveable { mutableStateOf<String?>(null) }
   var similar by rememberSaveable { mutableStateOf(false) }
-  val photos = remember(libraryState.photos, filter) { libraryState.photos.filter(filter).toImmutableList() }
+  val photos =
+    remember(libraryState.photos, filter) { libraryState.photos.filter(filter).toImmutableList() }
   val viewer =
     remember(openId, similar, photos, libraryState.photos) {
       val id = openId ?: return@remember null
       val ids = (if (similar) libraryState.similarTo(id) else photos).map { it.id }
       if (id !in ids) null else ViewerState(ids.toImmutableList(), ids.indexOf(id))
     }
-  // hideSimilar off: a tag or face belongs to that exact shot, so every match shows.
-  val state = libraryState.copy(view = LibraryView.All, bucket = null, hideSimilar = false, viewer = viewer)
+  val state =
+    libraryState.copy(view = LibraryView.All, bucket = null, hideSimilar = false, viewer = viewer)
   val onEvent: (LibraryEvent) -> Unit = { event ->
     when (event) {
       is LibraryEvent.Open -> {
@@ -100,9 +100,12 @@ fun PhotoSetRoute(
       else -> Unit
     }
   }
-  // Back closes the open photo first; with none open, NavDisplay pops this screen.
   val backState = rememberNavigationEventState(NavigationEventInfo.None)
-  NavigationBackHandler(state = backState, isBackEnabled = viewer != null, onBackCompleted = { openId = null })
+  NavigationBackHandler(
+    state = backState,
+    isBackEnabled = viewer != null,
+    onBackCompleted = { openId = null },
+  )
   val viewerBack = rememberPredictiveBack(target = viewer, back = null, backState)
   Box(Modifier.fillMaxSize()) {
     ViewerHost(viewerBack.transition, state, onEvent) {
@@ -121,7 +124,7 @@ fun PhotoSetRoute(
   }
 }
 
-/** Stateless photo-set screen: a top bar with the set's name and count over the photo grid. */
+/** Stateless Borealis photo-set screen: top bar with set name & count over the photo grid. */
 @Composable
 fun PhotoSetContent(
   state: LibraryUiState,
@@ -134,50 +137,61 @@ fun PhotoSetContent(
   actions: @Composable RowScope.() -> Unit = {},
   hero: (@Composable () -> Unit)? = null,
 ) {
-  val scroll = TopAppBarDefaults.enterAlwaysScrollBehavior()
-  Scaffold(
-    modifier = modifier.nestedScroll(scroll.nestedScrollConnection),
-    containerColor = MaterialTheme.colorScheme.background,
+  EnergyScaffold(
+    modifier = modifier,
     topBar = {
-      TopAppBar(
-        scrollBehavior = scroll,
-        colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
-        title = {
-          Column {
-            Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(
-              pluralStringResource(Res.plurals.photo_count, photos.size, photos.size),
-              style = MaterialTheme.typography.labelMedium,
-              color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+      Row(
+        modifier =
+          Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+      ) {
+        val backLabel = stringResource(Res.string.action_back)
+        IconTooltip(backLabel) {
+          EnergyIconButton(onClick = onBack, hue = EnergyHue.Emerald) {
+            Icon(painterResource(Res.drawable.ic_arrow_back), backLabel)
           }
-        },
-        navigationIcon = {
-          val backLabel = stringResource(Res.string.action_back)
-          IconTooltip(backLabel) {
-            IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
-              Icon(painterResource(Res.drawable.ic_arrow_back), backLabel)
-            }
-          }
-        },
-        actions = actions,
-      )
+        }
+        Column(Modifier.weight(1f)) {
+          Text(
+            title,
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+          )
+          Text(
+            pluralStringResource(Res.plurals.photo_count, photos.size, photos.size),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+          )
+        }
+        actions()
+      }
     },
   ) { padding ->
-    Column(Modifier.fillMaxSize().padding(padding)) {
-      hero?.invoke()
-      Box(Modifier.weight(1f).fillMaxSize()) {
-        when {
-          photos.isEmpty() && state.loading -> LoadingIndicator(Modifier.align(Alignment.Center).size(48.dp))
-          photos.isEmpty() ->
-            Text(
-              empty,
-              textAlign = TextAlign.Center,
-              style = MaterialTheme.typography.bodyLarge,
-              color = MaterialTheme.colorScheme.onSurfaceVariant,
-              modifier = Modifier.align(Alignment.Center).padding(32.dp),
-            )
-          else -> PhotoGrid(state, photos, onEvent)
+    Box(Modifier.fillMaxSize()) {
+      StageLight(hue = { EnergyHue.Emerald }, gain = { 0.26f })
+      Column(Modifier.fillMaxSize().padding(padding)) {
+        hero?.invoke()
+        Box(Modifier.weight(1f).fillMaxSize()) {
+          when {
+            photos.isEmpty() && state.loading ->
+              EnergyOpenRing(
+                hue = EnergyHue.Emerald,
+                size = 44.dp,
+                modifier = Modifier.align(Alignment.Center),
+              )
+            photos.isEmpty() ->
+              Text(
+                empty,
+                textAlign = TextAlign.Center,
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.align(Alignment.Center).padding(32.dp),
+              )
+            else -> PhotoGrid(state, photos, onEvent)
+          }
         }
       }
     }

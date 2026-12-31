@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@file:OptIn(ExperimentalMaterial3Api::class)
 
 package io.github.raghavsatyadev.phonebackup.shared.backup
 
@@ -15,16 +15,9 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -34,9 +27,15 @@ import androidx.compose.ui.tooling.preview.AndroidUiModes
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.raghavsatyadev.appkit.components.IconTooltip
+import io.github.raghavsatyadev.appkit.energy.EnergyHue
+import io.github.raghavsatyadev.appkit.energy.EnergyIconButton
+import io.github.raghavsatyadev.appkit.energy.EnergyScaffold
+import io.github.raghavsatyadev.appkit.energy.EnergySectionHeader
+import io.github.raghavsatyadev.appkit.energy.GlassPanel
+import io.github.raghavsatyadev.appkit.energy.StageLight
 import io.github.raghavsatyadev.phonebackup.shared.backup.data.Transfer
 import io.github.raghavsatyadev.phonebackup.shared.resources.*
-import io.github.raghavsatyadev.appkit.components.IconTooltip
 import io.github.raghavsatyadev.phonebackup.shared.ui.PreviewTheme
 import kotlinx.collections.immutable.persistentListOf
 import org.jetbrains.compose.resources.StringResource
@@ -52,8 +51,8 @@ fun TransferRoute(viewModel: TransferViewModel, actions: TransferActions, onBack
 }
 
 /**
- * Stateless backup detail screen: hero progress surface, multi-hue Bento KPI tiles on wide windows
- * (`>= 840.dp`), gradient-filled throughput chart, and `720.dp`-bounded failed/activity rows.
+ * Stateless Borealis backup detail screen: hero glass progress panel, multi-hue Bento KPI tiles,
+ * gradient-filled throughput chart, and failed/activity rows.
  */
 @Composable
 fun TransferContent(
@@ -62,110 +61,136 @@ fun TransferContent(
   onBack: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
-  Scaffold(
+  val stageHue =
+    when (state.transfer?.status) {
+      Transfer.STATUS_COMPLETED -> EnergyHue.Emerald
+      Transfer.STATUS_FAILED -> EnergyHue.Coral
+      else -> EnergyHue.Aqua
+    }
+  EnergyScaffold(
     modifier = modifier,
-    containerColor = MaterialTheme.colorScheme.background,
     topBar = {
-      TopAppBar(
-        colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
-        title = { Text(stringResource(Res.string.backup_transfer_title)) },
-        navigationIcon = {
-          IconTooltip(stringResource(Res.string.action_back)) {
-            IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
-              Icon(painterResource(Res.drawable.ic_arrow_back), stringResource(Res.string.action_back))
-            }
+      Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+      ) {
+        IconTooltip(stringResource(Res.string.action_back)) {
+          EnergyIconButton(onClick = onBack, hue = stageHue) {
+            Icon(
+              painterResource(Res.drawable.ic_arrow_back),
+              stringResource(Res.string.action_back),
+            )
           }
-        },
-      )
+        }
+        Text(
+          stringResource(Res.string.backup_transfer_title),
+          style = MaterialTheme.typography.headlineSmall,
+          fontWeight = FontWeight.SemiBold,
+        )
+      }
     },
   ) { padding ->
-    val transfer = state.transfer
-    if (transfer == null) {
-      Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
-        Text(stringResource(Res.string.backup_transfer_gone), color = MaterialTheme.colorScheme.onSurfaceVariant)
-      }
-      return@Scaffold
-    }
-    BoxWithConstraints(Modifier.fillMaxSize().padding(padding)) {
-      val wide = maxWidth >= 840.dp
-      val headerMax = if (wide) WIDE_BENTO_MAX else TRANSFER_SINGLE_COLUMN_MAX
-      LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-      ) {
-        item(key = "hero") {
-          Surface(
-            modifier = Modifier.widthIn(max = headerMax).fillMaxWidth(),
-            shape = MaterialTheme.shapes.large,
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
-            tonalElevation = 0.dp,
-            shadowElevation = 0.dp,
-          ) {
-            Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-              TransferSummary(transfer)
-              TransferControls(transfer, actions, onOpen = null)
-            }
-          }
-        }
-        item(key = "bento-metrics") {
-          TransferMetricsBento(
-            transfer = transfer,
-            speeds = state.speeds,
-            wide = wide,
-            modifier = Modifier.widthIn(max = headerMax).fillMaxWidth(),
+    Box(Modifier.fillMaxSize()) {
+      StageLight(hue = { stageHue }, gain = { 0.30f })
+      val transfer = state.transfer
+      if (transfer == null) {
+        Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
+          Text(
+            stringResource(Res.string.backup_transfer_gone),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
           )
         }
-        item(key = "speed") {
-          Surface(
-            modifier = Modifier.widthIn(max = headerMax).fillMaxWidth(),
-            shape = MaterialTheme.shapes.large,
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
-            tonalElevation = 0.dp,
-            shadowElevation = 0.dp,
-          ) {
-            Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-              SectionTitle(Res.string.backup_speed_title)
-              SpeedChart(state.speeds)
-            }
-          }
-        }
-        if (state.failed.isNotEmpty() || state.failedError != null) {
-          item(key = "failed-title") { SectionTitleRow(Res.string.backup_failed_title, transfer) }
-          state.failedError?.let { err ->
-            item(key = "failed-error") {
-              Text(err, color = MaterialTheme.colorScheme.error, modifier = Modifier.widthIn(max = TRANSFER_SINGLE_COLUMN_MAX).fillMaxWidth())
-            }
-          }
-          items(state.failed, key = { "f-" + it.remotePath }, contentType = { "failed" }) { FailedRow(it) }
-        }
-        item(key = "log-title") {
-          Box(Modifier.widthIn(max = TRANSFER_SINGLE_COLUMN_MAX).fillMaxWidth().padding(top = 4.dp)) {
-            SectionTitle(Res.string.backup_log_title)
-          }
-        }
-        if (transfer.recentLogs.isEmpty()) {
-          item(key = "log-empty") {
-            Box(Modifier.widthIn(max = TRANSFER_SINGLE_COLUMN_MAX).fillMaxWidth()) {
-              Text(stringResource(Res.string.backup_log_empty), color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-          }
-        }
-        // Newest first; the time and path together are unique enough for a key.
-        items(
-          transfer.recentLogs.asReversed(),
-          key = { "l-" + it.time + it.remotePath + it.status },
-          contentType = { "log" },
+        return@Box
+      }
+      BoxWithConstraints(Modifier.fillMaxSize().padding(padding)) {
+        val wide = maxWidth >= 840.dp
+        val headerMax = if (wide) WIDE_BENTO_MAX else TRANSFER_SINGLE_COLUMN_MAX
+        LazyColumn(
+          modifier = Modifier.fillMaxSize(),
+          contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
+          verticalArrangement = Arrangement.spacedBy(12.dp),
+          horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-          LogRow(it)
+          item(key = "hero") {
+            GlassPanel(
+              modifier = Modifier.widthIn(max = headerMax).fillMaxWidth(),
+              shape = MaterialTheme.shapes.large,
+              hue = stageHue,
+              glow = { if (transfer.isActive) 0.55f else 0.25f },
+            ) {
+              Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                TransferSummary(transfer)
+                TransferControls(transfer, actions, onOpen = null)
+              }
+            }
+          }
+          item(key = "bento-metrics") {
+            TransferMetricsBento(
+              transfer = transfer,
+              speeds = state.speeds,
+              wide = wide,
+              modifier = Modifier.widthIn(max = headerMax).fillMaxWidth(),
+            )
+          }
+          item(key = "speed") {
+            GlassPanel(
+              modifier = Modifier.widthIn(max = headerMax).fillMaxWidth(),
+              shape = MaterialTheme.shapes.large,
+            ) {
+              Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                SectionTitle(Res.string.backup_speed_title, EnergyHue.Gold)
+                SpeedChart(state.speeds)
+              }
+            }
+          }
+          if (state.failed.isNotEmpty() || state.failedError != null) {
+            item(key = "failed-title") { SectionTitleRow(Res.string.backup_failed_title, transfer) }
+            state.failedError?.let { err ->
+              item(key = "failed-error") {
+                Text(
+                  err,
+                  color = MaterialTheme.colorScheme.error,
+                  modifier = Modifier.widthIn(max = TRANSFER_SINGLE_COLUMN_MAX).fillMaxWidth(),
+                )
+              }
+            }
+            items(state.failed, key = { "f-" + it.remotePath }, contentType = { "failed" }) {
+              FailedRow(it)
+            }
+          }
+          item(key = "log-title") {
+            Box(
+              Modifier.widthIn(max = TRANSFER_SINGLE_COLUMN_MAX).fillMaxWidth().padding(top = 4.dp)
+            ) {
+              SectionTitle(Res.string.backup_log_title, EnergyHue.Aqua)
+            }
+          }
+          if (transfer.recentLogs.isEmpty()) {
+            item(key = "log-empty") {
+              Box(Modifier.widthIn(max = TRANSFER_SINGLE_COLUMN_MAX).fillMaxWidth()) {
+                Text(
+                  stringResource(Res.string.backup_log_empty),
+                  color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+              }
+            }
+          }
+          items(
+            transfer.recentLogs.asReversed(),
+            key = { "l-" + it.time + it.remotePath + it.status },
+            contentType = { "log" },
+          ) {
+            LogRow(it)
+          }
         }
       }
     }
   }
 }
 
-private val NoOpTransferActions = TransferActions(onPause = {}, onResume = {}, onCancel = {}, onRetry = {})
+private val NoOpTransferActions =
+  TransferActions(onPause = {}, onResume = {}, onCancel = {}, onRetry = {})
 
 private fun previewRunningTransferState() =
   TransferUiState(
@@ -188,7 +213,11 @@ private fun previewRunningTransferState() =
 @Composable
 private fun TransferRunningLightPreview() {
   PreviewTheme(dark = false) {
-    TransferContent(state = previewRunningTransferState(), actions = NoOpTransferActions, onBack = {})
+    TransferContent(
+      state = previewRunningTransferState(),
+      actions = NoOpTransferActions,
+      onBack = {},
+    )
   }
 }
 
@@ -202,7 +231,11 @@ private fun TransferRunningLightPreview() {
 @Composable
 private fun TransferRunningDarkPreview() {
   PreviewTheme(dark = true) {
-    TransferContent(state = previewRunningTransferState(), actions = NoOpTransferActions, onBack = {})
+    TransferContent(
+      state = previewRunningTransferState(),
+      actions = NoOpTransferActions,
+      onBack = {},
+    )
   }
 }
 
@@ -222,23 +255,25 @@ private fun TransferCompletedPreview() {
 @Composable
 private fun TransferMissingPreview() {
   PreviewTheme(dark = false) {
-    TransferContent(state = TransferUiState(transfer = null), actions = NoOpTransferActions, onBack = {})
+    TransferContent(
+      state = TransferUiState(transfer = null),
+      actions = NoOpTransferActions,
+      onBack = {},
+    )
   }
 }
 
 @Composable
-private fun SectionTitle(text: StringResource) {
-  Text(stringResource(text), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+private fun SectionTitle(text: StringResource, hue: EnergyHue = EnergyHue.Aqua) {
+  EnergySectionHeader(title = stringResource(text), hue = hue)
 }
 
 @Composable
 private fun SectionTitleRow(text: StringResource, transfer: Transfer) {
-  Row(Modifier.widthIn(max = TRANSFER_SINGLE_COLUMN_MAX).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-    Text(
-      stringResource(text) + " (${transfer.failedFiles})",
-      style = MaterialTheme.typography.titleMedium,
-      color = MaterialTheme.colorScheme.error,
-      modifier = Modifier.weight(1f),
+  Box(Modifier.widthIn(max = TRANSFER_SINGLE_COLUMN_MAX).fillMaxWidth()) {
+    EnergySectionHeader(
+      title = stringResource(text) + " (${transfer.failedFiles})",
+      hue = EnergyHue.Coral,
     )
   }
 }
