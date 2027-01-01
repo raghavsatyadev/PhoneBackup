@@ -21,8 +21,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
@@ -36,7 +34,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.raghavsatyadev.appkit.components.IconTooltip
-import io.github.raghavsatyadev.appkit.energy.AuroraShape
 import io.github.raghavsatyadev.appkit.energy.EnergyButton
 import io.github.raghavsatyadev.appkit.energy.EnergyHue
 import io.github.raghavsatyadev.appkit.energy.EnergyIcon
@@ -44,7 +41,6 @@ import io.github.raghavsatyadev.appkit.energy.EnergyIconButton
 import io.github.raghavsatyadev.appkit.energy.EnergyScaffold
 import io.github.raghavsatyadev.appkit.energy.GlassPanel
 import io.github.raghavsatyadev.appkit.energy.StageLight
-import io.github.raghavsatyadev.appkit.energy.aurora
 import io.github.raghavsatyadev.phonebackup.shared.resources.Res
 import io.github.raghavsatyadev.phonebackup.shared.resources.action_back
 import io.github.raghavsatyadev.phonebackup.shared.resources.action_done
@@ -256,22 +252,14 @@ private fun PairFailedPreview() {
 private fun Waiting(code: String) {
   Body(stringResource(Res.string.pair_check_code))
   val shown = if (code.length == 6) code.take(3) + " " + code.drop(3) else code
-  val auroraTime = remember { mutableFloatStateOf(0f) }
   GlassPanel(
     shape = MaterialTheme.shapes.extraLarge,
     hue = EnergyHue.Aqua,
-    glow = { 0.70f },
+    glow = { 0.55f },
     modifier = Modifier.fillMaxWidth(),
   ) {
     Box(
-      Modifier.fillMaxWidth()
-        .aurora(
-          hue = { EnergyHue.Aqua },
-          shape = AuroraShape.ARC,
-          time = auroraTime,
-          gain = { 0.42f },
-        )
-        .padding(vertical = 26.dp),
+      Modifier.fillMaxWidth().padding(vertical = 26.dp),
       contentAlignment = Alignment.Center,
     ) {
       Text(

@@ -20,8 +20,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
@@ -37,12 +35,9 @@ import androidx.compose.ui.tooling.preview.AndroidUiModes
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import io.github.raghavsatyadev.appkit.energy.AuroraShape
 import io.github.raghavsatyadev.appkit.energy.EnergyHue
 import io.github.raghavsatyadev.appkit.energy.GlassPanel
-import io.github.raghavsatyadev.appkit.energy.aurora
 import io.github.raghavsatyadev.appkit.energy.fill
-import io.github.raghavsatyadev.appkit.energy.rememberContinuousEnergyTime
 import io.github.raghavsatyadev.phonebackup.shared.ui.PreviewTheme
 
 /**
@@ -131,8 +126,9 @@ fun Modifier.luminousEnergyBorder(
 }
 
 /**
- * Borealis smoked/frost glass hero panel with an anchored aurora glow for editorial contact-sheet
- * banners and LAN discovery cards.
+ * Borealis smoked/frost glass hero panel for editorial contact-sheet banners and LAN discovery
+ * cards. Ambient aurora lives in the screen's [StageLight] background so cards never stack two
+ * overlapping glow effects.
  */
 @Composable
 fun LuminousContactSheetHero(
@@ -142,26 +138,13 @@ fun LuminousContactSheetHero(
   hue: EnergyHue = EnergyHue.Aqua,
   content: @Composable BoxScope.() -> Unit,
 ) {
-  val auroraTime =
-    if (active && animationsEnabled()) rememberContinuousEnergyTime()
-    else remember { mutableFloatStateOf(0f) }
   GlassPanel(
-    modifier = modifier.luminousEnergyBorder(active = active, shape = shape, hue = hue),
+    modifier = modifier,
     shape = shape,
     hue = if (active) hue else null,
-    glow = { if (active) 0.85f else 0.35f },
+    glow = { if (active) 0.50f else 0f },
   ) {
-    Box(
-      modifier =
-        Modifier.fillMaxWidth()
-          .aurora(
-            hue = { hue },
-            shape = AuroraShape.ARC,
-            time = auroraTime,
-            gain = { if (active) 0.42f else 0.24f },
-          ),
-      content = content,
-    )
+    Box(modifier = Modifier.fillMaxWidth(), content = content)
   }
 }
 

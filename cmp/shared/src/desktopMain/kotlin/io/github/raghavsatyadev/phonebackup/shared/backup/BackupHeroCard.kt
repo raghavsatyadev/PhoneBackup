@@ -14,8 +14,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -23,12 +21,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.AndroidUiModes
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import io.github.raghavsatyadev.appkit.energy.AuroraShape
 import io.github.raghavsatyadev.appkit.energy.EnergyBadge
 import io.github.raghavsatyadev.appkit.energy.EnergyButton
 import io.github.raghavsatyadev.appkit.energy.EnergyHue
 import io.github.raghavsatyadev.appkit.energy.GlassPanel
-import io.github.raghavsatyadev.appkit.energy.aurora
 import io.github.raghavsatyadev.phonebackup.shared.backup.data.AdbDevice
 import io.github.raghavsatyadev.phonebackup.shared.resources.*
 import io.github.raghavsatyadev.phonebackup.shared.ui.PreviewTheme
@@ -52,19 +48,15 @@ fun BackupHeroCard(
   val activeDevice = state.selectedDevice
   val latestTransfer = state.transfers.firstOrNull()
   val heroHue = if (state.connected) EnergyHue.Aqua else EnergyHue.Coral
-  val auroraTime = remember { mutableFloatStateOf(0f) }
 
   GlassPanel(
     modifier = modifier.fillMaxWidth(),
     shape = RoundedCornerShape(28.dp),
     hue = heroHue,
-    glow = { 0.55f },
+    glow = { 0.48f },
   ) {
     Column(
-      modifier =
-        Modifier.fillMaxWidth()
-          .aurora(hue = { heroHue }, shape = AuroraShape.ARC, time = auroraTime, gain = { 0.34f })
-          .padding(20.dp),
+      modifier = Modifier.fillMaxWidth().padding(20.dp),
       verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
       Row(

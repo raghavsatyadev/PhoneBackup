@@ -14,8 +14,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -23,13 +21,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.AndroidUiModes
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import io.github.raghavsatyadev.appkit.energy.AuroraShape
 import io.github.raghavsatyadev.appkit.energy.EnergyGhostButton
 import io.github.raghavsatyadev.appkit.energy.EnergyHue
 import io.github.raghavsatyadev.appkit.energy.EnergySecondaryButton
 import io.github.raghavsatyadev.appkit.energy.EnergySectionHeader
 import io.github.raghavsatyadev.appkit.energy.GlassPanel
-import io.github.raghavsatyadev.appkit.energy.aurora
 import io.github.raghavsatyadev.phonebackup.shared.resources.Res
 import io.github.raghavsatyadev.phonebackup.shared.resources.ic_info
 import io.github.raghavsatyadev.phonebackup.shared.resources.sample_banner_exit
@@ -109,7 +105,6 @@ fun SampleModeBanner(mode: SampleMode, modifier: Modifier = Modifier) {
 /** Stateless Borealis sample-mode banner shown above the app shell. */
 @Composable
 fun SampleModeBannerContent(onExit: () -> Unit, modifier: Modifier = Modifier) {
-  val auroraTime = remember { mutableFloatStateOf(0f) }
   GlassPanel(
     shape = RoundedCornerShape(0.dp),
     hue = EnergyHue.Violet,
@@ -118,12 +113,6 @@ fun SampleModeBannerContent(onExit: () -> Unit, modifier: Modifier = Modifier) {
   ) {
     Row(
       Modifier.fillMaxWidth()
-        .aurora(
-          hue = { EnergyHue.Violet },
-          shape = AuroraShape.HORIZON,
-          time = auroraTime,
-          gain = { 0.35f },
-        )
         .windowInsetsPadding(WindowInsets.statusBars)
         .padding(start = 16.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
       verticalAlignment = Alignment.CenterVertically,
