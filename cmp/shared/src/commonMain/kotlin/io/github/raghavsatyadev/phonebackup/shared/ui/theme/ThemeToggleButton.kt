@@ -18,8 +18,8 @@ import io.github.raghavsatyadev.appkit.energy.EnergyThemeToggleButton
 import io.github.raghavsatyadev.appkit.theme.AppThemeMode
 import io.github.raghavsatyadev.appkit.theme.ThemeRevealHost
 import io.github.raghavsatyadev.phonebackup.shared.resources.Res
-import io.github.raghavsatyadev.phonebackup.shared.resources.theme_dark
-import io.github.raghavsatyadev.phonebackup.shared.resources.theme_light
+import io.github.raghavsatyadev.phonebackup.shared.resources.theme_to_dark
+import io.github.raghavsatyadev.phonebackup.shared.resources.theme_to_light
 import org.jetbrains.compose.resources.stringResource
 
 /** The saved light/dark mode and how to change it. */
@@ -38,8 +38,8 @@ fun ThemeToggleButton(modifier: Modifier = Modifier) {
   EnergyThemeToggleButton(
     mode = toggle.mode,
     onModeChange = toggle.set,
-    toLightLabel = stringResource(Res.string.theme_light),
-    toDarkLabel = stringResource(Res.string.theme_dark),
+    toLightLabel = stringResource(Res.string.theme_to_light),
+    toDarkLabel = stringResource(Res.string.theme_to_dark),
     modifier = modifier,
   )
 }
